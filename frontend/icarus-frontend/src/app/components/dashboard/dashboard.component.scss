@@ -19,11 +19,11 @@ talos-main-layout,
   --main-padding: 0px;
   --talos-sidebar-width: 260px;
   --talos-sidebar-collapsed-width: 68px;
-  --talos-sidenav-active-bg: var(--primary-glow);
-  --talos-sidenav-active-color: var(--primary);
-  --talos-sidenav-active-border: var(--primary);
-  --talos-sidenav-bg: var(--bg-sidebar);
-  --talos-sidenav-border: var(--border-color);
+  --talos-sidenav-active-bg: var(--talos-primary-subtle-bg);
+  --talos-sidenav-active-color: var(--talos-primary);
+  --talos-sidenav-active-border: var(--talos-primary);
+  --talos-sidenav-bg: var(--talos-bg-surface);
+  --talos-sidenav-border: var(--talos-border-default);
   --talos-top-nav-height: 64px;
 }
 
@@ -45,17 +45,17 @@ talos-main-layout,
   white-space: nowrap;
 
   .brand-name {
-    font-family: var(--font-heading);
+    font-family: var(--talos-font-display);
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     letter-spacing: -0.02em;
     line-height: 1;
     display: inline-flex;
     align-items: center;
 
     span {
-      color: var(--primary);
+      color: var(--talos-primary);
       font-weight: 800;
       margin-left: 3px;
     }
@@ -110,15 +110,15 @@ talos-main-layout,
 .space-switcher {
   display: inline-flex;
   align-items: center;
-  background: rgba(148, 163, 184, 0.05);
-  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--talos-neutral) 5%, transparent);
+  border: 1px solid var(--talos-border-default);
   border-radius: 8px;
   padding: 4px;
   gap: 4px;
   flex-shrink: 0;
 
   :host-context([data-theme="light"]) & {
-    background: rgba(0, 0, 0, 0.03);
+    background: color-mix(in srgb, var(--talos-shadow-color) 3%, transparent);
   }
 }
 
@@ -130,8 +130,8 @@ talos-main-layout,
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-heading);
+  color: var(--talos-text-muted);
+  font-family: var(--talos-font-display);
   font-size: 0.775rem;
   font-weight: 600;
   cursor: pointer;
@@ -146,7 +146,7 @@ talos-main-layout,
   }
 
   &:hover {
-    color: var(--text-main);
+    color: var(--talos-text-primary);
 
     .lucide-icon {
       opacity: 1;
@@ -154,18 +154,18 @@ talos-main-layout,
   }
 
   &.active {
-    background: var(--bg-card);
-    color: var(--primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    background: var(--talos-bg-surface);
+    color: var(--talos-primary);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--talos-shadow-color) 20%, transparent);
 
     .lucide-icon {
       opacity: 1;
-      color: var(--primary);
+      color: var(--talos-primary);
       transform: scale(1.05);
     }
 
     :host-context([data-theme="light"]) & {
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 1px 3px color-mix(in srgb, var(--talos-shadow-color) 6%, transparent);
     }
   }
 }
@@ -177,21 +177,21 @@ talos-main-layout,
   gap: 8px;
   padding: 6px 14px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-color);
-  color: var(--text-muted);
-  font-family: var(--font-heading);
+  background: color-mix(in srgb, var(--talos-text-primary) 2%, transparent);
+  border: 1px solid var(--talos-border-default);
+  color: var(--talos-text-muted);
+  font-family: var(--talos-font-display);
   font-size: 0.8rem;
   font-weight: 600;
 
   .lucide-icon {
     width: 14px;
     height: 14px;
-    color: var(--primary);
+    color: var(--talos-primary);
   }
 
   :host-context([data-theme="light"]) & {
-    background: rgba(0, 0, 0, 0.02);
+    background: color-mix(in srgb, var(--talos-shadow-color) 2%, transparent);
   }
 }
 
@@ -199,7 +199,7 @@ talos-main-layout,
 .nav-divider {
   width: 1px;
   height: 24px;
-  background-color: var(--border-color);
+  background-color: var(--talos-border-default);
 }
 
 /* ─── Profile Dropdown ────────────────────────────────────────── */
@@ -216,14 +216,14 @@ talos-main-layout,
   padding: 4px 8px;
   border-radius: 8px;
   cursor: pointer;
-  color: var(--text-main);
-  transition: var(--transition);
+  color: var(--talos-text-primary);
+  transition: var(--talos-transition);
   text-align: left;
   outline: none;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--border-color);
+    background: color-mix(in srgb, var(--talos-text-primary) 3%, transparent);
+    border-color: var(--talos-border-default);
   }
 
   .user-meta {
@@ -231,15 +231,15 @@ talos-main-layout,
     flex-direction: column;
 
     .user-name {
-      font-family: var(--font-heading);
+      font-family: var(--talos-font-display);
       font-weight: 600;
       font-size: 0.85rem;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
       line-height: 1.2;
     }
 
     .user-role {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       font-size: 0.7rem;
       margin-top: 1px;
       opacity: 0.85;
@@ -250,7 +250,7 @@ talos-main-layout,
   .chevron-icon {
     width: 14px;
     height: 14px;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     transition: transform 0.2s ease;
 
     &.rotated {
@@ -260,7 +260,7 @@ talos-main-layout,
 
   :host-context([data-theme="light"]) & {
     &:hover {
-      background: rgba(0, 0, 0, 0.02);
+      background: color-mix(in srgb, var(--talos-shadow-color) 2%, transparent);
     }
   }
 }
@@ -269,16 +269,16 @@ talos-main-layout,
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  color: var(--text-inverse);
+  background: linear-gradient(135deg, var(--talos-primary), var(--talos-success));
+  color: var(--talos-text-inverse);
   font-weight: 700;
   font-size: 0.85rem;
   display: flex;
   align-items: center;
   justify-content: center;
   text-transform: uppercase;
-  font-family: var(--font-heading);
-  box-shadow: 0 0 6px var(--primary-glow);
+  font-family: var(--talos-font-display);
+  box-shadow: 0 0 6px var(--talos-primary-subtle-bg);
 }
 
 .profile-dropdown-menu {
@@ -287,11 +287,11 @@ talos-main-layout,
   top: calc(100% + 8px);
   right: 0;
   width: 200px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 8px;
   padding: 6px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--talos-shadow-lg);
   z-index: 200;
   display: flex;
   flex-direction: column;
@@ -304,14 +304,14 @@ talos-main-layout,
     flex-direction: column;
 
     .header-name {
-      font-family: var(--font-heading);
+      font-family: var(--talos-font-display);
       font-weight: 600;
       font-size: 0.85rem;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
 
     .header-role {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       font-size: 0.7rem;
       margin-top: 2px;
     }
@@ -319,7 +319,7 @@ talos-main-layout,
 
   .dropdown-divider {
     height: 1px;
-    background-color: var(--border-color);
+    background-color: var(--talos-border-default);
     margin: 4px 6px;
   }
 
@@ -333,12 +333,12 @@ talos-main-layout,
     background: transparent;
     width: 100%;
     text-align: left;
-    color: var(--text-muted);
-    font-family: var(--font-heading);
+    color: var(--talos-text-muted);
+    font-family: var(--talos-font-display);
     font-size: 0.775rem;
     font-weight: 600;
     cursor: pointer;
-    transition: var(--transition);
+    transition: var(--talos-transition);
     text-decoration: none;
     outline: none;
 
@@ -349,8 +349,8 @@ talos-main-layout,
     }
 
     &:hover {
-      color: var(--text-main);
-      background: rgba(255, 255, 255, 0.03);
+      color: var(--talos-text-primary);
+      background: color-mix(in srgb, var(--talos-text-primary) 3%, transparent);
 
       .lucide-icon {
         opacity: 1;
@@ -358,21 +358,21 @@ talos-main-layout,
     }
 
     &.dropdown-item--danger {
-      color: var(--danger);
+      color: var(--talos-danger);
 
       .lucide-icon {
-        color: var(--danger);
+        color: var(--talos-danger);
       }
 
       &:hover {
-        background: var(--danger-glow);
-        color: var(--danger-hover);
+        background: var(--talos-danger-subtle-bg);
+        color: var(--talos-danger-hover);
       }
     }
 
     :host-context([data-theme="light"]) & {
       &:hover {
-        background: rgba(0, 0, 0, 0.02);
+        background: color-mix(in srgb, var(--talos-shadow-color) 2%, transparent);
       }
     }
   }

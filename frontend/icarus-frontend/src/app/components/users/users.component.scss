@@ -26,7 +26,7 @@
   align-items: stretch;
   flex: 1 1 auto;
   min-height: 0;
-  transition: var(--transition);
+  transition: var(--talos-transition);
   
   &.has-active-panel {
     grid-template-columns: 1.4fr 1fr;
@@ -61,8 +61,8 @@
 }
 
 .detail-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   padding: 24px;
   position: sticky;
   top: 0;
@@ -76,25 +76,25 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--talos-border-default);
     padding-bottom: 12px;
     margin-bottom: 20px;
     
     .panel-title {
       font-size: 1.2rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
     
     .close-btn {
       font-size: 1.25rem;
       cursor: pointer;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       background: transparent;
       border: none;
       
       &:hover {
-        color: var(--text-main);
+        color: var(--talos-text-primary);
       }
     }
   }
@@ -103,17 +103,17 @@
 .manage-roles-btn {
   background: transparent;
   border: none;
-  color: var(--primary);
+  color: var(--talos-primary);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   padding: 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  transition: var(--transition);
+  transition: var(--talos-transition);
 
   &:hover {
-    color: var(--primary-hover);
+    color: var(--talos-primary-hover);
     text-decoration: underline;
   }
 }
@@ -122,8 +122,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-canvas);
+  border: 1px solid var(--talos-border-default);
   padding: 12px;
   min-height: 42px;
   max-height: 120px;
@@ -132,9 +132,9 @@
 
 .panel-error {
   padding: 10px 14px;
-  background: var(--danger-glow);
-  border: 1px solid rgba(248, 113, 113, 0.2);
-  color: var(--danger);
+  background: var(--talos-danger-subtle-bg);
+  border: 1px solid color-mix(in srgb, var(--talos-danger) 20%, transparent);
+  color: var(--talos-danger);
   font-size: 0.85rem;
   margin-bottom: 16px;
 }
@@ -151,9 +151,9 @@
 }
 
 .badge-status-active {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  background: color-mix(in srgb, var(--talos-success) 15%, transparent);
+  color: var(--talos-success);
+  border: 1px solid color-mix(in srgb, var(--talos-success) 30%, transparent);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 8px;
@@ -162,9 +162,9 @@
 }
 
 .badge-status-disabled {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: color-mix(in srgb, var(--talos-danger) 15%, transparent);
+  color: var(--talos-danger);
+  border: 1px solid color-mix(in srgb, var(--talos-danger) 30%, transparent);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 8px;
@@ -173,11 +173,11 @@
 }
 
 .text-warning {
-  color: #f59e0b;
+  color: var(--talos-warning);
 }
 
 .text-success {
-  color: #10b981;
+  color: var(--talos-success);
 }
 
 .toggle-status-container {
@@ -199,11 +199,11 @@
     height: 0;
 
     &:checked + .slider {
-      background-color: #10b981;
+      background-color: var(--talos-success);
     }
 
     &:focus + .slider {
-      box-shadow: 0 0 1px #10b981;
+      box-shadow: 0 0 1px var(--talos-success);
     }
 
     &:checked + .slider:before {
@@ -218,7 +218,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: #4b5563;
+    background-color: var(--talos-neutral);
     transition: .3s;
 
     &:before {
@@ -228,7 +228,7 @@
       width: 18px;
       left: 3px;
       bottom: 3px;
-      background-color: white;
+      background-color: var(--talos-toggle-thumb-bg);
       transition: .3s;
     }
 
@@ -247,10 +247,10 @@
   font-weight: 500;
 
   &.active {
-    color: #4ade80;
+    color: var(--talos-success);
   }
 
   &.disabled {
-    color: #f87171;
+    color: var(--talos-danger);
   }
 }

@@ -26,7 +26,7 @@
   align-items: stretch;
   flex: 1 1 auto;
   min-height: 0;
-  transition: var(--transition);
+  transition: var(--talos-transition);
   
   &.has-active-panel {
     grid-template-columns: 1.4fr 1fr;
@@ -55,8 +55,8 @@
 }
 
 .detail-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   padding: 24px;
   position: sticky;
   top: 0;
@@ -70,25 +70,25 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--talos-border-default);
     padding-bottom: 12px;
     margin-bottom: 20px;
     
     .panel-title {
       font-size: 1.2rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
     
     .close-btn {
       font-size: 1.25rem;
       cursor: pointer;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       background: transparent;
       border: none;
       
       &:hover {
-        color: var(--text-main);
+        color: var(--talos-text-primary);
       }
     }
   }
@@ -149,7 +149,7 @@ talos-card {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
 }
 
 .owners-list {
@@ -163,12 +163,12 @@ talos-card {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--talos-text-primary) 4%, transparent);
   padding: 4px 10px;
   font-size: 0.8rem;
   font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
-  border: 1px solid var(--border-color);
-  color: var(--text-main);
+  border: 1px solid var(--talos-border-default);
+  color: var(--talos-text-primary);
   border-radius: 4px;
 }
 
@@ -202,15 +202,15 @@ talos-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--talos-text-primary) 2%, transparent);
   padding: 8px 12px;
   border-radius: 4px;
-  border: 1px solid var(--border-color);
-  transition: var(--transition);
+  border: 1px solid var(--talos-border-default);
+  transition: var(--talos-transition);
 
   &:hover {
-    border-color: var(--border-color-hover);
-    background: rgba(255, 255, 255, 0.035);
+    border-color: var(--talos-border-hover);
+    background: color-mix(in srgb, var(--talos-text-primary) 3.5%, transparent);
   }
 }
 
@@ -223,7 +223,7 @@ talos-card {
 .app-code-text {
   font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
   font-size: 0.85rem;
-  color: var(--primary);
+  color: var(--talos-primary);
   font-weight: 600;
 }
 
@@ -245,7 +245,7 @@ talos-card {
 
 .visual-subtabs-bar {
   display: flex;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--talos-border-default);
   padding-bottom: 8px;
   margin-bottom: 8px;
 
@@ -268,9 +268,9 @@ talos-card {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  background: var(--primary-glow);
-  color: var(--primary);
-  border: 1px solid rgba(20, 184, 166, 0.3);
+  background: var(--talos-primary-subtle-bg);
+  color: var(--talos-primary);
+  border: 1px solid color-mix(in srgb, var(--talos-primary) 30%, transparent);
   font-size: 0.68rem;
   font-weight: 700;
   border-radius: 99px;
@@ -282,7 +282,7 @@ talos-card {
 
 .subpanel-hint {
   font-size: 0.78rem;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
   margin-bottom: 12px;
   display: flex;
   align-items: center;
@@ -292,8 +292,8 @@ talos-card {
 // ─── Inline Form ─────────────────────────────────────────────────────────────
 
 .inline-form {
-  background: rgba(255, 255, 255, 0.015);
-  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--talos-text-primary) 1.5%, transparent);
+  border: 1px solid var(--talos-border-default);
   border-radius: 6px;
   padding: 14px;
   margin-bottom: 16px;
@@ -355,7 +355,7 @@ talos-card {
     content: '';
     flex: 1;
     height: 1px;
-    background: var(--border-color);
+    background: var(--talos-border-default);
     opacity: 0.6;
   }
 
@@ -363,7 +363,7 @@ talos-card {
     font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.07em;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     opacity: 0.6;
     white-space: nowrap;
   }
@@ -383,27 +383,27 @@ talos-card {
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--talos-border-default);
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.015);
+  background: color-mix(in srgb, var(--talos-text-primary) 1.5%, transparent);
   cursor: pointer;
-  transition: var(--transition);
+  transition: var(--talos-transition);
 
   &:hover {
-    border-color: var(--border-color-hover);
-    background: rgba(20, 184, 166, 0.04);
+    border-color: var(--talos-border-hover);
+    background: color-mix(in srgb, var(--talos-primary) 4%, transparent);
   }
 
   &:has(input:checked) {
-    border-color: rgba(20, 184, 166, 0.35);
-    background: var(--primary-glow);
+    border-color: color-mix(in srgb, var(--talos-primary) 35%, transparent);
+    background: var(--talos-primary-subtle-bg);
   }
 
   .perm-check-label {
     font-size: 0.78rem;
     font-weight: 600;
     font-family: monospace;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     user-select: none;
   }
 }
@@ -423,19 +423,19 @@ talos-card {
   align-items: flex-start;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--talos-border-default);
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.015);
-  transition: var(--transition);
+  background: color-mix(in srgb, var(--talos-text-primary) 1.5%, transparent);
+  transition: var(--talos-transition);
 
   &:hover {
-    border-color: var(--border-color-hover);
-    background: rgba(255, 255, 255, 0.025);
+    border-color: var(--talos-border-hover);
+    background: color-mix(in srgb, var(--talos-text-primary) 2.5%, transparent);
   }
 
   &.is-editing {
-    border-color: var(--primary);
-    background: var(--primary-glow);
+    border-color: var(--talos-primary);
+    background: var(--talos-primary-subtle-bg);
   }
 
   .entry-main {
@@ -456,7 +456,7 @@ talos-card {
     font-size: 0.83rem;
     font-weight: 700;
     font-family: monospace;
-    color: var(--primary);
+    color: var(--talos-primary);
   }
 
   .entry-secondary {
@@ -468,12 +468,12 @@ talos-card {
 
   .entry-path {
     font-size: 0.72rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 
   .entry-desc {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 
   .entry-actions {
@@ -487,8 +487,8 @@ talos-card {
   padding: 14px;
   text-align: center;
   font-size: 0.8rem;
-  color: var(--text-muted);
-  border: 1px dashed var(--border-color);
+  color: var(--talos-text-muted);
+  border: 1px dashed var(--talos-border-default);
   border-radius: 4px;
   margin-bottom: 8px;
 }
@@ -504,12 +504,12 @@ talos-card {
   letter-spacing: 0.04em;
   border-radius: 2px;
 
-  &.method-get    { background: rgba(20,184,166,0.12); color: #14b8a6; border: 1px solid rgba(20,184,166,0.25); }
-  &.method-post   { background: rgba(52,211,153,0.12); color: #34d399; border: 1px solid rgba(52,211,153,0.25); }
-  &.method-put    { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
-  &.method-patch  { background: rgba(168,85,247,0.12); color: #a855f7; border: 1px solid rgba(168,85,247,0.25); }
-  &.method-delete { background: rgba(248,113,113,0.12); color: #f87171; border: 1px solid rgba(248,113,113,0.25); }
-  &.method-options, &.method-head { background: rgba(148,163,184,0.12); color: #94a3b8; border: 1px solid rgba(148,163,184,0.25); }
+  &.method-get    { background: color-mix(in srgb, var(--talos-primary) 12%, transparent); color: var(--talos-primary); border: 1px solid color-mix(in srgb, var(--talos-primary) 25%, transparent); }
+  &.method-post   { background: color-mix(in srgb, var(--talos-success) 12%, transparent); color: var(--talos-success); border: 1px solid color-mix(in srgb, var(--talos-success) 25%, transparent); }
+  &.method-put    { background: color-mix(in srgb, var(--talos-warning) 12%, transparent); color: var(--talos-warning); border: 1px solid color-mix(in srgb, var(--talos-warning) 25%, transparent); }
+  &.method-patch  { background: color-mix(in srgb, var(--talos-purple) 12%, transparent); color: var(--talos-purple); border: 1px solid color-mix(in srgb, var(--talos-purple) 25%, transparent); }
+  &.method-delete { background: color-mix(in srgb, var(--talos-danger) 12%, transparent); color: var(--talos-danger); border: 1px solid color-mix(in srgb, var(--talos-danger) 25%, transparent); }
+  &.method-options, &.method-head { background: color-mix(in srgb, var(--talos-neutral) 12%, transparent); color: var(--talos-neutral); border: 1px solid color-mix(in srgb, var(--talos-neutral) 25%, transparent); }
 }
 
 // ─── Permission Tags ─────────────────────────────────────────────────────────
@@ -525,9 +525,9 @@ talos-card {
   font-size: 0.68rem;
   font-weight: 600;
   font-family: monospace;
-  background: var(--primary-glow);
-  color: var(--primary);
-  border: 1px solid rgba(20, 184, 166, 0.2);
+  background: var(--talos-primary-subtle-bg);
+  color: var(--talos-primary);
+  border: 1px solid color-mix(in srgb, var(--talos-primary) 20%, transparent);
   border-radius: 2px;
 }
 
@@ -543,18 +543,18 @@ talos-card {
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace !important;
   font-size: 0.78rem !important;
   line-height: 1.5;
-  background: rgba(0,0,0,0.25) !important;
-  color: var(--text-main) !important;
+  background: color-mix(in srgb, var(--talos-shadow-color) 25%, transparent) !important;
+  color: var(--talos-text-primary) !important;
   resize: vertical;
   padding: 8px 12px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--talos-border-default);
   border-radius: 4px;
-  transition: var(--transition);
+  transition: var(--talos-transition);
 
   &:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 2px var(--primary-glow);
+    border-color: var(--talos-primary);
+    box-shadow: 0 0 0 2px var(--talos-primary-subtle-bg);
   }
 }
 
@@ -570,15 +570,15 @@ talos-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--talos-text-primary) 2%, transparent);
   padding: 10px 14px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--talos-border-default);
   border-radius: 4px;
-  transition: var(--transition);
+  transition: var(--talos-transition);
 
   &:hover {
-    border-color: var(--border-color-hover);
-    background: rgba(255, 255, 255, 0.035);
+    border-color: var(--talos-border-hover);
+    background: color-mix(in srgb, var(--talos-text-primary) 3.5%, transparent);
   }
 }
 
@@ -597,12 +597,12 @@ talos-card {
 .active-role-name {
   font-weight: 600;
   font-size: 0.85rem;
-  color: var(--primary);
+  color: var(--talos-primary);
 }
 
 .active-role-desc {
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
   margin: 0;
 }
 

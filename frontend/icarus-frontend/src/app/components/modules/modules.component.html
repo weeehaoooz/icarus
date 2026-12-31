@@ -1,7 +1,7 @@
 <header class="clients-header">
   <div>
     <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em;">Module Governance</h1>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">
+    <p style="color: var(--talos-text-muted); font-size: 0.9rem;">
       Register backend services and API portals for route routing, permission mapping, and access policies
     </p>
   </div>
@@ -74,15 +74,15 @@
     </ng-template>
 
     <ng-template #nameTmpl let-row="row">
-      <strong style="color: var(--primary);">{{ row.name }}</strong>
+      <strong style="color: var(--talos-primary);">{{ row.name }}</strong>
     </ng-template>
 
     <ng-template #codeTmpl let-row="row">
-      <code style="color: var(--text-muted);">{{ row.code }}</code>
+      <code style="color: var(--talos-text-muted);">{{ row.code }}</code>
     </ng-template>
 
     <ng-template #baseUrlTmpl let-row="row">
-      <code style="color: var(--text-muted);">{{ row.base_url }}</code>
+      <code style="color: var(--talos-text-muted);">{{ row.base_url }}</code>
     </ng-template>
 
     <ng-template #statusTmpl let-row="row">
@@ -104,7 +104,7 @@
           (click)="openEditPanel(row)"
           title="Edit Module"
         >
-          <svg lucideEdit [size]="14" style="color: var(--primary);"></svg>
+          <svg lucideEdit [size]="14" style="color: var(--talos-primary);"></svg>
         </button>
         @if (isOwner(row.code)) {
           <button
@@ -116,7 +116,7 @@
             (click)="deleteModule(row.id, $event)"
             title="Delete Module"
           >
-            <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+            <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
           </button>
         }
       </div>
@@ -213,7 +213,7 @@
             size="sm"
             [disabled]="panel === 'edit' && !isOwner(selectedModule()?.code)"
           >
-            <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-main);">Module is Active</span>
+            <span style="font-size: 0.85rem; font-weight: 500; color: var(--talos-text-primary);">Module is Active</span>
           </talos-slide-toggle>
         </div>
 
@@ -221,8 +221,8 @@
         <!-- Governance & Ownership Section -->
         <talos-card variant="outlined" padding="md" class="settings-subcard">
           <talos-card-header title="Governance &amp; Ownership" [bordered]="false">
-            <p talosCardSubtitle style="color: var(--text-muted); font-size: 0.75rem; margin-top: 2px;">
-              Module ownership is governed by system role: <strong style="color: var(--primary);">{{ selectedModule()?.code }} owner</strong>.
+            <p talosCardSubtitle style="color: var(--talos-text-muted); font-size: 0.75rem; margin-top: 2px;">
+              Module ownership is governed by system role: <strong style="color: var(--talos-primary);">{{ selectedModule()?.code }} owner</strong>.
             </p>
           </talos-card-header>
           <talos-card-body>
@@ -245,7 +245,7 @@
         <!-- Onboarded Applications Section -->
         <talos-card variant="outlined" padding="md" class="settings-subcard">
           <talos-card-header title="Onboarded Applications" [bordered]="false">
-            <p talosCardSubtitle style="color: var(--text-muted); font-size: 0.75rem; margin-top: 2px;">
+            <p talosCardSubtitle style="color: var(--talos-text-muted); font-size: 0.75rem; margin-top: 2px;">
               Manage application scopes linked to this module.
             </p>
           </talos-card-header>
@@ -278,7 +278,7 @@
               @for (appCode of onboardedApps(); track appCode) {
               <div class="onboarded-app-item">
                 <div class="app-code-display">
-                  <svg lucideLayers [size]="14" style="color: var(--primary);"></svg>
+                  <svg lucideLayers [size]="14" style="color: var(--talos-primary);"></svg>
                   <span class="app-code-text">{{ appCode }}</span>
                 </div>
                 @if (isOwner(selectedModule()?.code)) {
@@ -291,7 +291,7 @@
                   (click)="offboardApplication(appCode)"
                   title="Offboard Application"
                 >
-                  <svg lucideX [size]="14" style="color: var(--danger, #ef4444);"></svg>
+                  <svg lucideX [size]="14" style="color: var(--talos-danger);"></svg>
                 </button>
                 }
               </div>
@@ -475,7 +475,7 @@
                         <svg lucideEdit [size]="14"></svg>
                       </button>
                       <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Remove" (click)="removePermission(i)">
-                        <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+                        <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
                       </button>
                     </div>
                     }
@@ -591,7 +591,7 @@
                         <svg lucideEdit [size]="14"></svg>
                       </button>
                       <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Remove" (click)="removeDefaultRole(i)">
-                        <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+                        <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
                       </button>
                     </div>
                     }
@@ -707,7 +707,7 @@
                         <svg lucideEdit [size]="14"></svg>
                       </button>
                       <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Remove" (click)="removeAppCentricRole(i)">
-                        <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+                        <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
                       </button>
                     </div>
                     }
@@ -754,7 +754,7 @@
       <div class="tab-content-group">
         <talos-card variant="outlined" padding="md" class="settings-subcard">
           <talos-card-header title="Active System Roles" [bordered]="false">
-            <p talosCardSubtitle style="color: var(--text-muted); font-size: 0.75rem; margin-top: 2px;">
+            <p talosCardSubtitle style="color: var(--talos-text-muted); font-size: 0.75rem; margin-top: 2px;">
               System-wide roles associated with this module
             </p>
           </talos-card-header>
@@ -784,7 +784,7 @@
 
         <talos-card variant="outlined" padding="md" class="settings-subcard">
           <talos-card-header title="Active Application Roles" [bordered]="false">
-            <p talosCardSubtitle style="color: var(--text-muted); font-size: 0.75rem; margin-top: 2px;">
+            <p talosCardSubtitle style="color: var(--talos-text-muted); font-size: 0.75rem; margin-top: 2px;">
               Scoped roles dynamically provisioned for onboarded applications
             </p>
           </talos-card-header>

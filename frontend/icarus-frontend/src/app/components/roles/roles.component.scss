@@ -26,7 +26,7 @@
   align-items: stretch;
   flex: 1 1 auto;
   min-height: 0;
-  transition: var(--transition);
+  transition: var(--talos-transition);
   
   &.has-active-panel {
     grid-template-columns: 1.2fr 1fr;
@@ -62,8 +62,8 @@
 }
 
 .detail-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   padding: 24px;
   position: sticky;
   top: 0;
@@ -77,21 +77,21 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--talos-border-default);
     padding-bottom: 12px;
     margin-bottom: 20px;
     
     .panel-title {
       font-size: 1.2rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
     
     .close-btn {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       
       &:hover {
-        color: var(--text-main);
+        color: var(--talos-text-primary);
       }
     }
   }
@@ -112,23 +112,23 @@
     gap: 10px;
     cursor: pointer;
     padding: 10px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    transition: var(--transition);
+    background: var(--talos-bg-subtle);
+    border: 1px solid var(--talos-border-default);
+    transition: var(--talos-transition);
     
     &:hover {
-      border-color: var(--border-color-hover);
+      border-color: var(--talos-border-hover);
     }
     
     .perm-name {
       font-weight: 700;
       font-size: 0.85rem;
-      color: var(--secondary);
+      color: var(--talos-success);
     }
     
     .perm-desc {
       font-size: 0.75rem;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       margin-top: 2px;
     }
   }

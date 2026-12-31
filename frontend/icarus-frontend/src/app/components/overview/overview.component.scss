@@ -16,7 +16,7 @@
   }
 
   .overview-subtitle {
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     font-size: 0.95rem;
   }
 }
@@ -49,13 +49,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--talos-text-primary) 2%, transparent);
+  border: 1px solid var(--talos-border-default);
   flex-shrink: 0;
 
-  &.users  { color: var(--primary); }
-  &.clients { color: var(--secondary); }
-  &.roles  { color: var(--warning); }
+  &.users  { color: var(--talos-primary); }
+  &.clients { color: var(--talos-success); }
+  &.roles  { color: var(--talos-warning); }
 }
 
 .stat-info {
@@ -70,15 +70,15 @@
   }
 
   .stat-value {
-    font-family: var(--font-heading);
+    font-family: var(--talos-font-display);
     font-size: 2rem;
     font-weight: 700;
     line-height: 1;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
   }
 
   .stat-label {
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     font-size: 0.85rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -115,18 +115,18 @@
     justify-content: space-between;
     align-items: center;
     padding: 12px 0;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--talos-border-default);
     font-size: 0.9rem;
 
     &:last-child { border-bottom: none; }
 
     .detail-label {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       font-weight: 500;
     }
 
     .detail-value {
-      color: var(--text-main);
+      color: var(--talos-text-primary);
       font-weight: 600;
       font-family: monospace;
     }

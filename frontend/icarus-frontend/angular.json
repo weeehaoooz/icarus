@@ -28,6 +28,7 @@
             ],
             "styles": [
               "src/layers.css",
+              "src/brand/brand.css",
               "src/styles.scss"
             ]
           },

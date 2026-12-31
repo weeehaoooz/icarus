@@ -26,7 +26,7 @@
   align-items: stretch;
   flex: 1 1 auto;
   min-height: 0;
-  transition: var(--transition);
+  transition: var(--talos-transition);
   
   &.has-active-panel {
     grid-template-columns: 1.4fr 1fr;
@@ -55,8 +55,8 @@
 }
 
 .detail-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   padding: 24px;
   position: sticky;
   top: 0;
@@ -70,21 +70,21 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--talos-border-default);
     padding-bottom: 12px;
     margin-bottom: 20px;
     
     .panel-title {
       font-size: 1.2rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
     
     .close-btn {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       
       &:hover {
-        color: var(--text-main);
+        color: var(--talos-text-primary);
       }
     }
   }

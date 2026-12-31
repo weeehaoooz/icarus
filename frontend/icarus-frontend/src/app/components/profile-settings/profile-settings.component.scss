@@ -14,45 +14,45 @@
   margin-bottom: 28px;
   
   .page-title {
-    font-family: var(--font-heading);
+    font-family: var(--talos-font-display);
     font-size: 2.2rem;
     font-weight: 700;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     margin-bottom: 6px;
     letter-spacing: -0.025em;
   }
   
   .page-subtitle {
     font-size: 0.95rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 }
 
 .glass-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-md);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
+  box-shadow: var(--talos-shadow-md);
   padding: 24px;
   border-radius: 12px;
-  transition: var(--transition);
+  transition: var(--talos-transition);
   
   &:hover {
-    border-color: var(--border-color-hover);
-    box-shadow: var(--shadow-lg);
+    border-color: var(--talos-border-hover);
+    box-shadow: var(--talos-shadow-lg);
   }
 }
 
 .panel-section-title {
-  font-family: var(--font-heading);
+  font-family: var(--talos-font-display);
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--text-main);
+  color: var(--talos-text-primary);
   margin-bottom: 12px;
 }
 
 .section-desc {
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
   margin-bottom: 16px;
 }
 
@@ -89,7 +89,7 @@
 .form-label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--text-main);
+  color: var(--talos-text-primary);
 }
 
 .w-full {
@@ -109,15 +109,15 @@
   border: 1px solid transparent;
   
   &-success {
-    background: var(--secondary-glow);
-    border-color: rgba(52, 211, 153, 0.2);
-    color: var(--secondary);
+    background: var(--talos-success-subtle-bg);
+    border-color: color-mix(in srgb, var(--talos-success) 20%, transparent);
+    color: var(--talos-success);
   }
   
   &-danger {
-    background: var(--danger-glow);
-    border-color: rgba(248, 113, 113, 0.2);
-    color: var(--danger);
+    background: var(--talos-danger-subtle-bg);
+    border-color: color-mix(in srgb, var(--talos-danger) 20%, transparent);
+    color: var(--talos-danger);
   }
 }
 
@@ -126,13 +126,13 @@
   display: inline-block;
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 2px solid color-mix(in srgb, var(--talos-text-primary) 30%, transparent);
   border-radius: 50%;
-  border-top-color: var(--primary);
+  border-top-color: var(--talos-primary);
   animation: spin 0.8s linear infinite;
   
   &-white {
-    border-top-color: white;
+    border-top-color: var(--talos-primary-solid-text);
   }
 }
 
@@ -142,7 +142,7 @@
   justify-content: center;
   gap: 10px;
   padding: 40px;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
   font-size: 0.9rem;
 }
 

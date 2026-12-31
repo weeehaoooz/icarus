@@ -13,13 +13,13 @@
 
     .btn-back {
       font-size: 0.85rem;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       text-decoration: none;
       font-weight: 500;
-      transition: var(--transition);
+      transition: var(--talos-transition);
 
       &:hover {
-        color: var(--primary);
+        color: var(--talos-primary);
       }
     }
   }
@@ -41,10 +41,10 @@
 
   .subtitle {
     font-size: 0.95rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
 
     strong {
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
   }
 }
@@ -60,15 +60,15 @@
   margin-top: 6px;
 
   &.template-mode {
-    background: rgba(99, 102, 241, 0.1);
-    color: #6366f1;
-    border: 1px solid rgba(99, 102, 241, 0.3);
+    background: color-mix(in srgb, var(--talos-purple) 10%, transparent);
+    color: var(--talos-purple);
+    border: 1px solid color-mix(in srgb, var(--talos-purple) 30%, transparent);
   }
 
   &.role-mode {
-    background: var(--primary-glow);
-    color: var(--primary);
-    border: 1px solid rgba(20, 184, 166, 0.3);
+    background: var(--talos-primary-subtle-bg);
+    color: var(--talos-primary);
+    border: 1px solid color-mix(in srgb, var(--talos-primary) 30%, transparent);
   }
 }
 
@@ -113,11 +113,11 @@
 }
 
 .meta-section {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--talos-shadow-md);
 }
 
 .meta-grid {
@@ -133,7 +133,7 @@
 .optional-tag {
   font-size: 0.7rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
   opacity: 0.6;
   margin-left: 4px;
 }
@@ -147,31 +147,31 @@
 }
 
 .node-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 12px;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--talos-shadow-md);
   overflow: hidden;
-  transition: var(--transition);
+  transition: var(--talos-transition);
 
   &:hover {
-    border-color: var(--border-color-hover);
+    border-color: var(--talos-border-hover);
   }
 }
 
 .node-header {
-  background: var(--bg-panel);
+  background: var(--talos-bg-subtle);
   padding: 16px 24px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--talos-border-default);
   display: flex;
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
 
   .node-id-badge {
-    background: var(--primary-glow);
-    color: var(--primary);
-    border: 1px solid rgba(20, 184, 166, 0.3);
+    background: var(--talos-primary-subtle-bg);
+    color: var(--talos-primary);
+    border: 1px solid color-mix(in srgb, var(--talos-primary) 30%, transparent);
     font-size: 0.75rem;
     font-weight: 700;
     padding: 4px 8px;
@@ -203,23 +203,23 @@
       label {
         font-size: 0.8rem;
         font-weight: 600;
-        color: var(--text-muted);
+        color: var(--talos-text-muted);
         white-space: nowrap;
       }
 
       input {
         background: transparent;
         border: none;
-        border-bottom: 1px dashed var(--border-color);
-        color: var(--text-main);
+        border-bottom: 1px dashed var(--talos-border-default);
+        color: var(--talos-text-primary);
         font-size: 0.95rem;
         font-weight: 600;
         padding: 4px 0;
-        font-family: var(--font-heading);
+        font-family: var(--talos-font-display);
 
         &:focus {
           outline: none;
-          border-bottom-color: var(--primary);
+          border-bottom-color: var(--talos-primary);
           border-bottom-style: solid;
         }
       }
@@ -228,18 +228,18 @@
 
   .btn-delete-node {
     background: transparent;
-    border: 1px solid var(--border-color);
-    color: var(--danger);
+    border: 1px solid var(--talos-border-default);
+    color: var(--talos-danger);
     padding: 6px 12px;
     border-radius: 6px;
     font-size: 0.8rem;
     cursor: pointer;
     font-weight: 500;
-    transition: var(--transition);
+    transition: var(--talos-transition);
 
     &:hover:not(:disabled) {
-      background: var(--danger-glow);
-      border-color: rgba(248, 113, 113, 0.3);
+      background: var(--talos-danger-subtle-bg);
+      border-color: color-mix(in srgb, var(--talos-danger) 30%, transparent);
     }
 
     &:disabled {
@@ -275,29 +275,29 @@
   label {
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 
   select,
   input {
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
+    background: var(--talos-bg-subtle);
+    border: 1px solid var(--talos-border-default);
+    color: var(--talos-text-primary);
     padding: 8px 12px;
     border-radius: 6px;
     font-size: 0.85rem;
-    font-family: var(--font-family);
+    font-family: var(--talos-font-sans);
 
     &:focus {
       outline: none;
-      border-color: var(--primary);
+      border-color: var(--talos-primary);
     }
   }
 }
 
 .dependencies-list {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-subtle);
+  border: 1px solid var(--talos-border-default);
   border-radius: 6px;
   padding: 12px;
   display: flex;
@@ -321,13 +321,13 @@
 
   .no-deps-msg {
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     font-style: italic;
   }
 }
 
 .approval-config-section {
-  border-top: 1px dashed var(--border-color);
+  border-top: 1px dashed var(--talos-border-default);
   padding-top: 20px;
   display: flex;
   flex-direction: column;
@@ -355,7 +355,7 @@
     font-size: 0.9rem;
     font-weight: 600;
     margin: 0;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 }
 
@@ -375,49 +375,49 @@
 
   .c-type-select {
     width: 140px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
+    background: var(--talos-bg-subtle);
+    border: 1px solid var(--talos-border-default);
+    color: var(--talos-text-primary);
     padding: 8px 12px;
     border-radius: 6px;
     font-size: 0.85rem;
-    font-family: var(--font-family);
+    font-family: var(--talos-font-sans);
 
     &:focus {
       outline: none;
-      border-color: var(--primary);
+      border-color: var(--talos-primary);
     }
   }
 
   .c-val-input {
     flex: 1;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
+    background: var(--talos-bg-subtle);
+    border: 1px solid var(--talos-border-default);
+    color: var(--talos-text-primary);
     padding: 8px 12px;
     border-radius: 6px;
     font-size: 0.85rem;
-    font-family: var(--font-family);
+    font-family: var(--talos-font-sans);
 
     &:focus {
       outline: none;
-      border-color: var(--primary);
+      border-color: var(--talos-primary);
     }
   }
 
   .btn-remove-c {
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     font-size: 1rem;
     cursor: pointer;
     padding: 4px 8px;
     border-radius: 4px;
-    transition: var(--transition);
+    transition: var(--talos-transition);
 
     &:hover:not(:disabled) {
-      color: var(--danger);
-      background: var(--danger-glow);
+      color: var(--talos-danger);
+      background: var(--talos-danger-subtle-bg);
     }
 
     &:disabled {
@@ -430,30 +430,30 @@
 .btn-add-c {
   align-self: flex-start;
   background: transparent;
-  border: 1px dashed var(--border-color);
-  color: var(--primary);
+  border: 1px dashed var(--talos-border-default);
+  color: var(--talos-primary);
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: var(--transition);
+  transition: var(--talos-transition);
 
   &:hover {
-    border-color: var(--primary);
-    background: var(--primary-glow);
+    border-color: var(--talos-primary);
+    background: var(--talos-primary-subtle-bg);
   }
 }
 
 .retry-config-section {
-  border-top: 1px dashed var(--border-color);
+  border-top: 1px dashed var(--talos-border-default);
   padding-top: 20px;
 
   h3 {
     font-size: 0.9rem;
     font-weight: 600;
     margin: 0 0 12px 0;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 
   .retry-grid {
@@ -479,33 +479,33 @@
 
   .btn-add-node {
     background: transparent;
-    border: 1px solid var(--primary);
-    color: var(--primary);
+    border: 1px solid var(--talos-primary);
+    color: var(--talos-primary);
     padding: 12px 20px;
     border-radius: 8px;
     font-weight: 600;
     font-size: 0.9rem;
     cursor: pointer;
-    transition: var(--transition);
+    transition: var(--talos-transition);
 
     &:hover {
-      background: var(--primary-glow);
+      background: var(--talos-primary-subtle-bg);
     }
   }
 
   .btn-save {
-    background: var(--primary);
-    color: var(--text-inverse);
+    background: var(--talos-primary);
+    color: var(--talos-text-inverse);
     border: none;
     padding: 12px 24px;
     border-radius: 8px;
     font-weight: 700;
     font-size: 0.9rem;
     cursor: pointer;
-    transition: var(--transition);
+    transition: var(--talos-transition);
 
     &:hover:not(:disabled) {
-      background: var(--primary-hover);
+      background: var(--talos-primary-hover);
     }
 
     &:disabled {
@@ -523,35 +523,35 @@
   border: 1px solid transparent;
 
   &.alert-success {
-    background: var(--secondary-glow);
-    color: var(--secondary);
-    border-color: rgba(52, 211, 153, 0.2);
+    background: var(--talos-success-subtle-bg);
+    color: var(--talos-success);
+    border-color: color-mix(in srgb, var(--talos-success) 20%, transparent);
   }
 
   &.alert-error {
-    background: var(--danger-glow);
-    color: var(--danger);
-    border-color: rgba(248, 113, 113, 0.2);
+    background: var(--talos-danger-subtle-bg);
+    color: var(--talos-danger);
+    border-color: color-mix(in srgb, var(--talos-danger) 20%, transparent);
   }
 }
 
 .loading-state {
   text-align: center;
   padding: 50px 20px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 12px;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
 }
 
 // ── New Premium UI/UX Styles ──────────────────────────────────────────────────
 
 .source-selector-container {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 16px;
   padding: 28px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--talos-shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -561,7 +561,7 @@
     font-weight: 700;
     margin: 0;
     letter-spacing: -0.01em;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
   }
 }
 
@@ -576,8 +576,8 @@
 }
 
 .source-card {
-  background: var(--bg-panel);
-  border: 2px solid var(--border-color);
+  background: var(--talos-bg-subtle);
+  border: 2px solid var(--talos-border-default);
   border-radius: 12px;
   padding: 20px;
   display: flex;
@@ -588,27 +588,27 @@
 
   &:hover {
     transform: translateY(-2px);
-    border-color: var(--text-muted);
-    box-shadow: var(--shadow-md);
+    border-color: var(--talos-text-muted);
+    box-shadow: var(--talos-shadow-md);
   }
 
   &:focus-visible {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-glow);
+    border-color: var(--talos-primary);
+    box-shadow: 0 0 0 3px var(--talos-primary-subtle-bg);
   }
 
   &.active {
-    background: var(--bg-card);
-    box-shadow: var(--shadow-lg);
+    background: var(--talos-bg-surface);
+    box-shadow: var(--talos-shadow-lg);
 
     &.active {
       &:has(.cyan-theme) {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 1px var(--primary), var(--shadow-lg);
+        border-color: var(--talos-primary);
+        box-shadow: 0 0 0 1px var(--talos-primary), var(--talos-shadow-lg);
       }
       &:has(.indigo-theme) {
-        border-color: #6366f1;
-        box-shadow: 0 0 0 1px #6366f1, var(--shadow-lg);
+        border-color: var(--talos-purple);
+        box-shadow: 0 0 0 1px var(--talos-purple), var(--talos-shadow-lg);
       }
     }
   }
@@ -625,28 +625,28 @@
   transition: all 0.2s ease;
 
   &.cyan-theme {
-    background: rgba(20, 184, 166, 0.1);
-    color: var(--primary);
-    border: 1px solid rgba(20, 184, 166, 0.2);
+    background: color-mix(in srgb, var(--talos-primary) 10%, transparent);
+    color: var(--talos-primary);
+    border: 1px solid color-mix(in srgb, var(--talos-primary) 20%, transparent);
   }
 
   &.indigo-theme {
-    background: rgba(99, 102, 241, 0.1);
-    color: #6366f1;
-    border: 1px solid rgba(99, 102, 241, 0.2);
+    background: color-mix(in srgb, var(--talos-purple) 10%, transparent);
+    color: var(--talos-purple);
+    border: 1px solid color-mix(in srgb, var(--talos-purple) 20%, transparent);
   }
 }
 
 .source-card.active {
   .cyan-theme {
-    background: var(--primary);
-    color: var(--text-inverse);
-    border-color: var(--primary);
+    background: var(--talos-primary);
+    color: var(--talos-text-inverse);
+    border-color: var(--talos-primary);
   }
   .indigo-theme {
-    background: #6366f1;
-    color: #fff;
-    border-color: #6366f1;
+    background: var(--talos-purple);
+    color: var(--talos-purple-solid-text);
+    border-color: var(--talos-purple);
   }
 }
 
@@ -659,19 +659,19 @@
     font-size: 0.95rem;
     font-weight: 700;
     margin: 0;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
   }
 
   p {
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     margin: 0;
     line-height: 1.4;
   }
 }
 
 .existing-select-wrapper {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--talos-border-default);
   padding-top: 20px;
   display: flex;
   flex-direction: column;
@@ -680,7 +680,7 @@
   label {
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 }
 
@@ -691,7 +691,7 @@
   &::after {
     content: "▼";
     font-size: 0.65rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     position: absolute;
     right: 14px;
     top: 50%;
@@ -712,33 +712,33 @@
 .select-container select {
   appearance: none;
   width: 100%;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-color);
-  color: var(--text-main);
+  background: var(--talos-bg-subtle);
+  border: 1px solid var(--talos-border-default);
+  color: var(--talos-text-primary);
   padding: 10px 36px 10px 14px;
   border-radius: 8px;
-  font-family: var(--font-family);
+  font-family: var(--talos-font-sans);
   font-size: 0.875rem;
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 2px var(--primary-glow);
+    border-color: var(--talos-primary);
+    box-shadow: 0 0 0 2px var(--talos-primary-subtle-bg);
   }
 }
 
 .no-templates-msg {
   font-size: 0.8rem;
-  color: var(--danger);
+  color: var(--talos-danger);
   margin: 4px 0 0 0;
   font-weight: 500;
 }
 
 .workflow-placeholder-state {
-  background: var(--bg-card);
-  border: 2px dashed var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 2px dashed var(--talos-border-default);
   border-radius: 16px;
   padding: 60px 40px;
   text-align: center;
@@ -753,12 +753,12 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: var(--bg-panel);
+    background: var(--talos-bg-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--border-color);
-    color: var(--text-muted);
+    border: 1px solid var(--talos-border-default);
+    color: var(--talos-text-muted);
     margin-bottom: 4px;
 
     .placeholder-icon {
@@ -772,12 +772,12 @@
     font-size: 1.1rem;
     font-weight: 700;
     margin: 0;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
   }
 
   p {
     font-size: 0.875rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     margin: 0;
     max-width: 380px;
     line-height: 1.5;
@@ -785,9 +785,9 @@
 }
 
 .step-badge {
-  background: var(--primary-glow);
-  color: var(--primary);
-  border: 1px solid rgba(20, 184, 166, 0.25);
+  background: var(--talos-primary-subtle-bg);
+  color: var(--talos-primary);
+  border: 1px solid color-mix(in srgb, var(--talos-primary) 25%, transparent);
   font-size: 0.75rem;
   font-weight: 700;
   padding: 4px 10px;
@@ -808,12 +808,12 @@
     transition: all 0.15s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.03);
+      background: color-mix(in srgb, var(--talos-text-primary) 3%, transparent);
     }
 
     &.checked {
-      background: var(--primary-glow);
-      color: var(--primary);
+      background: var(--talos-primary-subtle-bg);
+      color: var(--talos-primary);
       font-weight: 600;
     }
 
@@ -863,14 +863,14 @@
   top: 100%;
   left: 0;
   right: 0;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 6px;
   margin-top: 4px;
   max-height: 200px;
   overflow-y: auto;
   z-index: 1000;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 25px -5px color-mix(in srgb, var(--talos-shadow-color) 30%, transparent), 0 8px 10px -6px color-mix(in srgb, var(--talos-shadow-color) 30%, transparent);
   padding: 4px 0;
   
   .user-dropdown-item {
@@ -878,31 +878,31 @@
     flex-direction: column;
     padding: 8px 12px;
     cursor: pointer;
-    transition: var(--transition);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    transition: var(--talos-transition);
+    border-bottom: 1px solid color-mix(in srgb, var(--talos-text-primary) 3%, transparent);
 
     &:last-child {
       border-bottom: none;
     }
     
     &:hover {
-      background: var(--primary-glow);
+      background: var(--talos-primary-subtle-bg);
       
       .user-full-name {
-        color: var(--primary);
+        color: var(--talos-primary);
       }
     }
     
     .user-full-name {
       font-weight: 600;
       font-size: 0.85rem;
-      color: var(--text-main);
-      transition: var(--transition);
+      color: var(--talos-text-primary);
+      transition: var(--talos-transition);
     }
     
     .user-meta-info {
       font-size: 0.75rem;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       margin-top: 2px;
     }
   }
@@ -910,7 +910,7 @@
   .no-results {
     padding: 10px 12px;
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     font-style: italic;
     text-align: center;
   }

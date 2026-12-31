@@ -1,7 +1,7 @@
 <header class="clients-header">
   <div>
     <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em;">Tenant Management</h1>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">Register and manage organizational tenants for role and policy isolation</p>
+    <p style="color: var(--talos-text-muted); font-size: 0.9rem;">Register and manage organizational tenants for role and policy isolation</p>
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
@@ -74,7 +74,7 @@
     </ng-template>
 
     <ng-template #codeTmpl let-row="row">
-      <code style="font-weight: 700; color: var(--primary);">{{ row.code }}</code>
+      <code style="font-weight: 700; color: var(--talos-primary);">{{ row.code }}</code>
     </ng-template>
 
     <ng-template #statusTmpl let-row="row">
@@ -88,7 +88,7 @@
     </ng-template>
 
     <ng-template #dateTmpl let-row="row">
-      <span style="color: var(--text-muted); font-size: 0.85rem;">{{ row.created_at | date:'mediumDate' }}</span>
+      <span style="color: var(--talos-text-muted); font-size: 0.85rem;">{{ row.created_at | date:'mediumDate' }}</span>
     </ng-template>
 
     <ng-template #actionsTmpl let-row="row">
@@ -102,7 +102,7 @@
           (click)="deleteTenant(row.id, $event)"
           title="Delete Tenant"
         >
-          <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+          <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
         </button>
       </div>
     </ng-template>
@@ -179,7 +179,7 @@
           </talos-select-input>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
           <button type="button" talosButton variant="secondary" (click)="closePanel()">
             Cancel
           </button>

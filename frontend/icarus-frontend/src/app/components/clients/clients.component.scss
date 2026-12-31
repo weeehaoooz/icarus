@@ -26,7 +26,7 @@
   align-items: stretch;
   flex: 1 1 auto;
   min-height: 0;
-  transition: var(--transition);
+  transition: var(--talos-transition);
   
   &.has-active-panel {
     grid-template-columns: 1.4fr 1fr;
@@ -61,8 +61,8 @@
 }
 
 .detail-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   padding: 24px;
   position: sticky;
   top: 0;
@@ -76,21 +76,21 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--talos-border-default);
     padding-bottom: 12px;
     margin-bottom: 20px;
     
     .panel-title {
       font-size: 1.2rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
     
     .close-btn {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       
       &:hover {
-        color: var(--text-main);
+        color: var(--talos-text-primary);
       }
     }
   }
@@ -100,9 +100,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm, 4px);
+  background: var(--talos-bg-canvas);
+  border: 1px solid var(--talos-border-default);
+  border-radius: var(--talos-radius-sm);
   padding: 10px 12px;
   min-height: 40px;
   max-height: 100px;
@@ -123,28 +123,28 @@
   font-size: 0.8rem;
   line-height: 1.4;
   padding: 10px 12px;
-  border-radius: var(--radius-sm, 4px);
-  background: var(--bg-main);
-  color: var(--text-main);
-  border: 1px solid var(--border-color);
+  border-radius: var(--talos-radius-sm);
+  background: var(--talos-bg-canvas);
+  color: var(--talos-text-primary);
+  border: 1px solid var(--talos-border-default);
   resize: vertical;
-  transition: var(--transition);
+  transition: var(--talos-transition);
   box-sizing: border-box;
 
   &:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 2px var(--primary-glow);
+    border-color: var(--talos-primary);
+    box-shadow: 0 0 0 2px var(--talos-primary-subtle-bg);
   }
 }
 
 .private-key-callout {
   margin-top: 10px;
   padding: 12px;
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--warning, #eab308);
-  border-radius: var(--radius-sm, 4px);
+  background: var(--talos-bg-canvas);
+  border: 1px solid var(--talos-border-default);
+  border-left: 3px solid var(--talos-warning);
+  border-radius: var(--talos-radius-sm);
 
   .callout-header {
     display: flex;
@@ -158,13 +158,13 @@
       gap: 6px;
       font-size: 0.8rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
   }
 
   .callout-text {
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     margin: 0 0 8px 0;
     line-height: 1.35;
   }
@@ -191,32 +191,32 @@
     gap: 8px;
     cursor: pointer;
     padding: 8px 10px;
-    background: var(--bg-main);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm, 4px);
-    transition: var(--transition);
+    background: var(--talos-bg-canvas);
+    border: 1px solid var(--talos-border-default);
+    border-radius: var(--talos-radius-sm);
+    transition: var(--talos-transition);
     user-select: none;
     
     .role-name {
       font-size: 0.82rem;
       font-weight: 500;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     &:hover {
-      border-color: var(--border-color-hover);
-      background: var(--bg-card-hover, var(--bg-main));
+      border-color: var(--talos-border-hover);
+      background: var(--talos-bg-subtle, var(--talos-bg-canvas));
     }
 
     &.is-selected {
-      border-color: var(--primary);
-      background: var(--primary-glow, rgba(99, 102, 241, 0.08));
+      border-color: var(--talos-primary);
+      background: var(--talos-primary-subtle-bg);
 
       .role-name {
-        color: var(--primary);
+        color: var(--talos-primary);
         font-weight: 600;
       }
     }

@@ -17,7 +17,7 @@
   
   .subtitle {
     font-size: 0.825rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 }
 
@@ -34,22 +34,22 @@
 .inbox-card {
   display: block;
   overflow: hidden;
-  transition: var(--transition);
+  transition: var(--talos-transition);
 
   talos-card-body {
     padding: 0;
   }
 
   &:hover {
-    border-color: var(--border-color-hover);
-    box-shadow: var(--shadow-md);
+    border-color: var(--talos-border-hover);
+    box-shadow: var(--talos-shadow-md);
   }
 }
 
 .card-header {
-  background: var(--bg-panel);
+  background: var(--talos-bg-subtle);
   padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--talos-border-default);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -64,10 +64,10 @@
 }
 
 .role-badge {
-  font-family: var(--font-heading);
+  font-family: var(--talos-font-display);
   font-size: 0.925rem;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--talos-primary);
 }
 
 .assignment-type {
@@ -76,22 +76,22 @@
   padding: 2px 7px;
   border-radius: 10px;
   text-transform: uppercase;
-  background: var(--primary-glow);
-  color: var(--primary);
-  border: 1px solid rgba(20, 184, 166, 0.2);
+  background: var(--talos-primary-subtle-bg);
+  color: var(--talos-primary);
+  border: 1px solid color-mix(in srgb, var(--talos-primary) 20%, transparent);
 
   &.role-queue {
-    background: var(--warning-glow);
-    color: var(--warning);
-    border-color: rgba(251, 191, 36, 0.2);
+    background: var(--talos-warning-subtle-bg);
+    color: var(--talos-warning);
+    border-color: color-mix(in srgb, var(--talos-warning) 20%, transparent);
   }
 }
 
 .stage-label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--talos-text-muted);
+  background: color-mix(in srgb, var(--talos-text-primary) 5%, transparent);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -110,17 +110,17 @@
 
   dt {
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 
   dd {
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     margin: 0;
   }
 }
 
 .action-area {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--talos-border-default);
   padding-top: 10px;
   display: flex;
   flex-direction: column;
@@ -129,25 +129,25 @@
   label {
     font-size: 0.725rem;
     font-weight: 600;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
   }
 
   textarea {
     width: 100%;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
+    background: var(--talos-bg-subtle);
+    border: 1px solid var(--talos-border-default);
+    color: var(--talos-text-primary);
     padding: 6px 10px;
     border-radius: 6px;
-    font-family: var(--font-family);
+    font-family: var(--talos-font-sans);
     font-size: 0.8rem;
     resize: vertical;
-    transition: var(--transition);
+    transition: var(--talos-transition);
 
     &:focus {
       outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px var(--primary-glow);
+      border-color: var(--talos-primary);
+      box-shadow: 0 0 0 2px var(--talos-primary-subtle-bg);
     }
   }
 }
@@ -167,7 +167,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 6px;
-    transition: var(--transition);
+    transition: var(--talos-transition);
   }
 }
 
@@ -176,18 +176,18 @@
   font-size: 0.8rem;
 
   summary {
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     cursor: pointer;
     user-select: none;
     font-weight: 500;
     outline: none;
-    transition: var(--transition);
+    transition: var(--talos-transition);
     display: inline-flex;
     align-items: center;
     gap: 4px;
 
     &:hover {
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
   }
 
@@ -222,17 +222,17 @@
 .loading-state, .error-state, .empty-inbox {
   text-align: center;
   padding: 40px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 8px;
-  color: var(--text-muted);
-  box-shadow: var(--shadow-sm);
+  color: var(--talos-text-muted);
+  box-shadow: var(--talos-shadow-sm);
   font-size: 0.875rem;
 
   .empty-icon {
     margin: 0 auto 8px;
     display: block;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     opacity: 0.6;
   }
 }

@@ -1,7 +1,7 @@
 <header class="users-header">
   <div>
     <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em;">Users Management</h1>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">View, register, and assign access roles to system operators</p>
+    <p style="color: var(--talos-text-muted); font-size: 0.9rem;">View, register, and assign access roles to system operators</p>
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
@@ -73,7 +73,7 @@
     </ng-template>
 
     <ng-template #usernameTmpl let-row="row">
-      <span style="font-weight: 700; color: var(--primary);">{{ row.username }}</span>
+      <span style="font-weight: 700; color: var(--talos-primary);">{{ row.username }}</span>
     </ng-template>
 
     <ng-template #statusTmpl let-row="row">
@@ -95,7 +95,7 @@
           </span>
         }
         @if ((row.roles || []).length === 0) {
-          <span style="color: var(--text-muted); font-size: 0.8rem; font-style: italic;">None</span>
+          <span style="color: var(--talos-text-muted); font-size: 0.8rem; font-style: italic;">None</span>
         }
       </div>
     </ng-template>
@@ -112,9 +112,9 @@
           [title]="row.is_active !== false ? 'Disable Operator Account' : 'Enable Operator Account'"
         >
           @if (row.is_active !== false) {
-            <svg lucideLock [size]="14" style="color: var(--warning, #f59e0b);"></svg>
+            <svg lucideLock [size]="14" style="color: var(--talos-warning);"></svg>
           } @else {
-            <svg lucideUnlock [size]="14" style="color: var(--success, #10b981);"></svg>
+            <svg lucideUnlock [size]="14" style="color: var(--talos-success);"></svg>
           }
         </button>
         <button
@@ -126,7 +126,7 @@
           (click)="deleteUser(row.id, $event)"
           title="Delete Operator Account"
         >
-          <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+          <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
         </button>
       </div>
     </ng-template>
@@ -235,7 +235,7 @@
           name="isActive"
           size="sm"
         >
-          <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-main);">
+          <span style="font-size: 0.85rem; font-weight: 500; color: var(--talos-text-primary);">
             {{ formData.isActive ? 'Active (Enabled)' : 'Disabled (Suspended)' }}
           </span>
         </talos-slide-toggle>
@@ -252,14 +252,14 @@
           @for (role of formData.roles; track role) {
           <span class="badge badge-primary">{{ role }}</span>
           } @empty {
-          <span style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No roles assigned. Click
+          <span style="color: var(--talos-text-muted); font-size: 0.85rem; font-style: italic;">No roles assigned. Click
             "Manage Roles" to add.</span>
           }
         </div>
       </div>
 
       <div
-        style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
         <button type="button" talosButton variant="secondary" (click)="closePanel()">
           Cancel
         </button>

@@ -6,6 +6,7 @@
     "start": "ng serve --configuration development --port 4201",
     "build": "ng build",
     "build:helm": "ng build --configuration helm",
+    "brand:css": "brand-to-css src/brand/icarus.brand.json --out src/brand/brand.css",
     "watch": "ng build --watch --configuration development",
     "watch:talos": "npm --prefix ../../../talos-ui run ng -- build talos-angular --watch",
     "talos:local": "npm i --no-save ../../../talos-ui/dist/talos-angular",

@@ -1,7 +1,7 @@
 <header class="roles-header">
   <div>
     <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em;">Roles & Permissions Policy</h1>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">Define access levels, map atomic permissions, and enforce RBAC rules</p>
+    <p style="color: var(--talos-text-muted); font-size: 0.9rem;">Define access levels, map atomic permissions, and enforce RBAC rules</p>
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
@@ -62,12 +62,12 @@
     <!-- Cell Templates -->
     <ng-template #nameTmpl let-row="row">
       <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-weight: 700; color: var(--primary);">{{ row.name }}</span>
+        <span style="font-weight: 700; color: var(--talos-primary);">{{ row.name }}</span>
         @if (row.name === 'admin' && row.module_id === 'auth-ms') {
           <span class="badge badge-primary">System Protected</span>
         }
         @if (row.is_active === false) {
-          <span class="badge" style="font-size: 0.7rem; background: var(--danger, #dc3545); color: white; padding: 2px 6px;">Disabled</span>
+          <span class="badge" style="font-size: 0.7rem; background: var(--talos-danger-solid-bg); color: var(--talos-danger-solid-text); padding: 2px 6px;">Disabled</span>
         }
       </div>
     </ng-template>
@@ -80,7 +80,7 @@
       @if (row.app_code) {
         <span class="badge badge-primary" style="font-family: monospace; letter-spacing: 0.02em;">{{ row.app_code }}</span>
       } @else {
-        <span style="color: var(--text-muted); font-size: 0.85rem;">Global</span>
+        <span style="color: var(--talos-text-muted); font-size: 0.85rem;">Global</span>
       }
     </ng-template>
 
@@ -94,11 +94,11 @@
       @if (row.nested_roles && row.nested_roles.length > 0) {
         <div style="display: flex; flex-wrap: wrap; gap: 4px;">
           @for (nr of row.nested_roles; track nr) {
-            <span class="badge badge-secondary" style="font-size: 0.8rem; background: var(--border-color); color: var(--text-color);">{{ nr }}</span>
+            <span class="badge badge-secondary" style="font-size: 0.8rem; background: var(--talos-border-default); color: var(--talos-text-primary);">{{ nr }}</span>
           }
         </div>
       } @else {
-        <span style="color: var(--text-muted); font-size: 0.85rem;">None</span>
+        <span style="color: var(--talos-text-muted); font-size: 0.85rem;">None</span>
       }
     </ng-template>
 
@@ -117,7 +117,7 @@
             [iconOnly]="true"
             title="Configure Approval Workflow"
           >
-            <svg lucideGitBranch [size]="14" style="color: var(--primary);"></svg>
+            <svg lucideGitBranch [size]="14" style="color: var(--talos-primary);"></svg>
           </a>
           <button
             type="button"
@@ -128,10 +128,10 @@
             (click)="deleteRole(row, $event)"
             title="Delete Role"
           >
-            <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+            <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
           </button>
         } @else {
-          <span style="font-size: 0.85rem; color: var(--text-muted); padding-right: 8px;">-</span>
+          <span style="font-size: 0.85rem; color: var(--talos-text-muted); padding-right: 8px;">-</span>
         }
       </div>
     </ng-template>
@@ -238,7 +238,7 @@
             name="is_active"
             size="sm"
           >
-            <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-main);">Role is Active</span>
+            <span style="font-size: 0.85rem; font-weight: 500; color: var(--talos-text-primary);">Role is Active</span>
           </talos-slide-toggle>
         </div>
 
@@ -299,14 +299,14 @@
                 </div>
               </label>
             } @empty {
-              <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 12px; font-size: 0.85rem;">
+              <div style="grid-column: 1 / -1; text-align: center; color: var(--talos-text-muted); padding: 12px; font-size: 0.85rem;">
                 No permissions registered for this module.
               </div>
             }
           </div>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
           <button type="button" talosButton variant="secondary" (click)="closePanel()">
             Cancel
           </button>

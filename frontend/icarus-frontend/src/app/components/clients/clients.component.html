@@ -1,7 +1,7 @@
 <header class="clients-header">
   <div>
     <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em;">Clients Management</h1>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">Register and manage access roles and authentication credentials for remote microservices</p>
+    <p style="color: var(--talos-text-muted); font-size: 0.9rem;">Register and manage access roles and authentication credentials for remote microservices</p>
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
@@ -74,7 +74,7 @@
     </ng-template>
 
     <ng-template #clientIdTmpl let-row="row">
-      <span style="font-weight: 700; color: var(--primary);">{{ row.client_id }}</span>
+      <span style="font-weight: 700; color: var(--talos-primary);">{{ row.client_id }}</span>
     </ng-template>
 
     <ng-template #rolesTmpl let-row="row">
@@ -88,7 +88,7 @@
           </span>
         }
         @if ((row.roles || []).length === 0) {
-          <span style="color: var(--text-muted); font-size: 0.8rem; font-style: italic;">None</span>
+          <span style="color: var(--talos-text-muted); font-size: 0.8rem; font-style: italic;">None</span>
         }
       </div>
     </ng-template>
@@ -104,7 +104,7 @@
           (click)="openRoleModalForClient(row, $event)"
           title="Manage Client Roles"
         >
-          <svg lucideShield [size]="14" style="color: var(--primary, #3b82f6);"></svg>
+          <svg lucideShield [size]="14" style="color: var(--talos-primary);"></svg>
         </button>
         <button
           type="button"
@@ -126,7 +126,7 @@
           (click)="deleteClient(row.client_id, $event)"
           title="Delete Client"
         >
-          <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+          <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
         </button>
       </div>
     </ng-template>
@@ -194,7 +194,7 @@
           @for (role of formData.roles; track role) {
             <span class="badge badge-primary">{{ role }}</span>
           } @empty {
-            <span style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No roles assigned. Click "Manage Roles" or select below.</span>
+            <span style="color: var(--talos-text-muted); font-size: 0.85rem; font-style: italic;">No roles assigned. Click "Manage Roles" or select below.</span>
           }
         </div>
         <div class="role-checkbox-grid">
@@ -209,7 +209,7 @@
               <span class="role-name" [title]="role.description || role.name">{{ role.name }}</span>
             </label>
           } @empty {
-            <p style="color: var(--text-muted); font-size: 0.85rem; grid-column: 1 / -1;">No roles available.</p>
+            <p style="color: var(--talos-text-muted); font-size: 0.85rem; grid-column: 1 / -1;">No roles available.</p>
           }
         </div>
       </div>
@@ -278,7 +278,7 @@
                 (click)="copyPrivateKey()"
               >
                 @if (keyCopied()) {
-                  <svg lucideCheck [size]="13" style="margin-right: 4px; color: var(--success);"></svg>
+                  <svg lucideCheck [size]="13" style="margin-right: 4px; color: var(--talos-success);"></svg>
                   Copied!
                 } @else {
                   <svg lucideCopy [size]="13" style="margin-right: 4px;"></svg>
@@ -291,7 +291,7 @@
       </div>
 
       <div
-        style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
         <button type="button" talosButton variant="secondary" (click)="closePanel()">
           Cancel
         </button>

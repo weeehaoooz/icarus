@@ -1,7 +1,7 @@
 <header class="applications-header">
   <div>
     <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em;">Project & Application Teams</h1>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">Register application teams and manage their app codes for role scoping</p>
+    <p style="color: var(--talos-text-muted); font-size: 0.9rem;">Register application teams and manage their app codes for role scoping</p>
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
@@ -74,7 +74,7 @@
     </ng-template>
 
     <ng-template #codeTmpl let-row="row">
-      <code style="font-weight: 700; color: var(--primary);">{{ row.code }}</code>
+      <code style="font-weight: 700; color: var(--talos-primary);">{{ row.code }}</code>
     </ng-template>
 
     <ng-template #actionsTmpl let-row="row">
@@ -88,7 +88,7 @@
           (click)="deleteApplication(row.id, $event)"
           title="Delete Application"
         >
-          <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+          <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
         </button>
       </div>
     </ng-template>
@@ -166,7 +166,7 @@
           </talos-form-field>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
           <button type="button" talosButton variant="secondary" (click)="closePanel()">
             Cancel
           </button>

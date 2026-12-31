@@ -31,7 +31,7 @@
       gap: 6px;
       font-size: 0.825rem;
       font-weight: 500;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       background: none;
       border: none;
       padding: 0;
@@ -39,7 +39,7 @@
       transition: color 0.15s ease;
 
       &:hover {
-        color: var(--primary);
+        color: var(--talos-primary);
       }
     }
   }
@@ -65,11 +65,11 @@
         font-weight: 700;
         margin: 0;
         letter-spacing: -0.025em;
-        color: var(--text-main);
+        color: var(--talos-text-primary);
 
         code {
           font-family: monospace;
-          color: var(--primary);
+          color: var(--talos-primary);
           font-size: 1.3rem;
         }
       }
@@ -81,36 +81,36 @@
         padding: 2px 7px;
         border-radius: 5px;
         font-size: 0.725rem;
-        color: var(--text-muted);
-        background: var(--bg-card, rgba(255, 255, 255, 0.04));
-        border: 1px solid var(--border-color);
+        color: var(--talos-text-muted);
+        background: var(--talos-bg-surface);
+        border: 1px solid var(--talos-border-default);
         cursor: pointer;
         transition: all 0.15s ease;
 
         &:hover {
-          color: var(--text-main);
-          border-color: var(--primary);
-          background: rgba(20, 184, 166, 0.08);
+          color: var(--talos-text-primary);
+          border-color: var(--talos-primary);
+          background: color-mix(in srgb, var(--talos-primary) 8%, transparent);
         }
 
         .text-success {
-          color: #10b981;
+          color: var(--talos-success);
         }
       }
     }
 
     .subtitle {
       font-size: 0.825rem;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       margin: 0;
 
       .text-contrast {
-        color: var(--text-main);
+        color: var(--talos-text-primary);
       }
 
       code {
         font-family: monospace;
-        color: var(--primary);
+        color: var(--talos-primary);
       }
     }
 
@@ -158,9 +158,9 @@
 
 .detail-card,
 .sidebar-card {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--talos-border-default);
   border-radius: 10px;
-  background: var(--bg-card);
+  background: var(--talos-bg-surface);
   overflow: hidden;
   transition: border-color 0.2s ease;
 }
@@ -176,7 +176,7 @@
   gap: 12px;
   margin-bottom: 14px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--talos-border-default);
   flex-wrap: wrap;
 
   .section-title-wrap {
@@ -185,7 +185,7 @@
     gap: 8px;
 
     .section-icon {
-      color: var(--primary);
+      color: var(--talos-primary);
       flex-shrink: 0;
     }
 
@@ -193,7 +193,7 @@
       font-size: 0.95rem;
       font-weight: 600;
       margin: 0;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
       letter-spacing: -0.01em;
     }
   }
@@ -203,9 +203,9 @@
     font-weight: 600;
     padding: 1px 7px;
     border-radius: 10px;
-    background: var(--bg-panel, rgba(255, 255, 255, 0.05));
-    color: var(--text-muted);
-    border: 1px solid var(--border-color);
+    background: var(--talos-bg-subtle);
+    color: var(--talos-text-muted);
+    border: 1px solid var(--talos-border-default);
   }
 }
 
@@ -221,19 +221,19 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 }
 
 .justification-box {
-  border-left: 2.5px solid var(--primary);
+  border-left: 2.5px solid var(--talos-primary);
   padding: 6px 0 6px 14px;
 
   .justification-text {
     margin: 0;
     font-size: 0.875rem;
     line-height: 1.55;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     word-break: break-word;
     white-space: pre-wrap;
   }
@@ -241,7 +241,7 @@
 
 .empty-roles-box {
   padding: 10px 0;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
   font-size: 0.825rem;
 
   p {
@@ -261,7 +261,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--talos-border-default);
 
   &:last-child {
     border-bottom: none;
@@ -276,7 +276,7 @@
   }
 
   .role-row-icon {
-    color: var(--primary);
+    color: var(--talos-primary);
     flex-shrink: 0;
     opacity: 0.85;
   }
@@ -296,7 +296,7 @@
     .role-name {
       font-size: 0.875rem;
       font-weight: 600;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
     }
   }
 
@@ -305,13 +305,13 @@
     align-items: center;
     gap: 12px;
     font-size: 0.75rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     flex-wrap: wrap;
 
     code {
       font-family: monospace;
       font-size: 0.725rem;
-      color: var(--primary);
+      color: var(--talos-primary);
     }
   }
 }
@@ -325,11 +325,11 @@
   padding: 8px 12px;
   margin-bottom: 14px;
   border-radius: 6px;
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: color-mix(in srgb, var(--talos-warning) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--talos-warning) 20%, transparent);
 
   .banner-icon {
-    color: #f59e0b;
+    color: var(--talos-warning);
     flex-shrink: 0;
   }
 
@@ -342,7 +342,7 @@
 
     .banner-title {
       font-weight: 600;
-      color: #f59e0b;
+      color: var(--talos-warning);
     }
 
     .banner-assignees {
@@ -356,13 +356,13 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      color: var(--text-main);
+      color: var(--talos-text-primary);
 
       .token-user, .token-role {
         display: inline-flex;
         align-items: center;
         gap: 3px;
-        color: var(--primary);
+        color: var(--talos-primary);
         font-weight: 500;
       }
     }
@@ -381,10 +381,10 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    background: var(--bg-panel, rgba(255, 255, 255, 0.04));
+    background: var(--talos-bg-subtle);
     padding: 2px;
     border-radius: 6px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--talos-border-default);
 
     .filter-pill {
       background: none;
@@ -392,17 +392,17 @@
       padding: 2px 7px;
       border-radius: 4px;
       font-size: 0.725rem;
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       cursor: pointer;
       transition: all 0.15s ease;
 
       &:hover {
-        color: var(--text-main);
+        color: var(--talos-text-primary);
       }
 
       &.active {
-        background: var(--primary);
-        color: #ffffff;
+        background: var(--talos-primary);
+        color: var(--talos-primary-solid-text);
         font-weight: 600;
       }
     }
@@ -426,24 +426,24 @@
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: var(--bg-panel, rgba(255, 255, 255, 0.04));
-    border: 1px solid var(--border-color);
+    background: var(--talos-bg-subtle);
+    border: 1px solid var(--talos-border-default);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 
   h3 {
     font-size: 0.9rem;
     font-weight: 600;
     margin: 0;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
   }
 
   p {
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     max-width: 380px;
     margin: 0;
   }
@@ -452,7 +452,7 @@
 // ── Sidebar Styles ───────────────────────────────────────────────────────────
 
 .action-card-prioritized {
-  border-color: rgba(20, 184, 166, 0.25);
+  border-color: color-mix(in srgb, var(--talos-primary) 25%, transparent);
 }
 
 .sidebar-card-header {
@@ -461,17 +461,17 @@
   gap: 8px;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--talos-border-default);
 
   .sidebar-icon {
-    color: var(--primary);
+    color: var(--talos-primary);
   }
 
   h3 {
     font-size: 0.875rem;
     font-weight: 600;
     margin: 0;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
   }
 }
 
@@ -490,24 +490,24 @@
   }
 
   .btn-bump {
-    background: var(--primary-glow) !important;
-    color: var(--primary) !important;
-    border-color: rgba(20, 184, 166, 0.25) !important;
+    background: var(--talos-primary-subtle-bg) !important;
+    color: var(--talos-primary) !important;
+    border-color: color-mix(in srgb, var(--talos-primary) 25%, transparent) !important;
 
     &:hover:not(:disabled) {
-      background: var(--primary) !important;
-      color: var(--text-inverse) !important;
+      background: var(--talos-primary) !important;
+      color: var(--talos-text-inverse) !important;
     }
   }
 
   .btn-withdraw {
-    background: var(--danger-glow) !important;
-    color: var(--danger) !important;
-    border-color: rgba(248, 113, 113, 0.25) !important;
+    background: var(--talos-danger-subtle-bg) !important;
+    color: var(--talos-danger) !important;
+    border-color: color-mix(in srgb, var(--talos-danger) 25%, transparent) !important;
 
     &:hover:not(:disabled) {
-      background: var(--danger) !important;
-      color: var(--text-inverse) !important;
+      background: var(--talos-danger) !important;
+      color: var(--talos-text-inverse) !important;
     }
   }
 }
@@ -525,23 +525,23 @@
     font-size: 0.8rem;
 
     .meta-label {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       font-weight: 500;
     }
 
     .meta-value {
-      color: var(--text-main);
+      color: var(--talos-text-primary);
       text-align: right;
       word-break: break-all;
 
       &.code-val code {
         font-family: monospace;
         font-size: 0.725rem;
-        background: rgba(255, 255, 255, 0.04);
+        background: color-mix(in srgb, var(--talos-text-primary) 4%, transparent);
         padding: 1px 4px;
         border-radius: 4px;
-        border: 1px solid var(--border-color);
-        color: var(--primary);
+        border: 1px solid var(--talos-border-default);
+        color: var(--talos-primary);
       }
 
       &.user-val {
@@ -560,8 +560,8 @@
 // ── Loading & Spinner ────────────────────────────────────────────────────────
 
 .state-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  background: var(--talos-bg-surface);
+  border: 1px solid var(--talos-border-default);
   border-radius: 10px;
 }
 
@@ -572,13 +572,13 @@
   justify-content: center;
   padding: 50px 20px;
   gap: 14px;
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
 
   .spinner {
     width: 26px;
     height: 26px;
-    border: 2.5px solid var(--border-color);
-    border-top-color: var(--primary);
+    border: 2.5px solid var(--talos-border-default);
+    border-top-color: var(--talos-primary);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
   }

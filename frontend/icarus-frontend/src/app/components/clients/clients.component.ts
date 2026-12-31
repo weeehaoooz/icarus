@@ -2,7 +2,6 @@ import { Component, signal, computed, inject, OnInit, ChangeDetectorRef, viewChi
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
 import { forkJoin, of } from 'rxjs';
-import { Dialog } from '@angular/cdk/dialog';
 import { RoleAssignmentDialogComponent } from '../users/role-assignment-dialog/role-assignment-dialog.component';
 
 // Talos UI
@@ -11,7 +10,7 @@ import { TalosFormFieldComponent } from '@talos-ui/angular/form';
 import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
 import { TalosInputDirective } from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosDialogService } from '@talos-ui/angular/feedback';
 import { TalosCheckboxDirective } from '@talos-ui/angular/form';
 import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
 
@@ -74,7 +73,7 @@ interface Role {
 })
 export class ClientsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(TalosDialogService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   // Template Refs
@@ -268,6 +267,7 @@ export class ClientsComponent implements OnInit {
   openRoleModal(): void {
     const dialogRef = this.dialog.open<string[]>(RoleAssignmentDialogComponent, {
       width: '900px',
+      backdropBlur: 'sm',
       maxWidth: '95vw',
       height: '600px',
       maxHeight: '85vh',
@@ -290,6 +290,7 @@ export class ClientsComponent implements OnInit {
     event?.stopPropagation();
     const dialogRef = this.dialog.open<string[]>(RoleAssignmentDialogComponent, {
       width: '900px',
+      backdropBlur: 'sm',
       maxWidth: '95vw',
       height: '600px',
       maxHeight: '85vh',

@@ -14,17 +14,17 @@
   margin-bottom: 28px;
 
   .page-title {
-    font-family: var(--font-heading);
+    font-family: var(--talos-font-display);
     font-size: 2.2rem;
     font-weight: 700;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     margin-bottom: 6px;
     letter-spacing: -0.025em;
   }
 
   .page-subtitle {
     font-size: 0.95rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
   }
 }
 
@@ -53,10 +53,10 @@
   width: 70px;
   height: 70px;
   border-radius: 50%;
-  background: var(--primary-glow);
-  border: 2px solid var(--primary);
-  color: var(--primary);
-  font-family: var(--font-heading);
+  background: var(--talos-primary-subtle-bg);
+  border: 2px solid var(--talos-primary);
+  color: var(--talos-primary);
+  font-family: var(--talos-font-display);
   font-size: 1.8rem;
   font-weight: 700;
   flex-shrink: 0;
@@ -67,16 +67,16 @@
   flex-direction: column;
 
   .user-display-name {
-    font-family: var(--font-heading);
+    font-family: var(--talos-font-display);
     font-size: 1.5rem;
     font-weight: 600;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     line-height: 1.2;
   }
 
   .user-username {
     font-size: 0.9rem;
-    color: var(--primary);
+    color: var(--talos-primary);
     margin-bottom: 8px;
   }
 
@@ -85,7 +85,7 @@
     align-items: center;
     gap: 8px;
     font-size: 0.85rem;
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
 
     .lucide-icon {
       width: 14px;
@@ -95,10 +95,10 @@
 }
 
 .panel-section-title {
-  font-family: var(--font-heading);
+  font-family: var(--talos-font-display);
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--text-main);
+  color: var(--talos-text-primary);
   margin-bottom: 4px;
 }
 
@@ -119,11 +119,11 @@
 }
 
 .text-accent {
-  color: var(--primary);
+  color: var(--talos-primary);
 }
 
 .text-muted {
-  color: var(--text-muted);
+  color: var(--talos-text-muted);
 }
 
 .text-small {
@@ -188,9 +188,9 @@
 .skeleton {
   border-radius: 4px;
   background: linear-gradient(90deg,
-      var(--bg-panel) 25%,
-      var(--border-color) 37%,
-      var(--bg-panel) 63%);
+      var(--talos-bg-subtle) 25%,
+      var(--talos-border-default) 37%,
+      var(--talos-bg-subtle) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.4s ease infinite;
 }
@@ -290,13 +290,13 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: var(--primary);
+  color: var(--talos-primary);
   font-weight: 500;
   font-size: 0.85rem;
   animation: pulse 1.5s infinite ease-in-out;
 
   .spinner {
-    border-top-color: var(--primary);
+    border-top-color: var(--talos-primary);
   }
 }
 
