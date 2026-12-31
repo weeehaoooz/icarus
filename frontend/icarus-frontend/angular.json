@@ -27,6 +27,7 @@
               }
             ],
             "styles": [
+              "src/layers.css",
               "src/styles.scss"
             ]
           },
@@ -35,8 +36,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "600kB",
-                  "maximumError": "1.5MB"
+                  "maximumWarning": "2.75MB",
+                  "maximumError": "3MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -56,8 +57,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "600kB",
-                  "maximumError": "1.5MB"
+                  "maximumWarning": "2.75MB",
+                  "maximumError": "3MB"
                 },
                 {
                   "type": "anyComponentStyle",

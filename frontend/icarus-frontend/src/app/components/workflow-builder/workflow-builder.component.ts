@@ -8,12 +8,12 @@ import { DagPreviewComponent } from './dag-preview/dag-preview.component';
 import type { FormNode } from './dag-preview/dag-preview.component';
 
 // Talos UI
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
-import { TalosCheckboxDirective } from '@weeehaoooz/talos-ui/form/checkbox';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import { TalosCheckboxDirective } from '@talos-ui/angular/form';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
 
 // Re-export so template can use the type indirectly.
 export type { FormNode };

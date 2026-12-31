@@ -4,13 +4,13 @@ import { DatePipe } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { WorkflowService, AccessCart } from '../../services/workflow.service';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
 import {
   LucideSearch,
   LucideX,

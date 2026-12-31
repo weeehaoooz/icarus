@@ -8,13 +8,13 @@ import { WorkflowService, AccessCart, CartItem } from '../../services/workflow.s
 import { PlatformService } from '../../services/platform.service';
 
 // Talos UI
-import { TalosCardComponent, TalosCardBodyComponent, TalosCardHeaderComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
+import { TalosCardComponent, TalosCardBodyComponent, TalosCardHeaderComponent } from '@talos-ui/angular/layout';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
 
 // Lucide Icons
 import {

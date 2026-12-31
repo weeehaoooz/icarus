@@ -5,10 +5,10 @@ import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 
 // Talos UI
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
 
 @Component({
   selector: 'app-login',

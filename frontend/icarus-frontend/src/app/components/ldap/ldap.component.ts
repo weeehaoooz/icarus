@@ -3,13 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
 
 // Talos UI
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosSlideToggleComponent } from '@weeehaoooz/talos-ui/form/slide-toggle';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPasswordInputComponent } from '@weeehaoooz/talos-ui/form/password-input';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosSlideToggleComponent } from '@talos-ui/angular/form';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import { TalosPasswordInputComponent } from '@talos-ui/angular/form';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
 
 @Component({
   selector: 'app-ldap',

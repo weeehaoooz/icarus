@@ -7,11 +7,11 @@ import {
   TalosTimelineComponent,
   TalosTimelineItem,
   TalosTimelineItemStatus
-} from '@weeehaoooz/talos-ui/data-display/timeline';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
+} from '@talos-ui/angular/data-display';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
 import {
   LucideArrowLeft,
   LucideRotateCcw,

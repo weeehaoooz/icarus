@@ -3,11 +3,11 @@ import { Subscription } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { WorkflowService, InboxItem } from '../../services/workflow.service';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
 import {
   LucideCheck,
   LucideX,

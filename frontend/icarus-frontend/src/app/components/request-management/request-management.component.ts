@@ -7,15 +7,15 @@ import { WorkflowService, AccessCart, CartItem } from '../../services/workflow.s
 import { AuthService } from '../../services/auth.service';
 
 // Talos UI
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
-import { TalosCheckboxDirective } from '@weeehaoooz/talos-ui/form/checkbox';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import { TalosCheckboxDirective } from '@talos-ui/angular/form';
 
 // Lucide Icons
 import {

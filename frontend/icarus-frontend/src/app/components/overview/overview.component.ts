@@ -3,13 +3,13 @@ import { RouterLink } from '@angular/router';
 import { AdminService } from '../../services/admin.service';
 
 // Talos UI
-import { TalosCardComponent, TalosCardHeaderComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosTooltipDirective } from '@weeehaoooz/talos-ui/feedback/tooltip';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosTrendIndicatorComponent } from '@weeehaoooz/talos-ui/data-display/trend-indicator';
-import { TalosSparklineComponent } from '@weeehaoooz/talos-ui/data-viz/sparkline';
+import { TalosCardComponent, TalosCardHeaderComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosTooltipDirective } from '@talos-ui/angular/feedback';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosTrendIndicatorComponent } from '@talos-ui/angular/data-display';
+import { TalosSparklineComponent } from '@talos-ui/angular/data-viz';
 
 @Component({
   selector: 'app-overview',

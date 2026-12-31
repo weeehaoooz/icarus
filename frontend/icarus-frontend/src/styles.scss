@@ -1,5 +1,4 @@
-@use '@weeehaoooz/talos-calendar/styles/calendar.scss';
-@use '@weeehaoooz/talos-ui/styles/index';
+@use '@talos-ui/angular/styles/index';
 @use './styles/theme';
 /* Modern Sleek High-Contrast Professional Design System */
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
@@ -38,17 +37,20 @@
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
-/* Smooth theme transition on all elements */
-*, *::before, *::after {
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
-}
+/* Global reset. Layered (see src/layers.css) so Talos component styles win over it. */
+@layer icarus.reset {
+  /* Smooth theme transition on all elements (to be removed in Phase 2) */
+  *, *::before, *::after {
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-color) transparent;
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) transparent;
+  }
 }
 
 body {
@@ -77,11 +79,13 @@ body {
   background: var(--border-color-hover);
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text-main);
+@layer icarus.reset {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+  }
 }
 
 /* Common Layout Elements */

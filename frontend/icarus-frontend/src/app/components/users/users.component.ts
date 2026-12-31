@@ -6,17 +6,17 @@ import { Dialog } from '@angular/cdk/dialog';
 import { RoleAssignmentDialogComponent } from './role-assignment-dialog/role-assignment-dialog.component';
 
 // Talos UI
-import { TalosDataGridComponent, type TalosGridColDef } from '@weeehaoooz/talos-ui/data-display/data-grid';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosCheckboxDirective } from '@weeehaoooz/talos-ui/form/checkbox';
-import { TalosSlideToggleComponent } from '@weeehaoooz/talos-ui/form/slide-toggle';
-import { TalosPasswordInputComponent } from '@weeehaoooz/talos-ui/form/password-input';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
+import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosCheckboxDirective } from '@talos-ui/angular/form';
+import { TalosSlideToggleComponent } from '@talos-ui/angular/form';
+import { TalosPasswordInputComponent } from '@talos-ui/angular/form';
+import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
 
 // Lucide Icons
 import { LucideSearch, LucideX, LucidePlus, LucideLock, LucideUnlock, LucideTrash2 } from '@lucide/angular';

@@ -8,14 +8,14 @@ import { ThemeService } from '../../services/theme.service';
 import { WorkflowService } from '../../services/workflow.service';
 
 // Talos UI
-import { MainLayoutComponent } from '@weeehaoooz/talos-ui/layout';
+import { MainLayoutComponent } from '@talos-ui/angular/layout';
 import {
   SideNavComponent,
   TopNavComponent,
   type SideNavGroup,
   type SideNavUserProfile
-} from '@weeehaoooz/talos-ui/nav';
-import { TalosSnackbarService } from '@weeehaoooz/talos-ui/feedback/snackbar';
+} from '@talos-ui/angular/nav';
+import { TalosSnackbarService } from '@talos-ui/angular/feedback';
 
 // Lucide icons for nav items
 import {
