@@ -1,0 +1,26 @@
+{{- /*
+auth-ms token signing key (Security WP7, F13). One RSA private key, generated once
+by the chart (genPrivateKey: 4096-bit PKCS#1) and reused on upgrade (lookup), kept on
+uninstall. auth-ms derives the public key (JWKS) from it and never generates a key
+outside ICARUS_ENV=dev. Set signingKey.existingSecret to supply your own
+(e.g. External Secrets / a KMS-backed operator).
+*/ -}}
+{{- if and .Values.authMs.enabled (not .Values.signingKey.existingSecret) }}
+{{- $name := include "icarus.signingKeySecret" . }}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace $name }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "icarus.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+data:
+  {{- if and $existing $existing.data (hasKey $existing.data "signing.pem") }}
+  signing.pem: {{ index $existing.data "signing.pem" }}
+  {{- else }}
+  signing.pem: {{ genPrivateKey "rsa" | b64enc }}
+  {{- end }}
+{{- end }}

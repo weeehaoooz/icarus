@@ -29,7 +29,7 @@ Commands:
   url                print the UI address
   down [--purge-data] [--dry-run]
                      uninstall the release; --purge-data also deletes the PVCs
-                     (databases and the auth signing key)
+                     (databases) and the chart's Secrets (signing key, service keys)
 
 Environment: ICARUS_KUBE_CONTEXT (docker-desktop), ICARUS_DOCKER_CONTEXT (desktop-linux),
              ICARUS_NAMESPACE (icarus)
@@ -104,10 +104,11 @@ down() {
   done
   run h uninstall "$RELEASE" --namespace "$NAMESPACE" || true
   if (( purge )); then
-    echo "==> deleting PVCs (databases and auth signing key) in namespace $NAMESPACE"
+    echo "==> deleting PVCs (databases) and chart Secrets (signing key, service keys) in namespace $NAMESPACE"
     run k -n "$NAMESPACE" delete pvc -l "app.kubernetes.io/instance=$RELEASE"
+    run k -n "$NAMESPACE" delete secret -l "app.kubernetes.io/instance=$RELEASE"
   else
-    echo "PVCs kept (data and signing key survive). Use --purge-data to delete them."
+    echo "PVCs and key Secrets kept (data and signing key survive). Use --purge-data to delete them."
   fi
 }
 

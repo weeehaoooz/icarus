@@ -13,11 +13,13 @@ Icarus services **MUST** be deployed and fully operational before any applicatio
 > [!IMPORTANT]
 > Never hardcode or check in cryptographic keys. Use a secure vaults provider (e.g., HashiCorp Vault, AWS Secrets Manager, Google Secret Manager).
 
-- **Token Signing Keys (`KEYS_DIR`):** The auth microservice requires a read-write directory path (`/app/keys` in Docker) to load/generate token signing keys.
+- **Token signing key (Security WP7):** auth-ms loads an RSA private key (2048+ bits) from `ICARUS_SIGNING_KEY_FILE`; outside `ICARUS_ENV=dev` it will not start without one, and never generates one. Helm generates a 4096-bit key into Secret `<release>-signing-key` (kept across upgrades and uninstalls), or bring your own:
+  `kubectl create secret generic icarus-signing-key --from-file=signing.pem=app.rsa` and `--set signingKey.existingSecret=icarus-signing-key`.
+  Replacing the key invalidates every access token at once (no multi-key JWKS yet); refresh tokens keep working, so clients recover with a refresh.
 - **Certificates Distribution:** Public certs are exposed at `/certs?format=pem` for downstream services (like SAV) to verify signature authenticity.
 
 ## 3. High-Availability (HA) Strategy
-- **Scaling (current state):** run **one replica per backend**. Each auth-ms pod generates its own signing key and every service uses SQLite on its own volume, so more replicas split tokens and data. The Helm chart refuses `replicaCount > 1` or autoscaling until shared state exists (Postgres, signing key from a Secret: Security WP7).
+- **Scaling (current state):** run **one replica per backend**. Every service uses SQLite on its own volume, and auth-ms keeps rate limits and lockouts in memory, so more replicas split data. The Helm chart refuses `replicaCount > 1` or autoscaling until shared state exists (Postgres for all services, a shared rate-limit/lockout store): the HA follow-up before SSO.
 - **Database Layer:** Deploy the DB with replica nodes. Ensure write queries route to primary and read validation queries (when non-cached) route to read-replicas.
 - **Ingress Restrictions:** Limit exposure of `icarus-auth-ms` and `icarus-admin-ms` internal endpoints. Only `/certs` and user authentication paths should be publicly reachable.
 
@@ -30,7 +32,7 @@ open http://localhost:4280         # UI; API under /api/{auth,admin,workflow}/*
 scripts/k8s-local.sh status        # pods, services, PVCs
 scripts/k8s-local.sh logs auth-ms  # follow one component
 scripts/k8s-local.sh build auth-ms && scripts/k8s-local.sh deploy   # rebuild one image and roll it out
-scripts/k8s-local.sh down          # uninstall; data and signing key are kept on PVCs
+scripts/k8s-local.sh down          # uninstall; data (PVCs) and the signing-key Secret are kept
 scripts/k8s-local.sh down --purge-data --dry-run   # show what a full wipe would delete
 ```
 
@@ -41,7 +43,7 @@ scripts/k8s-local.sh down --purge-data --dry-run   # show what a full wipe would
 - Self-registration is off. Set `ICARUS_ALLOW_SELF_REGISTRATION=true` via `authMs.extraEnv` to enable it.
 
 ## 5. Shared environment (EKS, planned)
-Same chart, with: images in ECR (or GHCR), `ingress.enabled: true` with `className: alb` (AWS Load Balancer Controller) in front of the frontend Service, an EBS-backed StorageClass for the PVCs, and TLS. Do not deploy a shared environment before Security WP7 (signing key from a Secret); WP2–WP6 are done.
+Same chart, with: images in ECR (or GHCR), `ingress.enabled: true` with `className: alb` (AWS Load Balancer Controller) in front of the frontend Service, an EBS-backed StorageClass for the PVCs, and TLS. Security Phase 1 (WP1–WP7) is done; see the WP6 settings below.
 
 First admin outside dev: leave `global.icarusEnv` empty and create the bootstrap Secret before installing, or auth-ms refuses to start:
 

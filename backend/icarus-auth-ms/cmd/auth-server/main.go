@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"icarus-auth-ms/internal/bootstrap"
 	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/handler"
@@ -9,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/joho/godotenv"
@@ -22,15 +24,28 @@ func main() {
 
 	log.Println("Starting Auth Microservice...")
 
-	keysDir := "./keys"
-	if envKeysDir := os.Getenv("KEYS_DIR"); envKeysDir != "" {
-		keysDir = envKeysDir
+	// Signing key (Security WP7, F13): ICARUS_SIGNING_KEY_FILE (a Secret in Helm),
+	// else <KEYS_DIR>/app.rsa. It is generated only when ICARUS_ENV=dev.
+	signingKeyFile := os.Getenv("ICARUS_SIGNING_KEY_FILE")
+	if signingKeyFile == "" {
+		keysDir := "./keys"
+		if envKeysDir := os.Getenv("KEYS_DIR"); envKeysDir != "" {
+			keysDir = envKeysDir
+		}
+		signingKeyFile = filepath.Join(keysDir, "app.rsa")
 	}
-	privKey, pubKey, err := crypto.LoadOrGenerateKeys(keysDir)
+	privKey, generatedKey, err := crypto.LoadSigningKey(signingKeyFile, strings.EqualFold(os.Getenv("ICARUS_ENV"), "dev"))
+	if errors.Is(err, crypto.ErrSigningKeyMissing) {
+		log.Fatalf("Refusing to start: %v. Provide the RSA signing key via ICARUS_SIGNING_KEY_FILE (or KEYS_DIR/app.rsa); it is generated automatically only when ICARUS_ENV=dev", err)
+	}
 	if err != nil {
-		log.Fatalf("Failed to initialize cryptographic keys: %v", err)
+		log.Fatalf("Refusing to start: %v", err)
 	}
-	log.Printf("RSA key pair loaded successfully from %s", keysDir)
+	pubKey := &privKey.PublicKey
+	if generatedKey {
+		log.Printf("WARNING: ICARUS_ENV=dev: generated a new %d-bit signing key at %s", privKey.N.BitLen(), signingKeyFile)
+	}
+	log.Printf("Signing key loaded from %s (%d bits)", signingKeyFile, privKey.N.BitLen())
 
 	dbDriver := "sqlite"
 	if envDbDriver := os.Getenv("DATABASE_DRIVER"); envDbDriver != "" {

@@ -2,9 +2,11 @@
 # console. The frontend's nginx is the only entry point; it serves the UI and routes
 # /api/{auth,admin,workflow}/* to the ClusterIP backend Services.
 #
-# Each backend runs ONE replica with SQLite (and auth-ms's signing key) on a PVC.
-# More replicas need shared state first (Postgres, keys from a Secret): Security WP7.
-# The chart fails to render if replicaCount > 1 or autoscaling is enabled.
+# Each backend runs ONE replica with SQLite on a PVC; auth-ms's signing key comes
+# from a Secret (signingKey below). More replicas need shared state first (Postgres
+# for all three, a shared rate-limit and lockout store): Security WP7 follow-up.
+# The chart fails to render if replicaCount > 1 or autoscaling is enabled, so keep
+# replicaCount: 1 and autoscaling.enabled: false (the HPA values are for later).
 
 global:
   environment: production
@@ -28,7 +30,7 @@ authMs:
     port: 8080
     internalPort: 9080  # service-to-service listener (Security WP2), ClusterIP only
   persistence:
-    enabled: true        # holds /app/data (auth.db) and /app/keys (signing key)
+    enabled: true        # holds /app/data (auth.db); the signing key is a Secret
     size: 1Gi
     storageClass: ""     # cluster default
   extraEnv: []           # e.g. [{name: SECURITY_LOG_FILE, value: /app/data/security.log}]
@@ -109,6 +111,15 @@ frontend:
 # RSA key per calling service into <release>-service-keys and keeps it on upgrades.
 serviceAuth:
   existingSecret: ""     # or a Secret with svc-admin-ms.pem and svc-workflow-ms.pem
+
+# Token signing key (Security WP7). By default the chart generates a 4096-bit RSA
+# key into <release>-signing-key and keeps it on upgrades and uninstall (rotating
+# it logs everyone out). auth-ms refuses to start without a key outside dev.
+#   kubectl create secret generic icarus-signing-key --from-file=signing.pem=app.rsa
+# then set existingSecret to bring your own (PKCS#1 or PKCS#8 PEM, 2048+ bits).
+signingKey:
+  existingSecret: ""
+  secretKey: signing.pem
 
 # First platform admin (Security WP4). There is no default admin. Outside dev,
 # auth-ms refuses to start until a platform admin exists, so on a fresh install

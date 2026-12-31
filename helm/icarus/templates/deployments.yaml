@@ -1,7 +1,8 @@
 {{- /*
-Backend services. Each runs as a single replica with its SQLite database (and, for
-auth-ms, its signing key) on a PersistentVolumeClaim, so the strategy is Recreate.
-Scale out only after shared state exists (Postgres, shared keys): see Security WP7.
+Backend services. Each runs as a single replica with its SQLite database on a
+PersistentVolumeClaim, so the strategy is Recreate. auth-ms's signing key comes from
+a Secret (signing-key.yaml), never from the PVC. Scale out only after shared state
+exists (Postgres, shared rate-limit/lockout store): see Security WP7.
 */ -}}
 {{- $root := . -}}
 {{- $authAddr := include "icarus.svcAddr" (dict "root" $root "name" "auth-ms" "port" .Values.authMs.service.port) -}}
@@ -10,10 +11,10 @@ Scale out only after shared state exists (Postgres, shared keys): see Security W
 {{- $adminInternal := include "icarus.svcAddr" (dict "root" $root "name" "admin-ms" "port" .Values.adminMs.service.internalPort) -}}
 {{- $keysSecret := include "icarus.serviceKeysSecret" $root -}}
 {{- $backends := list
-  (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data" "keys") "keyMount" "all" "bootstrap" true "env" (list
+  (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data") "keyMount" "all" "bootstrap" true "signingKey" true "env" (list
     (dict "name" "ICARUS_ENV" "value" (.Values.global.icarusEnv | default ""))
     (dict "name" "ICARUS_BOOTSTRAP_ADMIN_USERNAME" "value" .Values.bootstrapAdmin.username)
-    (dict "name" "KEYS_DIR" "value" "/app/keys")
+    (dict "name" "ICARUS_SIGNING_KEY_FILE" "value" "/app/signing-key/signing.pem")
     (dict "name" "DATABASE_PATH" "value" "/app/data/auth.db")
     (dict "name" "INTERNAL_PORT" "value" (toString .Values.authMs.service.internalPort))
     (dict "name" "ICARUS_SERVICE_KEYS_DIR" "value" "/app/service-keys")))
@@ -36,7 +37,7 @@ Scale out only after shared state exists (Postgres, shared keys): see Security W
 {{- $v := $b.v }}
 {{- if $v.enabled }}
 {{- if or $v.autoscaling.enabled (gt (int $v.replicaCount) 1) }}
-{{- fail (printf "%s: more than one replica is not supported yet (SQLite and the signing key are per pod; see Security WP7). Set replicaCount: 1 and autoscaling.enabled: false." $b.name) }}
+{{- fail (printf "%s: more than one replica is not supported yet (SQLite, rate limits and lockouts are per pod; see Security WP7). Set replicaCount: 1 and autoscaling.enabled: false." $b.name) }}
 {{- end }}
 apiVersion: apps/v1
 kind: Deployment
@@ -111,6 +112,11 @@ spec:
         - name: service-keys
           mountPath: /app/service-keys
           readOnly: true
+        {{- if $b.signingKey }}
+        - name: signing-key
+          mountPath: /app/signing-key
+          readOnly: true
+        {{- end }}
         {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
         - name: bootstrap-admin
           mountPath: /app/bootstrap
@@ -140,6 +146,15 @@ spec:
           - key: {{ $b.keyMount }}.pem
             path: key.pem
           {{- end }}
+      {{- if $b.signingKey }}
+      - name: signing-key
+        secret:
+          secretName: {{ include "icarus.signingKeySecret" $root }}
+          defaultMode: 0440
+          items:
+          - key: {{ include "icarus.signingKeySecretKey" $root }}
+            path: signing.pem
+      {{- end }}
       {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
       - name: bootstrap-admin
         secret:
@@ -166,7 +181,7 @@ metadata:
     {{- include "icarus.labels" $root | nindent 4 }}
     app: icarus-{{ $b.name }}
   annotations:
-    # Keep data and signing keys across `helm uninstall`; delete the PVC explicitly.
+    # Keep data across `helm uninstall`; delete the PVC explicitly.
     helm.sh/resource-policy: keep
 spec:
   accessModes: ["ReadWriteOnce"]

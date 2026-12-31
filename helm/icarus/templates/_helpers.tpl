@@ -69,3 +69,11 @@ Usage: include "icarus.svcAddr" (dict "root" $ "name" "auth-ms" "port" 8080)
 {{- define "icarus.serviceKeysSecret" -}}
 {{- default (printf "%s-service-keys" (include "icarus.fullname" .)) .Values.serviceAuth.existingSecret }}
 {{- end }}
+
+{{- /* Secret holding auth-ms's token signing key (Security WP7). */ -}}
+{{- define "icarus.signingKeySecret" -}}
+{{- default (printf "%s-signing-key" (include "icarus.fullname" .)) .Values.signingKey.existingSecret }}
+{{- end }}
+{{- define "icarus.signingKeySecretKey" -}}
+{{- if .Values.signingKey.existingSecret }}{{ .Values.signingKey.secretKey | default "signing.pem" }}{{ else }}signing.pem{{ end }}
+{{- end }}
