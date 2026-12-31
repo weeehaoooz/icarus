@@ -9,7 +9,7 @@ import (
 	"icarus-auth-ms/internal/ldap"
 	"icarus-auth-ms/internal/models"
 	"icarus-auth-ms/internal/repository"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/securitylog"
 	"log"
 	"net/http"
 	"strings"
@@ -39,7 +39,6 @@ type LogoutRequest struct {
 	RefreshToken string `json:"refresh_token,omitempty"`
 	AllDevices   bool   `json:"all_devices,omitempty"`
 }
-
 
 func generateSecureToken(length int) (string, error) {
 	b := make([]byte, length)
@@ -303,7 +302,6 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	if s.AttemptTracker != nil {
 		s.AttemptTracker.RecordSuccess(user.Username)
 	}
-
 
 	if !user.IsActive {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
@@ -587,7 +585,6 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 
 	s.respondWithJSON(w, http.StatusOK, map[string]string{"message": "logged out successfully"})
 }
-
 
 // systemGrants resolves the roles, permissions and owned modules for an unscoped
 // token. A user who must change their password gets none (Security WP4, F8): the

@@ -2,9 +2,10 @@ package handler
 
 import (
 	"fmt"
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/authz"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 	"icarus-workflow-ms/internal/models"
-	"icarus-workflow-ms/internal/securitylog"
 	"net/http"
 	"strings"
 
@@ -230,7 +231,7 @@ func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *
 	if claims == nil || requesterID == "" || requesterID == claims.Subject {
 		return false
 	}
-	if isPlatformAdmin(claims) {
+	if authz.IsPlatformAdmin(claims) {
 		return true
 	}
 	if step.AssignedToUserID != nil && *step.AssignedToUserID == claims.Subject {

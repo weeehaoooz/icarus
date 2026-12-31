@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 	"icarus-workflow-ms/internal/models"
-	"icarus-workflow-ms/internal/securitylog"
 
 	"github.com/golang-jwt/jwt/v5"
 )

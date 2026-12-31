@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/crypto"
 	"icarus-workflow-ms/internal/models"
 	"icarus-workflow-ms/internal/repository"
 )

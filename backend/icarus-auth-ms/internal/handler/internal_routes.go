@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/securitylog"
 )
 
 // InternalRole is the role a client must hold to call service-to-service routes.

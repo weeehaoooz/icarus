@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/securitylog"
 	"math/big"
 	"net/http"
 	"strings"

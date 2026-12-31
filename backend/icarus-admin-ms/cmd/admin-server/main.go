@@ -1,13 +1,13 @@
 package main
 
 import (
+	"icarus-admin-ms/internal/handler"
+	"icarus-admin-ms/internal/repository"
+	"icarus-common/crypto"
+	"icarus-common/svcauth"
 	"log"
 	"net/http"
 	"os"
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/handler"
-	"icarus-admin-ms/internal/repository"
-	"icarus-admin-ms/internal/svcauth"
 
 	"github.com/joho/godotenv"
 )

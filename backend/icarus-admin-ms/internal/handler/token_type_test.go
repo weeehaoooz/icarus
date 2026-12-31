@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 
 	"github.com/golang-jwt/jwt/v5"
 )

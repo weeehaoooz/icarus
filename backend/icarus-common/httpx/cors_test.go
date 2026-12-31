@@ -1,4 +1,4 @@
-package handler
+package httpx
 
 // Security WP6 (F12): CORS is an exact-origin allowlist, never "*".
 
@@ -9,9 +9,13 @@ import (
 )
 
 func TestWP6_CORSAllowlist(t *testing.T) {
-	t.Cleanup(func() { setCORSOrigins("") })
-	s := &HandlerServer{}
-	h := s.CORSMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }))
+	t.Cleanup(func() { SetCORSOrigins("") })
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ApplyCORS(w, r) {
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
 	do := func(method, origin string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "/x", nil)
 		if origin != "" {
@@ -25,7 +29,7 @@ func TestWP6_CORSAllowlist(t *testing.T) {
 		return rec
 	}
 
-	setCORSOrigins("")
+	SetCORSOrigins("")
 	if rec := do("GET", "https://evil.example"); rec.Header().Get("Access-Control-Allow-Origin") != "" || rec.Code != 200 {
 		t.Errorf("unset: want no CORS header and pass-through, got %q %d", rec.Header().Get("Access-Control-Allow-Origin"), rec.Code)
 	}
@@ -33,7 +37,7 @@ func TestWP6_CORSAllowlist(t *testing.T) {
 		t.Errorf("unset preflight: want 403 without CORS headers, got %d %q", rec.Code, rec.Header().Get("Access-Control-Allow-Origin"))
 	}
 
-	setCORSOrigins("https://console.example, https://other.example/, *")
+	SetCORSOrigins("https://console.example, https://other.example/, *")
 	rec := do("GET", "https://console.example")
 	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "https://console.example" {
 		t.Errorf("allowed origin: want echoed, got %q", got)

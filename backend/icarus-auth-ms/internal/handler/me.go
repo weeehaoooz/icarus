@@ -3,7 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/securitylog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -366,4 +366,3 @@ func (s *HandlerServer) UserRolesPublicHandler(w http.ResponseWriter, r *http.Re
 
 	s.respondWithJSON(w, http.StatusOK, roles)
 }
-

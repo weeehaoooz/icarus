@@ -1,6 +1,6 @@
 package securitylog
 
-// Client IP resolution (Security WP6, F11). Copied in all three services; change together.
+// Client IP resolution (Security WP6, F11). Shared by all three services via icarus-common.
 //
 // X-Forwarded-For is only believed when the direct peer (RemoteAddr) is a trusted
 // proxy from ICARUS_TRUSTED_PROXIES (comma-separated CIDRs or bare IPs). The client

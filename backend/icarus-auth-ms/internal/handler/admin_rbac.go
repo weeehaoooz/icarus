@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/models"
 	"icarus-auth-ms/internal/repository"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/authz"
+	"icarus-common/securitylog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -120,7 +120,7 @@ func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.Handle
 
 		r.Header.Set("X-Username", claims.Subject)
 
-		if !isPlatformAdmin(claims) {
+		if !authz.IsPlatformAdmin(claims) {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -518,7 +518,6 @@ func (s *HandlerServer) AdminRevokeUserRoleHandler(w http.ResponseWriter, r *htt
 	s.respondWithJSON(w, http.StatusOK, map[string]string{"message": "role revoked successfully"})
 }
 
-
 // === CLIENTS MANAGEMENT ===
 
 type AdminCreateClientRequest struct {
@@ -895,21 +894,4 @@ func (s *HandlerServer) AdminListApplicationsHandler(w http.ResponseWriter, r *h
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, apps)
-}
-
-// isPlatformAdmin is true only for an unscoped user token holding "admin"
-// (Security WP3, F7; copied in admin-ms and workflow-ms, change all together).
-// Login resolves roles in the system scope (system-tenant / icarus-auth-ms);
-// a token from /token/scope carries tenant_id/module_code and that tenant's
-// roles, so a tenant- or module-level role called "admin" must not pass.
-func isPlatformAdmin(claims *crypto.CustomClaims) bool {
-	if claims == nil || claims.Type != "user" || claims.TenantID != "" || claims.ModuleCode != "" {
-		return false
-	}
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true
-		}
-	}
-	return false
 }

@@ -2,10 +2,11 @@ package handler
 
 import (
 	"encoding/json"
-	"icarus-admin-ms/internal/crypto"
 	"icarus-admin-ms/internal/repository"
-	"icarus-admin-ms/internal/securitylog"
-	"icarus-admin-ms/internal/svcauth"
+	"icarus-common/crypto"
+	"icarus-common/httpx"
+	"icarus-common/securitylog"
+	"icarus-common/svcauth"
 	"log"
 	"net/http"
 	"time"
@@ -69,7 +70,7 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		r, reqID := withRequestID(w, r)
+		r, reqID := httpx.WithRequestID(w, r)
 		next.ServeHTTP(w, r)
 		log.Printf("[Platform Gateway] %s %s %s - %s request_id=%s", r.Method, r.URL.Path, r.Proto, time.Since(start), reqID)
 	})
@@ -78,7 +79,7 @@ func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 // CORSMiddleware handles CORS headers.
 func (s *HandlerServer) CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if applyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
+		if httpx.ApplyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
 			return
 		}
 

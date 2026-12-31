@@ -3,8 +3,8 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
+	"icarus-common/securitylog"
 	"icarus-workflow-ms/internal/models"
-	"icarus-workflow-ms/internal/securitylog"
 	"log"
 	"net/http"
 	"net/url"

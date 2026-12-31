@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"icarus-auth-ms/internal/models"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/securitylog"
 	"net/http"
 	"strings"
 )
@@ -389,4 +389,3 @@ func (s *HandlerServer) InternalListRoleMembersHandler(w http.ResponseWriter, r 
 	}
 	s.respondWithJSON(w, http.StatusOK, members)
 }
-

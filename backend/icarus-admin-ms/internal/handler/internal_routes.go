@@ -1,12 +1,13 @@
 package handler
 
 import (
+	"icarus-common/authz"
 	"net/http"
 	"regexp"
 	"strings"
 
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 )
 
 // InternalRole is the role a client must hold to call service-to-service routes.
@@ -38,15 +39,6 @@ func (s *HandlerServer) bearerClaims(r *http.Request) *crypto.CustomClaims {
 	return claims
 }
 
-func hasRole(claims *crypto.CustomClaims, role string) bool {
-	for _, r := range claims.Roles {
-		if r == role {
-			return true
-		}
-	}
-	return false
-}
-
 // ServiceRequired accepts only client tokens that hold InternalRole.
 func (s *HandlerServer) ServiceRequired(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +46,7 @@ func (s *HandlerServer) ServiceRequired(next http.HandlerFunc) http.HandlerFunc 
 		switch {
 		case claims == nil:
 			s.denyInternal(w, r, http.StatusUnauthorized, "service token required", "")
-		case claims.Type != "client" || !hasRole(claims, InternalRole):
+		case claims.Type != "client" || !authz.HasRole(claims, InternalRole):
 			s.denyInternal(w, r, http.StatusForbidden, "client with "+InternalRole+" required", claims.Subject)
 		default:
 			next(w, r)
@@ -88,9 +80,9 @@ func canRegisterModule(claims *crypto.CustomClaims, code string) bool {
 	}
 	switch claims.Type {
 	case "user":
-		return isPlatformAdmin(claims)
+		return authz.IsPlatformAdmin(claims)
 	case "client":
-		return hasRole(claims, ModuleRegistrarRole(code))
+		return authz.HasRole(claims, ModuleRegistrarRole(code))
 	}
 	return false
 }

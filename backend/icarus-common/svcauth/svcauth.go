@@ -2,8 +2,7 @@
 // WP2, F4). It runs the client-assertion flow with the service's own RSA key, caches
 // the short-lived client token and adds it to outgoing internal requests.
 //
-// NOTE: this package is copied across icarus-admin-ms and icarus-workflow-ms; change
-// both copies together.
+// Shared by admin-ms and workflow-ms via icarus-common.
 package svcauth
 
 import (

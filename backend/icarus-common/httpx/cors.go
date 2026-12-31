@@ -1,6 +1,8 @@
-package handler
+// Package httpx holds HTTP helpers shared by every Icarus service: the CORS
+// allowlist and request IDs (Security WP6, F12).
+package httpx
 
-// CORS allowlist (Security WP6, F12). Copied in all three services; change together.
+// CORS allowlist (Security WP6, F12).
 //
 // ICARUS_CORS_ORIGINS is a comma-separated list of exact origins
 // (e.g. "https://console.example.gov"). Unset means no CORS headers at all: the
@@ -43,8 +45,8 @@ func parseCORSOrigins(list string) map[string]bool {
 	return out
 }
 
-// setCORSOrigins replaces the allowlist (tests).
-func setCORSOrigins(list string) {
+// SetCORSOrigins replaces the allowlist (tests).
+func SetCORSOrigins(list string) {
 	corsOnce.Do(func() {})
 	corsMu.Lock()
 	corsOrigins = parseCORSOrigins(list)
@@ -62,9 +64,9 @@ func corsOriginAllowed(origin string) bool {
 	return origin != "" && corsOrigins[origin]
 }
 
-// applyCORS sets CORS headers for allowed origins and answers preflights.
+// ApplyCORS sets CORS headers for allowed origins and answers preflights.
 // It returns true when the request has been fully handled.
-func applyCORS(w http.ResponseWriter, r *http.Request) bool {
+func ApplyCORS(w http.ResponseWriter, r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin != "" {
 		w.Header().Add("Vary", "Origin")

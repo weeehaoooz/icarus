@@ -1,12 +1,13 @@
 package handler
 
 import (
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/authz"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 	"net/http"
 )
 
-// Admin gates (Security WP3, F7). Copied in auth-ms and workflow-ms; change all together.
+// Admin gates (Security WP3, F7). The platform-admin check is icarus-common/authz.IsPlatformAdmin.
 //
 // Route table (admin-ms):
 //   PlatformAdminRequired:  tenants (list, create, update, delete), POST modules,
@@ -17,23 +18,12 @@ import (
 //                           PUT/DELETE modules/{id}, GET modules/{id}/manifest,
 //                           GET/POST/DELETE modules/{id}/applications[/{appCode}]
 
-// isPlatformAdmin is true only for an unscoped user token holding "admin".
-// Login resolves roles in the system scope (system-tenant / icarus-auth-ms);
-// a token from /token/scope carries tenant_id/module_code and that tenant's
-// roles, so a tenant- or module-level role called "admin" must not pass.
-func isPlatformAdmin(claims *crypto.CustomClaims) bool {
-	if claims == nil || claims.Type != "user" || claims.TenantID != "" || claims.ModuleCode != "" {
-		return false
-	}
-	return hasRole(claims, "admin")
-}
-
 // PlatformAdminRequired authenticates like ModuleAccessRequired, then requires a
 // platform admin. Module owners are refused.
 func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.HandlerFunc {
 	return s.ModuleAccessRequired(func(w http.ResponseWriter, r *http.Request) {
 		claims, _ := r.Context().Value(claimsContextKey).(*crypto.CustomClaims)
-		if !isPlatformAdmin(claims) {
+		if !authz.IsPlatformAdmin(claims) {
 			actor := ""
 			if claims != nil {
 				actor = claims.Subject

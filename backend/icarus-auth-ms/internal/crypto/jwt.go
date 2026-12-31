@@ -9,17 +9,13 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	common "icarus-common/crypto"
 )
 
-type CustomClaims struct {
-	Type         string   `json:"type"` // "user" or "client"
-	TenantID     string   `json:"tenant_id,omitempty"`
-	ModuleCode   string   `json:"module_code,omitempty"`
-	Roles        []string `json:"roles,omitempty"`
-	Permissions  []string `json:"permissions,omitempty"`
-	OwnedModules []string `json:"owned_modules,omitempty"`
-	jwt.RegisteredClaims
-}
+// CustomClaims is the shared Icarus token claims type (icarus-common/crypto),
+// so auth-ms signs exactly what admin-ms and workflow-ms verify.
+type CustomClaims = common.CustomClaims
 
 type TokenManager struct {
 	PrivateKey *rsa.PrivateKey

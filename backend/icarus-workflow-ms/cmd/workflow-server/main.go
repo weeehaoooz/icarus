@@ -1,10 +1,10 @@
 package main
 
 import (
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/crypto"
+	"icarus-common/svcauth"
 	"icarus-workflow-ms/internal/handler"
 	"icarus-workflow-ms/internal/repository"
-	"icarus-workflow-ms/internal/svcauth"
 	"log"
 	"net/http"
 	"os"

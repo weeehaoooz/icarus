@@ -1,12 +1,15 @@
 # syntax=docker/dockerfile:1
 # icarus-admin-ms: static Go binary on a distroless, non-root runtime image.
-# Build from this directory:  docker build -t icarus-admin-ms:local .
+# Build from backend/ (it needs ../icarus-common):  docker build -f icarus-admin-ms/Dockerfile -t icarus-admin-ms:local .
 
 FROM golang:1.26-alpine AS builder
-WORKDIR /src
-COPY go.mod go.sum ./
+# go.mod has "replace icarus-common => ../icarus-common", so keep that layout.
+WORKDIR /src/icarus-admin-ms
+COPY icarus-common/go.mod icarus-common/go.sum /src/icarus-common/
+COPY icarus-admin-ms/go.mod icarus-admin-ms/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
-COPY . .
+COPY icarus-common /src/icarus-common
+COPY icarus-admin-ms .
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/admin-server ./cmd/admin-server
 # Writable state lives only in these directories (mount volumes over them).
