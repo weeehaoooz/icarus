@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/models"
 	"icarus-common/securitylog"
 	"net/http"
@@ -140,12 +141,12 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	// Only user tokens can be exchanged for a scoped user token (F2).
-	if claims.Type != "user" {
+	if claims.Type != crypto.PrincipalUser {
 		s.respondWithError(w, http.StatusUnauthorized, "user token required")
 		return
 	}
 
-	user, err := s.Repo.GetUserByUsername(claims.Subject)
+	user, err := s.Repo.GetUserByPublicID(claims.Subject)
 	if err != nil {
 		s.respondWithError(w, http.StatusUnauthorized, "user not found")
 		return
@@ -193,7 +194,7 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 		ownedModules = []string{}
 	}
 
-	scopedToken, err := s.TokenMgr.GenerateScopedUserToken(user.Username, req.TenantID, req.ModuleCode, resolvedRoles, resolvedPermissions, ownedModules)
+	scopedToken, err := s.TokenMgr.Issue(s.userPrincipal(user), crypto.Grants{TenantID: req.TenantID, ModuleCode: req.ModuleCode, Roles: resolvedRoles, Permissions: resolvedPermissions, OwnedModules: ownedModules})
 	if err != nil {
 		s.serverError(w, r, http.StatusInternalServerError, "failed to generate scoped token", err)
 		return

@@ -8,6 +8,8 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
+	"icarus-auth-ms/internal/crypto"
+	"icarus-auth-ms/internal/repository"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -57,7 +59,7 @@ func TestWP2_InternalRoutesRequireServiceToken(t *testing.T) {
 	its := internalServer(t, e)
 	internal := &wp1Env{ts: its, repo: e.repo, tokens: e.tokens}
 
-	plainClient, _ := e.tokens.GenerateClientTokenWithRoles("svc-plain", []string{"reader"}, nil)
+	plainClient := principalToken(t, e.tokens, repository.NewPublicID(), "svc-plain", crypto.PrincipalClient, crypto.Grants{Roles: []string{"reader"}})
 	for _, tc := range []struct {
 		name, token string
 		want        int

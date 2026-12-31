@@ -31,16 +31,6 @@ func NewTokenVerifier(certsURL string) *TokenVerifier {
 	}
 }
 
-type CustomClaims struct {
-	Type         string   `json:"type"` // "user" or "client"
-	TenantID     string   `json:"tenant_id,omitempty"`
-	ModuleCode   string   `json:"module_code,omitempty"`
-	Roles        []string `json:"roles,omitempty"`
-	Permissions  []string `json:"permissions,omitempty"`
-	OwnedModules []string `json:"owned_modules,omitempty"`
-	jwt.RegisteredClaims
-}
-
 func (v *TokenVerifier) GetPublicKey() (*rsa.PublicKey, error) {
 	v.mu.RLock()
 	if v.publicKey != nil && time.Since(v.lastFetched) < 10*time.Minute {
@@ -144,9 +134,6 @@ func (v *TokenVerifier) GetPublicKey() (*rsa.PublicKey, error) {
 	return nil, lastErr
 }
 
-// ExpectedIssuer is the iss claim auth-ms puts in every token it signs.
-const ExpectedIssuer = "icarus-auth-ms"
-
 func (v *TokenVerifier) VerifyToken(tokenStr string) (*CustomClaims, error) {
 	pubKey, err := v.GetPublicKey()
 	if err != nil {
@@ -158,7 +145,7 @@ func (v *TokenVerifier) VerifyToken(tokenStr string) (*CustomClaims, error) {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
 		return pubKey, nil
-	}, jwt.WithIssuer(ExpectedIssuer)) // Security WP6 (F12): only tokens auth-ms issued
+	}, ValidationOptions()...) // iss, aud, exp/nbf (Phase 2 WP3)
 	if err != nil {
 		return nil, err
 	}

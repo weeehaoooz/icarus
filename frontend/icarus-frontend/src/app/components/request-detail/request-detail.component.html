@@ -49,7 +49,7 @@
               @if (cart()?.submitted_at) {
                 Submitted {{ cart()?.submitted_at | date:'dd MMM yyyy, HH:mm' }}
                 @if (cart()?.requester_id) {
-                  by <strong class="text-contrast">{{ cart()!.requester_id }}</strong>
+                  by <strong class="text-contrast">{{ cart()!.requester_name || cart()!.requester_id }}</strong>
                 }
               } @else if (cart()?.created_at) {
                 Created {{ cart()?.created_at | date:'dd MMM yyyy, HH:mm' }}
@@ -245,7 +245,7 @@
                         @if (step.assigned_to_user_id) {
                           <talos-chip size="sm" variant="subtle" color="primary">
                             <svg lucideUser [size]="12" aria-hidden="true"></svg>
-                            {{ step.assigned_to_user_id }}
+                            {{ step.assigned_to_user_name || step.assigned_to_user_id }}
                           </talos-chip>
                         }
                         @if (step.assigned_to_role) {
@@ -405,7 +405,7 @@
                     <span class="meta-label">Requester</span>
                     <span class="meta-value user-val">
                       <svg lucideUser [size]="13" aria-hidden="true"></svg>
-                      {{ cart()!.requester_id }}
+                      {{ cart()!.requester_name || cart()!.requester_id }}
                     </span>
                   </div>
                 }

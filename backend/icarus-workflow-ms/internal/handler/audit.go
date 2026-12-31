@@ -18,6 +18,7 @@ func (s *HandlerServer) AuditTrailHandler(w http.ResponseWriter, r *http.Request
 		s.respondWithError(w, http.StatusInternalServerError, "failed to load audit trail")
 		return
 	}
+	s.nameAudit(logs)
 	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{
 		"instance_id": instanceID,
 		"events":      logs,

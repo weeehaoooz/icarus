@@ -15,6 +15,10 @@ for id in svc-admin-ms svc-workflow-ms; do
   [ -f "$KEYS/$id.pem" ] || openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$KEYS/$id.pem" 2>/dev/null
 done
 
+# Token issuer (Phase 2 WP3): all three services must agree on it. The console
+# is served by ng serve on :4201, which proxies to the services.
+export ICARUS_ISSUER="${ICARUS_ISSUER:-http://localhost:4201}"
+
 # 1. Run Auth Service
 echo "Starting Auth Service (icarus-auth-ms)..."
 cd "$ROOT/backend/icarus-auth-ms" && ICARUS_ENV=dev ICARUS_SERVICE_KEYS_DIR="$KEYS" go run cmd/auth-server/main.go &

@@ -10,12 +10,15 @@ export interface PendingStepDetail {
   role_name: string;
   cart_id: string;
   assigned_to_user_id?: string;
+  /** Display name for assigned_to_user_id (subjects are UUIDs since Phase 2 WP3). */
+  assigned_to_user_name?: string;
   assigned_to_role?: string;
 }
 
 export interface AccessCart {
   id: string;
   requester_id: string;
+  requester_name?: string;
   status: string;
   justification: string;
   items: CartItem[];
@@ -40,6 +43,7 @@ export interface InboxItem {
   cart_item_id: string;
   cart_id: string;
   requester_id: string;
+  requester_name?: string;
   role_requested: string;
   justification: string;
   stage_name: string;
@@ -58,6 +62,7 @@ export interface Workflow {
   supersedes_id?: string;
   nodes: WorkflowNode[];
   created_by: string;
+  created_by_name?: string;
   created_at: string;
 }
 
@@ -95,6 +100,7 @@ export interface AuditLog {
   entity_type: string;
   entity_id: string;
   actor_user_id: string;
+  actor_name?: string;
   action: string;
   before_state?: string;
   after_state?: string;

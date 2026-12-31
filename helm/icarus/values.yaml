@@ -11,6 +11,11 @@
 global:
   environment: production
   icarusEnv: ""          # "dev" relaxes auth-ms startup checks (generated admin password, admin123 warning only). Never in shared envs.
+  # Phase 2 WP3: token issuer (iss), the same for all three services; every verifier
+  # requires it and tokens also carry aud "icarus". Use the public URL of the Icarus
+  # entry point (e.g. https://id.example.com). Required: the chart fails without it.
+  # Changing it invalidates every access token in flight (5 min).
+  issuer: ""
   # Security WP6 (F11): CIDRs/IPs whose X-Forwarded-For the backends believe (client IP
   # for rate limits and audit logs). Set it to the frontend nginx pods' range only; ""
   # trusts nobody (every request is attributed to the nginx pod IP).

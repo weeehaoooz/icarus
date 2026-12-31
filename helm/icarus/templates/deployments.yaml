@@ -83,6 +83,8 @@ spec:
         env:
         - name: PORT
           value: {{ $v.service.port | quote }}
+        - name: ICARUS_ISSUER
+          value: {{ required "global.issuer is required: the token iss every service checks (Phase 2 WP3)" $root.Values.global.issuer | quote }}
         - name: ICARUS_TRUSTED_PROXIES
           value: {{ $root.Values.global.trustedProxies | default "" | quote }}
         - name: ICARUS_CORS_ORIGINS

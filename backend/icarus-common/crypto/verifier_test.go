@@ -45,7 +45,8 @@ func TestTokenVerifier_PEM(t *testing.T) {
 		Roles: []string{"admin"},
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   "admin",
-			Issuer:    ExpectedIssuer,
+			Issuer:    testIssuer,
+			Audience:  jwt.ClaimStrings{Audience},
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
 	}
@@ -98,7 +99,8 @@ func TestTokenVerifier_JWKS(t *testing.T) {
 		Roles: []string{"admin"},
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   "admin",
-			Issuer:    ExpectedIssuer,
+			Issuer:    testIssuer,
+			Audience:  jwt.ClaimStrings{Audience},
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
 	}

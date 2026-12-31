@@ -60,7 +60,7 @@ func (r *SQLRepository) CountActivePlatformAdmins() (int, error) {
 
 // ListUsers retrieves all users and their roles.
 func (r *SQLRepository) ListUsers() ([]models.User, error) {
-	query := `SELECT id, username, email, first_name, last_name, is_active, created_at FROM users ORDER BY id ASC`
+	query := `SELECT id, public_id, username, email, first_name, last_name, is_active, created_at FROM users ORDER BY id ASC`
 	rows, err := r.db.Query(query)
 	if err != nil {
 		return nil, err
@@ -70,13 +70,13 @@ func (r *SQLRepository) ListUsers() ([]models.User, error) {
 	var users []models.User
 	for rows.Next() {
 		var u models.User
-		var emailVal, firstNameVal, lastNameVal sql.NullString
+		var emailVal, firstNameVal, lastNameVal, publicIDVal sql.NullString
 
 		if r.driver == "postgres" {
-			err = rows.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &u.CreatedAt)
+			err = rows.Scan(&u.ID, &publicIDVal, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &u.CreatedAt)
 		} else {
 			var createdAtStr string
-			err = rows.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &createdAtStr)
+			err = rows.Scan(&u.ID, &publicIDVal, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &createdAtStr)
 			if err == nil {
 				u.CreatedAt, _ = parseTime(createdAtStr)
 			}
@@ -85,6 +85,7 @@ func (r *SQLRepository) ListUsers() ([]models.User, error) {
 			return nil, err
 		}
 
+		u.PublicID = publicIDVal.String
 		u.Email = emailVal.String
 		u.FirstName = firstNameVal.String
 		u.LastName = lastNameVal.String
@@ -356,7 +357,7 @@ func (r *SQLRepository) RevokeUserRoleSpecific(userID int64, tenantID, moduleID,
 
 // ListClients retrieves all clients.
 func (r *SQLRepository) ListClients() ([]models.Client, error) {
-	rows, err := r.db.Query("SELECT client_id, public_key, created_at FROM clients ORDER BY client_id ASC")
+	rows, err := r.db.Query("SELECT public_id, client_id, public_key, created_at FROM clients ORDER BY client_id ASC")
 	if err != nil {
 		return nil, err
 	}
@@ -365,11 +366,12 @@ func (r *SQLRepository) ListClients() ([]models.Client, error) {
 	var clients []models.Client
 	for rows.Next() {
 		var c models.Client
+		var publicIDVal sql.NullString
 		if r.driver == "postgres" {
-			err = rows.Scan(&c.ClientID, &c.PublicKey, &c.CreatedAt)
+			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &c.CreatedAt)
 		} else {
 			var createdAtStr string
-			err = rows.Scan(&c.ClientID, &c.PublicKey, &createdAtStr)
+			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &createdAtStr)
 			if err == nil {
 				c.CreatedAt, _ = parseTime(createdAtStr)
 			}
@@ -378,6 +380,7 @@ func (r *SQLRepository) ListClients() ([]models.Client, error) {
 			return nil, err
 		}
 
+		c.PublicID = publicIDVal.String
 		// Legacy: get roles
 		roles, err := r.GetClientRoles(c.ClientID)
 		if err != nil {
@@ -1424,10 +1427,12 @@ func (r *SQLRepository) SyncModule(code, name, baseURL string, perms []models.Pe
 	if creator != "" {
 		var userID int64
 		var findErr error
+		// creator is the token sub (public UUID, Phase 2 WP3); a username is still
+		// accepted for module syncs recorded before the switch.
 		if r.driver == "postgres" {
-			findErr = tx.QueryRow("SELECT id FROM users WHERE username = $1", creator).Scan(&userID)
+			findErr = tx.QueryRow("SELECT id FROM users WHERE public_id = $1 OR username = $1 ORDER BY (public_id = $1) DESC LIMIT 1", creator).Scan(&userID)
 		} else {
-			findErr = tx.QueryRow("SELECT id FROM users WHERE username = ?", creator).Scan(&userID)
+			findErr = tx.QueryRow("SELECT id FROM users WHERE public_id = ? OR username = ? ORDER BY (public_id = ?) DESC LIMIT 1", creator, creator, creator).Scan(&userID)
 		}
 		if findErr == nil {
 			roleID := moduleID + ":" + ownerRoleName
@@ -2079,15 +2084,19 @@ func (r *SQLRepository) GetUserPermissionsDetailed(userID int64) ([]models.Permi
 	return permissions, nil
 }
 
-// ListRoleMembers returns usernames of all users holding the given role name.
+// ListRoleMembers returns the public IDs (token subs, Phase 2 WP3) of all users
+// holding the given role name.
 func (r *SQLRepository) ListRoleMembers(roleName string) ([]string, error) {
 	query := `
-		SELECT u.username
+		SELECT DISTINCT u.public_id
 		FROM user_tenant_module_roles utmr
 		JOIN roles r ON utmr.role_id = r.id
 		JOIN users u ON utmr.user_id = u.id
-		WHERE r.name = ?`
-	
+		WHERE r.name = ? AND u.public_id IS NOT NULL`
+	if r.driver == "postgres" {
+		query = strings.Replace(query, "?", "$1", 1)
+	}
+
 	rows, err := r.db.Query(query, roleName)
 	if err != nil {
 		return nil, err
@@ -2108,3 +2117,77 @@ func (r *SQLRepository) ListRoleMembers(roleName string) ([]string, error) {
 	return members, nil
 }
 
+
+// ListUserGroupNames returns the names of a user's groups (LDAP and custom),
+// sorted, for the groups token claim (Phase 2 WP3).
+func (r *SQLRepository) ListUserGroupNames(userID int64) ([]string, error) {
+	q := `SELECT DISTINCT group_name FROM user_groups WHERE user_id = ? ORDER BY group_name`
+	if r.driver == "postgres" {
+		q = strings.Replace(q, "?", "$1", 1)
+	}
+	rows, err := r.db.Query(q, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
+}
+
+// ResolvedUser pairs a user's public ID (token sub) with their username.
+type ResolvedUser struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+}
+
+// ResolveUsers looks users up by public ID and/or username, so other services can
+// turn token subs into display names and usernames into subs (Phase 2 WP3).
+// Unknown values are simply absent from the result.
+func (r *SQLRepository) ResolveUsers(ids, usernames []string) ([]ResolvedUser, error) {
+	out := []ResolvedUser{}
+	if len(ids) == 0 && len(usernames) == 0 {
+		return out, nil
+	}
+	var conds []string
+	var args []interface{}
+	ph := func() string {
+		args = append(args, nil) // placeholder index only
+		if r.driver == "postgres" {
+			return fmt.Sprintf("$%d", len(args))
+		}
+		return "?"
+	}
+	build := func(col string, vals []string) {
+		if len(vals) == 0 {
+			return
+		}
+		marks := make([]string, len(vals))
+		for i, v := range vals {
+			marks[i] = ph()
+			args[len(args)-1] = v
+		}
+		conds = append(conds, col+" IN ("+strings.Join(marks, ",")+")")
+	}
+	build("public_id", ids)
+	build("username", usernames)
+	rows, err := r.db.Query(`SELECT public_id, username FROM users WHERE public_id IS NOT NULL AND (`+strings.Join(conds, " OR ")+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var u ResolvedUser
+		if err := rows.Scan(&u.ID, &u.Username); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}

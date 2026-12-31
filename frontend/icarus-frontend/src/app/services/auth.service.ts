@@ -5,8 +5,15 @@ import { Observable, tap, catchError, of, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface DecodedToken {
+	/** Immutable public UUID of the user or client (Phase 2 WP3). Not for display. */
 	sub: string;
-	type: string;
+	/** Username or client_id: use this to show who is signed in. */
+	preferred_username?: string;
+	principal_type: 'user' | 'client';
+	email?: string;
+	groups?: string[];
+	tenant_id?: string;
+	module_code?: string;
 	roles?: string[];
 	permissions?: string[];
 	owned_modules?: string[];

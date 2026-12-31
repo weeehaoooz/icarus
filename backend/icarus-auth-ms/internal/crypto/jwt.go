@@ -1,8 +1,10 @@
 package crypto
 
 import (
+	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -16,6 +18,12 @@ import (
 // CustomClaims is the shared Icarus token claims type (icarus-common/crypto),
 // so auth-ms signs exactly what admin-ms and workflow-ms verify.
 type CustomClaims = common.CustomClaims
+
+// Principal types (principal_type claim), re-exported for auth-ms callers.
+const (
+	PrincipalUser   = common.PrincipalUser
+	PrincipalClient = common.PrincipalClient
+)
 
 type TokenManager struct {
 	PrivateKey *rsa.PrivateKey
@@ -35,119 +43,93 @@ func NewTokenManager(privKey *rsa.PrivateKey, pubKey *rsa.PublicKey, issuer stri
 	}
 }
 
-// GenerateUserToken generates a 5-minute access token for a user.
-func (m *TokenManager) GenerateUserToken(username string) (string, error) {
+// AccessTokenTTL is the lifetime of every access token.
+const AccessTokenTTL = 5 * time.Minute
+
+// Principal is who a token is issued to (Phase 2 WP3). ID is the immutable public
+// UUID and becomes sub; Name (username or client_id) becomes preferred_username.
+type Principal struct {
+	ID     string
+	Name   string
+	Type   string // common.PrincipalUser or common.PrincipalClient
+	Email  string
+	Groups []string
+}
+
+// Grants are the authorization claims resolved for a token.
+type Grants struct {
+	TenantID     string
+	ModuleCode   string
+	Roles        []string
+	Permissions  []string
+	OwnedModules []string
+}
+
+// Issue signs a 5-minute access token: sub=p.ID, iss=m.Issuer, aud=icarus, a fresh
+// jti, and nbf/iat=now. Every token auth-ms issues goes through here.
+func (m *TokenManager) Issue(p Principal, g Grants) (string, error) {
+	if p.ID == "" || p.Name == "" {
+		return "", errors.New("token principal must have an id and a name")
+	}
+	if p.Type != common.PrincipalUser && p.Type != common.PrincipalClient {
+		return "", fmt.Errorf("unknown principal type %q", p.Type)
+	}
+	jti, err := newJTI()
+	if err != nil {
+		return "", err
+	}
+	now := time.Now()
 	claims := CustomClaims{
-		Type: "user",
+		Type:              p.Type,
+		PreferredUsername: p.Name,
+		Email:             p.Email,
+		Groups:            p.Groups,
+		TenantID:          g.TenantID,
+		ModuleCode:        g.ModuleCode,
+		Roles:             g.Roles,
+		Permissions:       g.Permissions,
+		OwnedModules:      g.OwnedModules,
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   username,
+			Subject:   p.ID,
 			Issuer:    m.Issuer,
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(5 * time.Minute)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Audience:  jwt.ClaimStrings{common.Audience},
+			ExpiresAt: jwt.NewNumericDate(now.Add(AccessTokenTTL)),
+			NotBefore: jwt.NewNumericDate(now),
+			IssuedAt:  jwt.NewNumericDate(now),
+			ID:        jti,
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	return token.SignedString(m.PrivateKey)
 }
 
-// GenerateUserTokenWithRoles generates a 5-minute access token for a user with specific roles/permissions.
-func (m *TokenManager) GenerateUserTokenWithRoles(username string, roles []string, permissions []string, ownedModules []string) (string, error) {
-	claims := CustomClaims{
-		Type:         "user",
-		Roles:        roles,
-		Permissions:  permissions,
-		OwnedModules: ownedModules,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   username,
-			Issuer:    m.Issuer,
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(5 * time.Minute)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-		},
+func newJTI() (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
 	}
-	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-	return token.SignedString(m.PrivateKey)
+	return hex.EncodeToString(b), nil
 }
 
-// GenerateScopedUserToken generates a 5-minute access token for a user scoped to a tenant and module.
-func (m *TokenManager) GenerateScopedUserToken(username, tenantID, moduleCode string, roles []string, permissions []string, ownedModules []string) (string, error) {
-	claims := CustomClaims{
-		Type:         "user",
-		TenantID:     tenantID,
-		ModuleCode:   moduleCode,
-		Roles:        roles,
-		Permissions:  permissions,
-		OwnedModules: ownedModules,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   username,
-			Issuer:    m.Issuer,
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(5 * time.Minute)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-		},
+func (m *TokenManager) validationOptions() []jwt.ParserOption {
+	return []jwt.ParserOption{
+		jwt.WithIssuer(m.Issuer),
+		jwt.WithAudience(common.Audience),
+		jwt.WithExpirationRequired(),
+		jwt.WithIssuedAt(),
+		jwt.WithLeeway(common.Leeway),
+		jwt.WithValidMethods([]string{"RS256"}),
 	}
-	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-	return token.SignedString(m.PrivateKey)
 }
 
-// GenerateScopedClientToken generates a 5-minute access token for a client scoped to a tenant and module.
-func (m *TokenManager) GenerateScopedClientToken(clientID, tenantID, moduleCode string, roles []string, permissions []string) (string, error) {
-	claims := CustomClaims{
-		Type:        "client",
-		TenantID:    tenantID,
-		ModuleCode:  moduleCode,
-		Roles:       roles,
-		Permissions: permissions,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   clientID,
-			Issuer:    m.Issuer,
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(5 * time.Minute)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-		},
-	}
-	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-	return token.SignedString(m.PrivateKey)
-}
-
-
-// GenerateClientToken generates a 5-minute access token for a client.
-func (m *TokenManager) GenerateClientToken(clientID string) (string, error) {
-	claims := CustomClaims{
-		Type: "client",
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   clientID,
-			Issuer:    m.Issuer,
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(5 * time.Minute)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-		},
-	}
-	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-	return token.SignedString(m.PrivateKey)
-}
-
-// GenerateClientTokenWithRoles generates a 5-minute access token for a client with specific roles/permissions.
-func (m *TokenManager) GenerateClientTokenWithRoles(clientID string, roles []string, permissions []string) (string, error) {
-	claims := CustomClaims{
-		Type:        "client",
-		Roles:       roles,
-		Permissions: permissions,
-		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   clientID,
-			Issuer:    m.Issuer,
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(5 * time.Minute)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-		},
-	}
-	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-	return token.SignedString(m.PrivateKey)
-}
-
-// VerifyToken verifies a JWT token.
+// VerifyToken verifies an access token auth-ms issued.
 func (m *TokenManager) VerifyToken(tokenStr string) (*CustomClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
 		return m.PublicKey, nil
-	}, jwt.WithIssuer(m.Issuer)) // Security WP6 (F12): reject tokens with another iss
+	}, m.validationOptions()...) // iss, aud=icarus, exp/nbf/iat (Phase 2 WP3)
 	if err != nil {
 		return nil, err
 	}

@@ -7,6 +7,7 @@ import (
 	"icarus-auth-ms/internal/handler"
 	"icarus-auth-ms/internal/repository"
 	"icarus-auth-ms/internal/svcclients"
+	commoncrypto "icarus-common/crypto"
 	"log"
 	"net/http"
 	"os"
@@ -86,7 +87,14 @@ func main() {
 	if err := bootstrap.Run(repo, bootCfg, log.Printf); err != nil {
 		log.Fatalf("Refusing to start: %v", err)
 	}
-	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
+	// iss of every token (Phase 2 WP3): ICARUS_ISSUER, required outside dev.
+	issuer, err := commoncrypto.IssuerFromEnv()
+	if err != nil {
+		log.Fatalf("Refusing to start: %v", err)
+	}
+	commoncrypto.SetIssuer(issuer)
+	log.Printf("Token issuer: %s (aud %s)", issuer, commoncrypto.Audience)
+	tokenMgr := crypto.NewTokenManager(privKey, pubKey, issuer)
 
 	// Service clients for service-to-service calls (Security WP2, F4).
 	// ICARUS_SERVICE_KEYS_DIR holds <client_id>.pem private keys (a Secret in Helm).

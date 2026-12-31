@@ -1,0 +1,42 @@
+package crypto
+
+import "github.com/golang-jwt/jwt/v5"
+
+// Principal types carried in the principal_type claim.
+const (
+	PrincipalUser   = "user"
+	PrincipalClient = "client"
+)
+
+// CustomClaims is the Icarus access-token claim set (Phase 2 WP3).
+//
+//   - sub: the principal's immutable public UUID (users.public_id / clients.public_id),
+//     never the username or client_id, which can change or collide.
+//   - preferred_username: the username or client_id, for display only.
+//   - principal_type: "user" or "client". The Go field keeps the name Type so
+//     middleware reads claims.Type; the old "type" JSON claim is gone.
+//   - aud is always ["icarus"]; iss is ICARUS_ISSUER; jti, nbf, iat and exp are set.
+type CustomClaims struct {
+	Type              string   `json:"principal_type"` // PrincipalUser or PrincipalClient
+	PreferredUsername string   `json:"preferred_username,omitempty"`
+	Email             string   `json:"email,omitempty"`
+	Groups            []string `json:"groups,omitempty"`
+	TenantID          string   `json:"tenant_id,omitempty"`
+	ModuleCode        string   `json:"module_code,omitempty"`
+	Roles             []string `json:"roles,omitempty"`
+	Permissions       []string `json:"permissions,omitempty"`
+	OwnedModules      []string `json:"owned_modules,omitempty"`
+	jwt.RegisteredClaims
+}
+
+// Name returns preferred_username, falling back to sub: use it wherever a
+// human-readable actor is logged or shown.
+func (c *CustomClaims) Name() string {
+	if c == nil {
+		return ""
+	}
+	if c.PreferredUsername != "" {
+		return c.PreferredUsername
+	}
+	return c.Subject
+}

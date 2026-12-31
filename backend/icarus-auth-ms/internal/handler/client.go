@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-common/securitylog"
 	"math/big"
 	"net/http"
@@ -77,7 +78,12 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		permissions = []string{}
 	}
-	accessToken, err := s.TokenMgr.GenerateClientTokenWithRoles(clientID, roles, permissions)
+	client, err := s.Repo.GetClientByID(clientID)
+	if err != nil || client.PublicID == "" {
+		s.serverError(w, r, http.StatusInternalServerError, "failed to generate client token", err)
+		return
+	}
+	accessToken, err := s.TokenMgr.Issue(crypto.Principal{ID: client.PublicID, Name: client.ClientID, Type: crypto.PrincipalClient}, crypto.Grants{Roles: roles, Permissions: permissions})
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate client token")
 		return

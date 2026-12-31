@@ -33,6 +33,7 @@ func (s *HandlerServer) CreateCartHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 	cart, _ = s.Repo.GetCart(cart.ID)
+	s.nameCart(cart)
 	s.respondWithJSON(w, http.StatusCreated, cart)
 }
 
@@ -48,6 +49,7 @@ func (s *HandlerServer) ListCartsHandler(w http.ResponseWriter, r *http.Request)
 	if carts == nil {
 		carts = []models.AccessCart{}
 	}
+	s.nameCarts(carts)
 	s.respondWithJSON(w, http.StatusOK, carts)
 }
 
@@ -59,6 +61,7 @@ func (s *HandlerServer) GetCartHandler(w http.ResponseWriter, r *http.Request) {
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
+	s.nameCart(cart)
 	s.respondWithJSON(w, http.StatusOK, cart)
 }
 
@@ -439,6 +442,7 @@ func (s *HandlerServer) AdminListCartsHandler(w http.ResponseWriter, r *http.Req
 	if carts == nil {
 		carts = []models.AccessCart{}
 	}
+	s.nameCarts(carts)
 	s.respondWithJSON(w, http.StatusOK, carts)
 }
 

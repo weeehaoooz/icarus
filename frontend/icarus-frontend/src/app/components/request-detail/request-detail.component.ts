@@ -128,7 +128,7 @@ export class RequestDetailComponent implements OnInit {
         description: event.entity_type ? `${event.entity_type}${event.entity_id ? ` • #${event.entity_id.slice(0, 8)}` : ''}` : undefined,
         timestamp: event.occurred_at ? new Date(event.occurred_at) : undefined,
         status: this.mapActionToStatus(event.action),
-        actor: event.actor_user_id ? { name: event.actor_user_id } : undefined,
+        actor: event.actor_user_id ? { name: event.actor_name || event.actor_user_id } : undefined,
         metadata,
         expandable: Boolean(metadata && Object.keys(metadata).length > 0)
       };

@@ -23,6 +23,7 @@ func (s *HandlerServer) GetInboxHandler(w http.ResponseWriter, r *http.Request) 
 	if items == nil {
 		items = []models.InboxItem{}
 	}
+	s.nameInbox(items)
 	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{
 		"items": items,
 		"total": len(items),
@@ -71,7 +72,14 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusForbidden, "not an assigned approver for this step")
 		return
 	}
-	if *body.DelegateToUser == requester {
+	// The delegate may be typed as a username or a subject; store the subject
+	// (Phase 2 WP3), so the requester check below compares like with like.
+	delegate, ok := s.Users.SubjectFor(*body.DelegateToUser)
+	if !ok {
+		s.respondWithError(w, http.StatusBadRequest, "unknown delegate user")
+		return
+	}
+	if delegate == requester {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType:      securitylog.DomainAccessControl,
 			Action:         "DELEGATE_STEP",
@@ -88,7 +96,7 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 	}
 
 	newStepID := uuid.New().String()
-	newStep, err := s.Repo.DelegateStep(stepID, body.Comment, claims.Subject, *body.DelegateToUser, newStepID)
+	newStep, err := s.Repo.DelegateStep(stepID, body.Comment, claims.Subject, delegate, newStepID)
 	if err != nil {
 		s.serverError(w, r, http.StatusInternalServerError, "failed to delegate step", err)
 		return
@@ -103,18 +111,19 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		UserAgent:      r.UserAgent(),
 		TargetResource: fmt.Sprintf("step:%s", stepID),
 		Status:         securitylog.StatusSuccess,
-		Details:        map[string]interface{}{"delegated_to": *body.DelegateToUser},
+		Details:        map[string]interface{}{"delegated_to": delegate},
 	})
 
 	// Notify delegate via SSE
 	payload := fmt.Sprintf(`{"step_id":"%s"}`, newStep.ID)
-	s.sendSSENotification(*body.DelegateToUser, "inbox.new", payload)
+	s.sendSSENotification(delegate, "inbox.new", payload)
 
 	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{
-		"step_id":     stepID,
-		"status":      "DELEGATED",
-		"new_step_id": newStep.ID,
-		"assigned_to": *body.DelegateToUser,
+		"step_id":          stepID,
+		"status":           "DELEGATED",
+		"new_step_id":      newStep.ID,
+		"assigned_to":      delegate,
+		"assigned_to_name": s.Users.Name(delegate),
 	})
 }
 

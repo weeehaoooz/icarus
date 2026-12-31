@@ -4,11 +4,13 @@ import (
 	"icarus-common/crypto"
 	"icarus-common/svcauth"
 	"icarus-workflow-ms/internal/handler"
+	"icarus-workflow-ms/internal/identity"
 	"icarus-workflow-ms/internal/repository"
 	"log"
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -38,6 +40,12 @@ func main() {
 	if v := os.Getenv("AUTH_MS_CERTS_URL"); v != "" {
 		authMsCertsURL = v
 	}
+	// Tokens must carry iss = ICARUS_ISSUER and aud = icarus (Phase 2 WP3).
+	issuer, err := crypto.IssuerFromEnv()
+	if err != nil {
+		log.Fatalf("Refusing to start: %v", err)
+	}
+	crypto.SetIssuer(issuer)
 	verifier := crypto.NewTokenVerifier(authMsCertsURL)
 
 	// Both URLs are INTERNAL listeners: ADMIN_MS_URL for approver resolution, and
@@ -62,6 +70,12 @@ func main() {
 		log.Println("No service identity configured (ICARUS_SERVICE_CLIENT_ID / ICARUS_SERVICE_KEY_FILE); approver resolution will fail")
 	}
 	srv.Internal = internalClient
+
+	// Subjects are public UUIDs (Phase 2 WP3): resolve names via auth-ms, accept
+	// typed usernames in templates, and migrate pre-switch username rows once.
+	srv.Users = identity.NewDirectory(identity.HTTPResolver(authMSURL, internalClient.Post), 5*time.Minute)
+	repo.ResolveUserRef = srv.Users.SubjectFor
+	identity.MigrateSubjectsInBackground(repo, srv.Users, log.Printf)
 
 	mux := http.NewServeMux()
 	srv.RegisterRoutes(mux)

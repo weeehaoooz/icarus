@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/models"
 	"icarus-auth-ms/internal/repository"
 	"icarus-common/authz"
@@ -69,7 +70,7 @@ func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.Handle
 
 		// Only user tokens may act as a user (F2): a client token's sub is a client_id,
 		// and must never be resolved as a username.
-		if claims.Type != "user" {
+		if claims.Type != crypto.PrincipalUser {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -85,7 +86,7 @@ func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.Handle
 			return
 		}
 
-		user, err := s.Repo.GetUserByUsername(claims.Subject)
+		user, err := s.Repo.GetUserByPublicID(claims.Subject) // sub is the public UUID (Phase 2 WP3)
 		if err != nil {
 			// Fail closed: a token for a user we cannot load is not accepted.
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
@@ -118,7 +119,7 @@ func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.Handle
 			return
 		}
 
-		r.Header.Set("X-Username", claims.Subject)
+		r.Header.Set("X-Username", user.Username)
 
 		if !authz.IsPlatformAdmin(claims) {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{

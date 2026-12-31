@@ -149,8 +149,9 @@ func TestAuthFlowModular(t *testing.T) {
 
 	var claims crypto.CustomClaims
 	_ = json.NewDecoder(res.Body).Decode(&claims)
-	if claims.Subject != "alice" || claims.Type != "user" {
-		t.Errorf("Token claims mismatch. Expected sub=alice, type=user. Got sub=%s, type=%s", claims.Subject, claims.Type)
+	alice, _ := repo.GetUserByUsername("alice")
+	if alice == nil || claims.Subject != alice.PublicID || claims.PreferredUsername != "alice" || claims.Type != "user" {
+		t.Errorf("Token claims mismatch. Expected sub=<alice public id>, preferred_username=alice, principal_type=user. Got %+v", claims)
 	}
 
 	// ==========================================
@@ -265,7 +266,6 @@ func TestAuthFlowModular(t *testing.T) {
 		t.Errorf("Expected tokenDev2 refresh to fail after all_devices logout, got %d", resRefDev2.StatusCode)
 	}
 
-
 	// ==========================================
 	// TEST CASE 5: Public Keys & JWKS Endpoint
 	// ==========================================
@@ -365,8 +365,9 @@ func TestAuthFlowModular(t *testing.T) {
 
 	var clientClaims crypto.CustomClaims
 	_ = json.NewDecoder(res.Body).Decode(&clientClaims)
-	if clientClaims.Subject != "test-client-99" || clientClaims.Type != "client" {
-		t.Errorf("Client token claims mismatch. Expected sub=test-client-99, type=client. Got sub=%s, type=%s", clientClaims.Subject, clientClaims.Type)
+	cl, _ := repo.GetClientByID("test-client-99")
+	if cl == nil || clientClaims.Subject != cl.PublicID || clientClaims.PreferredUsername != "test-client-99" || clientClaims.Type != "client" {
+		t.Errorf("Client token claims mismatch. Expected sub=<client public id>, preferred_username=test-client-99, principal_type=client. Got %+v", clientClaims)
 	}
 }
 
@@ -586,5 +587,3 @@ func TestAdminContextualUserRoleAssignment(t *testing.T) {
 		}
 	}
 }
-
-

@@ -38,6 +38,12 @@ func main() {
 	if envCertsURL := os.Getenv("AUTH_MS_CERTS_URL"); envCertsURL != "" {
 		authMsCertsURL = envCertsURL
 	}
+	// Tokens must carry iss = ICARUS_ISSUER and aud = icarus (Phase 2 WP3).
+	issuer, err := crypto.IssuerFromEnv()
+	if err != nil {
+		log.Fatalf("Refusing to start: %v", err)
+	}
+	crypto.SetIssuer(issuer)
 	verifier := crypto.NewTokenVerifier(authMsCertsURL)
 
 	// AUTH_MS_URL is auth-ms's INTERNAL listener: internal routes and service tokens.

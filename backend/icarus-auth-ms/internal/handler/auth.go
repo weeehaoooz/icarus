@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/ldap"
 	"icarus-auth-ms/internal/models"
 	"icarus-auth-ms/internal/repository"
@@ -320,7 +321,7 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Generate access token (5 mins)
 	resolvedRoles, resolvedPermissions, ownedModules := s.systemGrants(user)
-	accessToken, err := s.TokenMgr.GenerateUserTokenWithRoles(user.Username, resolvedRoles, resolvedPermissions, ownedModules)
+	accessToken, err := s.TokenMgr.Issue(s.userPrincipal(user), crypto.Grants{Roles: resolvedRoles, Permissions: resolvedPermissions, OwnedModules: ownedModules})
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate access token")
 		return
@@ -432,7 +433,7 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Generate new access token
 	resolvedRoles, resolvedPermissions, ownedModules := s.systemGrants(user)
-	newAccessToken, err := s.TokenMgr.GenerateUserTokenWithRoles(user.Username, resolvedRoles, resolvedPermissions, ownedModules)
+	newAccessToken, err := s.TokenMgr.Issue(s.userPrincipal(user), crypto.Grants{Roles: resolvedRoles, Permissions: resolvedPermissions, OwnedModules: ownedModules})
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate access token")
 		return
@@ -484,8 +485,8 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		parts := strings.Split(authHeader, " ")
 		if len(parts) == 2 && strings.ToLower(parts[0]) == "bearer" {
 			claims, err := s.TokenMgr.VerifyToken(parts[1])
-			if err == nil && claims != nil && claims.Type == "user" && claims.Subject != "" {
-				if user, getErr := s.Repo.GetUserByUsername(claims.Subject); getErr == nil {
+			if err == nil && claims != nil && claims.Type == crypto.PrincipalUser && claims.Subject != "" {
+				if user, getErr := s.Repo.GetUserByPublicID(claims.Subject); getErr == nil {
 					currentUser = user
 				}
 			}
@@ -589,6 +590,16 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 // systemGrants resolves the roles, permissions and owned modules for an unscoped
 // token. A user who must change their password gets none (Security WP4, F8): the
 // token is good for /me and the password change only, in every service.
+// userPrincipal is the token principal for a user: sub is the public UUID,
+// preferred_username the login name, plus email and group names (Phase 2 WP3).
+func (s *HandlerServer) userPrincipal(user *models.User) crypto.Principal {
+	groups, err := s.Repo.ListUserGroupNames(user.ID)
+	if err != nil {
+		groups = nil
+	}
+	return crypto.Principal{ID: user.PublicID, Name: user.Username, Type: crypto.PrincipalUser, Email: user.Email, Groups: groups}
+}
+
 func (s *HandlerServer) systemGrants(user *models.User) (roles, permissions, ownedModules []string) {
 	if user.MustChangePassword {
 		return []string{}, []string{}, []string{}

@@ -6,6 +6,7 @@ package tests
 
 import (
 	"encoding/json"
+	"icarus-auth-ms/internal/crypto"
 	"net/http"
 	"slices"
 	"testing"
@@ -26,7 +27,7 @@ func TestWP3_TenantScopedAdminRoleIsNotPlatformAdmin(t *testing.T) {
 	if err := e.repo.AssignUserTenantModuleRole(malloryID, "tenant-1", "module-1", "module-1:admin"); err != nil {
 		t.Fatalf("AssignUserTenantModuleRole: %v", err)
 	}
-	mallory, _ := e.tokens.GenerateUserToken("mallory")
+	mallory := userToken(t, e.repo, e.tokens, "mallory", crypto.Grants{})
 
 	res := e.do(t, "POST", "/api/v1/token/scope", mallory, map[string]string{"tenant_id": "tenant-1", "module_code": "module-1"})
 	if res.StatusCode != http.StatusOK {
@@ -50,7 +51,7 @@ func TestWP3_TenantScopedAdminRoleIsNotPlatformAdmin(t *testing.T) {
 	}
 
 	// A hand-made scoped token for the real admin is not a platform token either.
-	adminScoped, _ := e.tokens.GenerateScopedUserToken("admin", "tenant-1", "module-1", []string{"admin"}, nil, nil)
+	adminScoped := userToken(t, e.repo, e.tokens, "admin", crypto.Grants{TenantID: "tenant-1", ModuleCode: "module-1", Roles: []string{"admin"}})
 	if res := e.do(t, "GET", "/api/v1/admin/users", adminScoped, nil); res.StatusCode != http.StatusForbidden {
 		t.Errorf("tenant-scoped token for admin: want 403, got %d", res.StatusCode)
 	}

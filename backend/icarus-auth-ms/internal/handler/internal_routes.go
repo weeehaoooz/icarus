@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"encoding/json"
+	"icarus-auth-ms/internal/crypto"
 	"net/http"
 	"strings"
 
@@ -29,6 +31,7 @@ func (s *HandlerServer) RegisterInternalRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/internal/modules/{id}/applications/sync", s.ServiceRequired(s.InternalSyncOnboardApplicationHandler))
 	mux.HandleFunc("DELETE /api/v1/internal/modules/{id}/applications/sync/{appCode}", s.ServiceRequired(s.InternalSyncOffboardApplicationHandler))
 	mux.HandleFunc("GET /api/v1/internal/roles/{role_name}/members", s.ServiceRequired(s.InternalListRoleMembersHandler))
+	mux.HandleFunc("POST /api/v1/internal/users/resolve", s.ServiceRequired(s.InternalResolveUsersHandler))
 }
 
 // ServiceRequired accepts only client tokens that hold InternalRole.
@@ -58,17 +61,45 @@ func (s *HandlerServer) ServiceRequired(next http.HandlerFunc) http.HandlerFunc 
 			deny(http.StatusUnauthorized, "invalid service token", "")
 			return
 		}
-		if claims.Type != "client" {
+		if claims.Type != crypto.PrincipalClient {
 			deny(http.StatusForbidden, "service token required", claims.Subject)
 			return
 		}
 		for _, role := range claims.Roles {
 			if role == InternalRole {
-				r.Header.Set("X-Service-Client", claims.Subject)
+				r.Header.Set("X-Service-Client", claims.Name())
 				next(w, r)
 				return
 			}
 		}
 		deny(http.StatusForbidden, "client lacks "+InternalRole, claims.Subject)
 	}
+}
+
+// maxResolve bounds one resolve request.
+const maxResolve = 500
+
+// InternalResolveUsersHandler POST /api/v1/internal/users/resolve
+// {"ids": [...public ids...], "usernames": [...]} -> {"users": [{"id", "username"}]}.
+// Services use it to show names for token subs, to turn a typed username into a
+// sub (delegation), and for the one-time username -> UUID data migration (Phase 2 WP3).
+func (s *HandlerServer) InternalResolveUsersHandler(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IDs       []string `json:"ids"`
+		Usernames []string `json:"usernames"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+		s.respondWithError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if len(req.IDs)+len(req.Usernames) > maxResolve {
+		s.respondWithError(w, http.StatusBadRequest, "too many values to resolve")
+		return
+	}
+	users, err := s.Repo.ResolveUsers(req.IDs, req.Usernames)
+	if err != nil {
+		s.serverError(w, r, http.StatusInternalServerError, "failed to resolve users", err)
+		return
+	}
+	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{"users": users})
 }

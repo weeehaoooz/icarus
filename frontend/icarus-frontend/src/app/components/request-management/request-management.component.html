@@ -263,7 +263,7 @@
 
                     <div class="request-id-layer">
                       @if (isAdmin) {
-                        <span class="requester-label">Requester: <strong class="requester-name">{{ cart.requester_id }}</strong></span>
+                        <span class="requester-label">Requester: <strong class="requester-name">{{ cart.requester_name || cart.requester_id }}</strong></span>
                       }
                       <span class="request-id-prefix">Request</span>
                       <a
@@ -399,7 +399,7 @@
                                     <span class="action-assigned">
                                       Pending Approval: 
                                       @if (step.assigned_to_user_id) {
-                                        User (<strong>{{ step.assigned_to_user_id }}</strong>)
+                                        User (<strong>{{ step.assigned_to_user_name || step.assigned_to_user_id }}</strong>)
                                       } @else if (step.assigned_to_role) {
                                         Role Queue (<strong>{{ step.assigned_to_role }}</strong>)
                                       } @else {

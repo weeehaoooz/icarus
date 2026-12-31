@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-common/securitylog"
 	"net/http"
 	"strconv"
@@ -65,7 +66,7 @@ func (s *HandlerServer) UserRequired(next http.HandlerFunc) http.HandlerFunc {
 
 		// Only user tokens may act as a user (F2): a client token's sub is a client_id,
 		// and must never be resolved as a username.
-		if claims.Type != "user" {
+		if claims.Type != crypto.PrincipalUser {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -81,7 +82,7 @@ func (s *HandlerServer) UserRequired(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		user, err := s.Repo.GetUserByUsername(claims.Subject)
+		user, err := s.Repo.GetUserByPublicID(claims.Subject) // sub is the public UUID (Phase 2 WP3)
 		if err != nil {
 			// Fail closed: a token for a user we cannot load is not accepted.
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
@@ -115,7 +116,7 @@ func (s *HandlerServer) UserRequired(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		// Inject username into request headers for downstream handler consumption
-		r.Header.Set("X-Username", claims.Subject)
+		r.Header.Set("X-Username", user.Username)
 		next(w, r)
 	}
 }

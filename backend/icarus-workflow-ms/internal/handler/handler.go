@@ -8,6 +8,7 @@ import (
 	"icarus-common/httpx"
 	"icarus-common/securitylog"
 	"icarus-common/svcauth"
+	"icarus-workflow-ms/internal/identity"
 	"icarus-workflow-ms/internal/repository"
 	"log"
 	"net/http"
@@ -29,6 +30,9 @@ type HandlerServer struct {
 	SecLogger  *securitylog.Logger
 	// Internal authenticates calls to admin-ms's internal listener (nil: calls fail closed).
 	Internal *svcauth.Client
+	// Users maps token subjects (public UUIDs) to usernames and back, via auth-ms
+	// (Phase 2 WP3). nil: names are omitted and typed usernames can't be resolved.
+	Users *identity.Directory
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, adminMSURL string) *HandlerServer {

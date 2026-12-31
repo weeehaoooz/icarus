@@ -159,7 +159,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   readonly username = computed(() => {
-    return this.authService.currentUser()?.sub || 'Admin';
+    return this.authService.currentUser()?.preferred_username || 'Admin';
   });
 
   readonly isAdmin = computed(() => {

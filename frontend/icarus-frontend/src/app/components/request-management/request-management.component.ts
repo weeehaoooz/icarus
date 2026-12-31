@@ -168,6 +168,7 @@ export class RequestManagementComponent implements OnInit, OnDestroy {
       list = list.filter(c =>
         c.id.toLowerCase().includes(query) ||
         c.requester_id.toLowerCase().includes(query) ||
+        (c.requester_name ?? '').toLowerCase().includes(query) ||
         (c.justification && c.justification.toLowerCase().includes(query))
       );
     }

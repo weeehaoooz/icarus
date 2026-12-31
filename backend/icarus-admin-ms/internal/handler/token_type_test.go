@@ -36,7 +36,8 @@ func TestMiddlewareRejectsClientTokens(t *testing.T) {
 			Roles: []string{"admin"},
 			RegisteredClaims: jwt.RegisteredClaims{
 				Subject:   "admin",
-				Issuer:    crypto.ExpectedIssuer,
+				Issuer:    testIssuer,
+				Audience:  jwt.ClaimStrings{crypto.Audience},
 				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute)),
 			},
 		}).SignedString(key)

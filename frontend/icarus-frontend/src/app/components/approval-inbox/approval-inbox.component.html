@@ -53,7 +53,7 @@
             <talos-card-body class="inbox-card-body">
               <dl class="card-meta">
                 <dt>Requested by</dt>
-                <dd>{{ item.requester_id }}</dd>
+                <dd>{{ item.requester_name || item.requester_id }}</dd>
                 <dt>Justification</dt>
                 <dd>{{ item.justification || 'No justification provided.' }}</dd>
                 <dt>Assigned</dt>
@@ -106,7 +106,7 @@
                   <summary class="delegate-summary">Delegate to someone else</summary>
                   <div class="delegate-form">
                     <talos-form-field
-                      label="Delegate to User ID"
+                      label="Delegate to username"
                       [forId]="'delegate-' + item.step_id"
                       size="sm"
                       class="delegate-field"
@@ -116,7 +116,7 @@
                         type="text"
                         talosInput
                         size="sm"
-                        placeholder="User ID to delegate to…"
+                        placeholder="Username to delegate to…"
                         [(ngModel)]="delegateTargets[item.step_id]"
                         aria-label="Delegate to user"
                       />
