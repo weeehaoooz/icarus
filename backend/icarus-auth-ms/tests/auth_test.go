@@ -307,19 +307,10 @@ func TestAuthFlowModular(t *testing.T) {
 		Bytes: clientPubBytes,
 	})
 
-	// 6b. Register Client
-	clientReq := handler.ClientRegisterRequest{
-		ClientID:  "test-client-99",
-		PublicKey: string(clientPubPem),
-	}
-	clientBody, _ := json.Marshal(clientReq)
-
-	res, err = http.Post(ts.URL+"/api/v1/client/register", "application/json", bytes.NewBuffer(clientBody))
-	if err != nil {
-		t.Fatalf("POST /client/register failed: %v", err)
-	}
-	if res.StatusCode != http.StatusCreated {
-		t.Fatalf("Expected status 201 Created for client registration, got %d", res.StatusCode)
+	// 6b. Register Client. There is no public registration route (F1); clients are
+	// created by an admin, so the test inserts it through the repository.
+	if err := repo.CreateClient("test-client-99", string(clientPubPem)); err != nil {
+		t.Fatalf("CreateClient failed: %v", err)
 	}
 
 	// 6c. Construct and Sign Client Assertion JWT

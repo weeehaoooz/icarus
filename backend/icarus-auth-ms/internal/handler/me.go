@@ -63,8 +63,42 @@ func (s *HandlerServer) UserRequired(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
+		// Only user tokens may act as a user (F2): a client token's sub is a client_id,
+		// and must never be resolved as a username.
+		if claims.Type != "user" {
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user token required", "token_type": claims.Type},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user token required")
+			return
+		}
+
 		user, err := s.Repo.GetUserByUsername(claims.Subject)
-		if err == nil && !user.IsActive {
+		if err != nil {
+			// Fail closed: a token for a user we cannot load is not accepted.
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user not found"},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user not found")
+			return
+		}
+		if !user.IsActive {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",

@@ -4,9 +4,11 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"icarus-auth-ms/internal/ldap"
 	"icarus-auth-ms/internal/models"
+	"icarus-auth-ms/internal/repository"
 	"icarus-auth-ms/internal/securitylog"
 	"log"
 	"net/http"
@@ -74,7 +76,7 @@ func (s *HandlerServer) RegisterHandler(w http.ResponseWriter, r *http.Request) 
 
 	userID, err := s.Repo.CreateUser(req.Username, req.Email, req.FirstName, req.LastName, string(hashedBytes))
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
+		if errors.Is(err, repository.ErrPrincipalNameTaken) || strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType: securitylog.DomainUserMgmt,
 				Action:    "REGISTER_USER",
@@ -485,7 +487,7 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		parts := strings.Split(authHeader, " ")
 		if len(parts) == 2 && strings.ToLower(parts[0]) == "bearer" {
 			claims, err := s.TokenMgr.VerifyToken(parts[1])
-			if err == nil && claims != nil && claims.Subject != "" {
+			if err == nil && claims != nil && claims.Type == "user" && claims.Subject != "" {
 				if user, getErr := s.Repo.GetUserByUsername(claims.Subject); getErr == nil {
 					currentUser = user
 				}

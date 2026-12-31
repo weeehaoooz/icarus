@@ -37,7 +37,8 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/refresh", s.RefreshHandler)
 	mux.HandleFunc("POST /api/v1/logout", s.LogoutHandler)
 
-	mux.HandleFunc("POST /api/v1/client/register", s.ClientRegisterHandler)
+	// There is deliberately no public client registration: clients are created and
+	// their keys rotated only through the admin /api/v1/admin/clients endpoints (F1).
 	mux.HandleFunc("POST /api/v1/client/token", s.ClientTokenHandler)
 	mux.HandleFunc("GET /api/v1/certs", s.CertsHandler)
 	mux.HandleFunc("GET /certs", s.CertsHandler)

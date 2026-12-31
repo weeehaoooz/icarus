@@ -364,9 +364,11 @@ func TestAdminClientMultipleRoles(t *testing.T) {
 	adminToken := loginRes["access_token"]
 
 	// Create client with multiple roles
+	// The admin endpoint validates the key, so use a real one.
+	_, clientPub := newClientKey(t)
 	createClientReq := handler.AdminCreateClientRequest{
 		ClientID:  "test-client-1",
-		PublicKey: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0...\n-----END PUBLIC KEY-----",
+		PublicKey: clientPub,
 		Roles:     []string{"admin", "user"},
 	}
 	body, _ := json.Marshal(createClientReq)

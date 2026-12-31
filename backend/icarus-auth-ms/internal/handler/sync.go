@@ -2,7 +2,9 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"icarus-auth-ms/internal/models"
+	"icarus-auth-ms/internal/securitylog"
 	"net/http"
 	"strings"
 )
@@ -137,9 +139,42 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	// Only user tokens can be exchanged for a scoped user token (F2).
+	if claims.Type != "user" {
+		s.respondWithError(w, http.StatusUnauthorized, "user token required")
+		return
+	}
+
 	user, err := s.Repo.GetUserByUsername(claims.Subject)
 	if err != nil {
 		s.respondWithError(w, http.StatusUnauthorized, "user not found")
+		return
+	}
+	if !user.IsActive {
+		s.respondWithError(w, http.StatusUnauthorized, "account is disabled")
+		return
+	}
+
+	// The user must hold a role in this tenant and module before a token scoped to
+	// them is minted (F3).
+	isMember, err := s.Repo.UserHasTenantModuleAssignment(user.ID, req.TenantID, req.ModuleCode)
+	if err != nil {
+		s.respondWithError(w, http.StatusInternalServerError, "failed to check tenant membership")
+		return
+	}
+	if !isMember {
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAccessControl,
+			Action:         "TOKEN_SCOPE_DENIED",
+			Severity:       securitylog.SeverityWarn,
+			Actor:          user.Username,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("tenant:%s/module:%s", req.TenantID, req.ModuleCode),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "no role assignment in tenant and module"},
+		})
+		s.respondWithError(w, http.StatusForbidden, "not a member of this tenant and module")
 		return
 	}
 

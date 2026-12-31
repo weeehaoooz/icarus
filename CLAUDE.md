@@ -40,9 +40,10 @@ SQLite files and `keys/` are created in the service dir and gitignored. `env/.en
 - auth-ms creates a 2048-bit RSA key pair in `KEYS_DIR` (`app.rsa`, `app.rsa.pub`) on first start and signs RS256 JWTs. No rotation; JWKS always has a single `kid: auth-ms-key-default`. `GET /certs` and `/api/v1/certs` serve JWKS, or PEM with `?format=pem`.
 - Access tokens last 5 min. Claims: `sub` (username or client_id), `iss: icarus-auth-ms`, `iat`, `exp`, `type` (`user`|`client`), and optionally `tenant_id`, `module_code`, `roles`, `permissions`, `owned_modules`. No `aud`, no `jti`.
 - Login (`POST /api/v1/login`) tries LDAP first if enabled (JIT-provisions the user and syncs groups), then falls back to bcrypt. Roles and permissions are resolved for `system-tenant` / `icarus-auth-ms`. It returns `access_token` plus an opaque 24 h `refresh_token`, stored in `refresh_tokens` and rotated on `/refresh`.
-- Tenant/module scoping: `POST /api/v1/token/scope {tenant_id, module_code}` exchanges a token for a scoped one.
-- Clients: `POST /api/v1/client/register` stores a public key; `POST /api/v1/client/token {client_assertion}` verifies a JWT signed by that key (`iss` or `sub` = client_id) and issues a `type: client` token.
-- admin-ms and workflow-ms verify tokens with the PEM fetched from `AUTH_MS_CERTS_URL` (cached 10 min). They check signature and expiry only, not `iss`, `aud` or `type`.
+- Tenant/module scoping: `POST /api/v1/token/scope {tenant_id, module_code}` exchanges a **user** token for a scoped one, and only if the user holds a role in that tenant and module (403 otherwise).
+- Clients: there is **no public registration**. Admins create clients (`POST /api/v1/admin/clients`, insert-only, key must be a valid RSA PEM) and rotate keys (`PUT /api/v1/admin/clients/{id}`, audited as `CLIENT_KEY_ROTATE`). `POST /api/v1/client/token {client_assertion}` verifies a JWT signed by that key (`iss` or `sub` = client_id) and issues a `type: client` token. Users and clients share the `sub` namespace, so the repository refuses a username that is a client_id and vice versa (`ErrPrincipalNameTaken`).
+- Token type: every user/admin middleware (auth-ms `UserRequired`/`AdminRequired`, admin-ms `AdminRequired`, workflow-ms `AuthRequired`/`AdminRequired`) requires `type: user`; auth-ms also fails closed when the user can't be loaded.
+- admin-ms and workflow-ms verify tokens with the PEM fetched from `AUTH_MS_CERTS_URL` (cached 10 min). They check signature, expiry and `type`, not `iss` or `aud`.
 - **Authorization = string checks on claims**: `"admin" in roles` means superadmin. In admin-ms and workflow-ms `AdminRequired`, any non-empty `owned_modules` also passes. Only module handlers re-check ownership (`isModuleOwner`/`canViewModule` in admin-ms `module.go`).
 - **Service-to-service calls are unauthenticated.** admin-ms calls auth-ms `/api/v1/internal/*` (sync tenants, apps, modules, role members) with plain `http.Post`. workflow-ms calls admin-ms `/api/v1/internal/roles/{name}/members`. Nothing guards `/internal/*` except network placement.
 - The admin-ms "gateway" (`/api/v1/gateway/{module_code}/{path...}`) only matches the path against the module's registered permissions and reverse-proxies to `base_url`. It does **no** token validation or rate limiting, whatever the route comment says.
@@ -59,12 +60,12 @@ SQLite files and `keys/` are created in the service dir and gitignored. `env/.en
 
 ## Commands
 
-Neither the Go toolchain nor frontend `node_modules` were present when this file was written, so none of the commands below have been run. They are taken from scripts and source.
+The Go commands below have been run (Go 1.27.5, 2026-12-31); the frontend ones have not. In the Claude Code sandbox, set `GOCACHE=$TMPDIR/go-build GOMODCACHE=$TMPDIR/gomod`, because the default caches are not writable there.
 
 ```bash
 ./start.sh                                        # backgrounds all 3 services (go run) + npm start; Ctrl+C kills all
 cd backend/icarus-auth-ms && go run ./cmd/auth-server       # likewise admin-server, workflow-server
-cd backend/<service> && go test ./...             # tests: auth tests/ + securitylog; admin securitylog; workflow crypto, repository, securitylog
+cd backend/<service> && go test ./...             # tests: auth tests/ + securitylog; admin handler + securitylog; workflow crypto, handler, repository, securitylog
 cd frontend/icarus-frontend && npm install && npm start    # ng serve --configuration development --port 4201 (uses proxy)
 cd frontend/icarus-frontend && npm test           # ng test via @angular/build:unit-test (vitest + jsdom); 2 spec files only
 npm run build:helm                                # prod build with environment.helm.ts -> dist/crm/browser

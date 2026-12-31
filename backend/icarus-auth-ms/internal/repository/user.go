@@ -12,8 +12,18 @@ func (r *SQLRepository) CreateUser(username, email, firstName, lastName, passwor
 	return r.CreateUserWithStatus(username, email, firstName, lastName, passwordHash, true)
 }
 
+// ErrPrincipalNameTaken is returned when a username would collide with a client_id
+// or a client_id with a username. Users and clients share the token `sub` namespace,
+// so the same name must never exist as both.
+var ErrPrincipalNameTaken = errors.New("name is already used by another user or client")
+
 // CreateUserWithStatus inserts a user with explicit active status.
 func (r *SQLRepository) CreateUserWithStatus(username, email, firstName, lastName, passwordHash string, isActive bool) (int64, error) {
+	if taken, err := r.ClientExists(username); err != nil {
+		return 0, err
+	} else if taken {
+		return 0, ErrPrincipalNameTaken
+	}
 	if r.driver == "postgres" {
 		var id int64
 		err := r.db.QueryRow(`

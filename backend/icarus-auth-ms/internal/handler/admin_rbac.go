@@ -2,7 +2,10 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"icarus-auth-ms/internal/models"
+	"icarus-auth-ms/internal/repository"
 	"icarus-auth-ms/internal/securitylog"
 	"net/http"
 	"strconv"
@@ -63,8 +66,42 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
+		// Only user tokens may act as a user (F2): a client token's sub is a client_id,
+		// and must never be resolved as a username.
+		if claims.Type != "user" {
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user token required", "token_type": claims.Type},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user token required")
+			return
+		}
+
 		user, err := s.Repo.GetUserByUsername(claims.Subject)
-		if err == nil && !user.IsActive {
+		if err != nil {
+			// Fail closed: a token for a user we cannot load is not accepted.
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user not found"},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user not found")
+			return
+		}
+		if !user.IsActive {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -179,6 +216,10 @@ func (s *HandlerServer) AdminCreateUserHandler(w http.ResponseWriter, r *http.Re
 
 	userID, err := s.Repo.CreateUserWithStatus(req.Username, req.Email, req.FirstName, req.LastName, string(hashedBytes), isActive)
 	if err != nil {
+		if errors.Is(err, repository.ErrPrincipalNameTaken) {
+			s.respondWithError(w, http.StatusConflict, "username already exists")
+			return
+		}
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
 			s.respondWithError(w, http.StatusConflict, "username already exists")
 			return
@@ -531,8 +572,16 @@ func (s *HandlerServer) AdminCreateClientHandler(w http.ResponseWriter, r *http.
 		s.respondWithError(w, http.StatusBadRequest, "client_id and public_key are required")
 		return
 	}
+	if !validatePublicKeyPEM(req.PublicKey) {
+		s.respondWithError(w, http.StatusBadRequest, "invalid public key PEM format")
+		return
+	}
 
 	err := s.Repo.CreateClient(req.ClientID, req.PublicKey)
+	if errors.Is(err, repository.ErrClientExists) || errors.Is(err, repository.ErrPrincipalNameTaken) {
+		s.respondWithError(w, http.StatusConflict, err.Error())
+		return
+	}
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to create client: "+err.Error())
 		return
@@ -604,11 +653,25 @@ func (s *HandlerServer) AdminUpdateClientHandler(w http.ResponseWriter, r *http.
 	}
 
 	if req.PublicKey != "" {
-		err := s.Repo.CreateClient(clientID, req.PublicKey)
+		if !validatePublicKeyPEM(req.PublicKey) {
+			s.respondWithError(w, http.StatusBadRequest, "invalid public key PEM format")
+			return
+		}
+		err := s.Repo.UpdateClientKey(clientID, req.PublicKey)
 		if err != nil {
 			s.respondWithError(w, http.StatusInternalServerError, "failed to update client public key: "+err.Error())
 			return
 		}
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainClientMgmt,
+			Action:         "CLIENT_KEY_ROTATE",
+			Severity:       securitylog.SeverityInfo,
+			Actor:          r.Header.Get("X-Username"),
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("client:%s", clientID),
+			Status:         securitylog.StatusSuccess,
+		})
 	} else if existing.PublicKey == "" {
 		s.respondWithError(w, http.StatusBadRequest, "public_key is required")
 		return

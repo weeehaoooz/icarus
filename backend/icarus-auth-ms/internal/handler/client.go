@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"crypto/rsa"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
@@ -12,61 +13,27 @@ import (
 	"strings"
 )
 
-type ClientRegisterRequest struct {
-	ClientID  string `json:"client_id"`
-	PublicKey string `json:"public_key"` // PEM format RSA public key
-}
-
 type ClientTokenRequest struct {
 	ClientAssertion string `json:"client_assertion"` // JWT signed by client private key
 }
 
 // Note: Admin client management handlers (List, Create, Get, Update, Delete) are located in admin_rbac.go
 
-// ClientRegisterHandler registers a client's public key.
-func (s *HandlerServer) ClientRegisterHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		s.respondWithError(w, http.StatusMethodNotAllowed, "method not allowed")
-		return
-	}
-
-	var req ClientRegisterRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-
-	if req.ClientID == "" || req.PublicKey == "" {
-		s.respondWithError(w, http.StatusBadRequest, "client_id and public_key are required")
-		return
-	}
-
-	block, _ := pem.Decode([]byte(req.PublicKey))
+// validatePublicKeyPEM checks that the value is a PEM-encoded RSA public key.
+func validatePublicKeyPEM(publicKey string) bool {
+	block, _ := pem.Decode([]byte(publicKey))
 	if block == nil || !strings.Contains(block.Type, "PUBLIC KEY") {
-		s.respondWithError(w, http.StatusBadRequest, "invalid public key PEM format")
-		return
+		return false
 	}
-
-	if err := s.Repo.CreateClient(req.ClientID, req.PublicKey); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to register client: "+err.Error())
-		return
+	if _, err := x509.ParsePKCS1PublicKey(block.Bytes); err == nil {
+		return true
 	}
-
-	s.SecLogger.LogEvent(r.Context(), securitylog.Event{
-		EventType:      securitylog.DomainClientMgmt,
-		Action:         "CLIENT_REGISTER",
-		Severity:       securitylog.SeverityInfo,
-		Actor:          req.ClientID,
-		ActorIP:        securitylog.GetClientIP(r),
-		UserAgent:      r.UserAgent(),
-		TargetResource: fmt.Sprintf("client:%s", req.ClientID),
-		Status:         securitylog.StatusSuccess,
-	})
-
-	s.respondWithJSON(w, http.StatusCreated, map[string]string{
-		"message":   "client registered successfully",
-		"client_id": req.ClientID,
-	})
+	pub, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return false
+	}
+	_, ok := pub.(*rsa.PublicKey)
+	return ok
 }
 
 // ClientTokenHandler validates client assertions and issues client access tokens.

@@ -1182,6 +1182,31 @@ func (r *SQLRepository) GetPermissionsForRoles(roleIDs []string) ([]string, erro
 	return permissions, nil
 }
 
+// UserHasTenantModuleAssignment reports whether the user holds any role in the given
+// tenant (matched by id or code) and module (matched by code). This is the membership
+// check for minting tenant-scoped tokens.
+func (r *SQLRepository) UserHasTenantModuleAssignment(userID int64, tenantIDOrCode, moduleCode string) (bool, error) {
+	query := `
+		SELECT COUNT(*)
+		FROM user_tenant_module_roles utmr
+		JOIN modules m ON utmr.module_id = m.id
+		JOIN tenants t ON utmr.tenant_id = t.id
+		WHERE utmr.user_id = ? AND (t.id = ? OR t.code = ?) AND m.code = ?`
+	if r.driver == "postgres" {
+		query = `
+		SELECT COUNT(*)
+		FROM user_tenant_module_roles utmr
+		JOIN modules m ON utmr.module_id = m.id
+		JOIN tenants t ON utmr.tenant_id = t.id
+		WHERE utmr.user_id = $1 AND (t.id = $2 OR t.code = $3) AND m.code = $4`
+	}
+	var n int
+	if err := r.db.QueryRow(query, userID, tenantIDOrCode, tenantIDOrCode, moduleCode).Scan(&n); err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
 // GetResolvedUserRolesAndPermissions recursively resolves all user roles and permissions scoped to a tenant and module.
 func (r *SQLRepository) GetResolvedUserRolesAndPermissions(userID int64, tenantIDOrCode, moduleCode string) ([]string, []string, error) {
 	var roleID string

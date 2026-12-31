@@ -130,6 +130,22 @@ func (s *HandlerServer) AuthRequired(next http.HandlerFunc) http.HandlerFunc {
 			s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
 			return
 		}
+		// Only user tokens may act as a user (F2): a client token's sub is a client_id.
+		if claims.Type != "user" {
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user token required", "token_type": claims.Type},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user token required")
+			return
+		}
 		ctx := context.WithValue(r.Context(), claimsKey, claims)
 		next(w, r.WithContext(ctx))
 	}
