@@ -37,29 +37,30 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	// (role icarus:module:<code>). Checked inside the handler, which knows the code.
 	mux.HandleFunc("POST /api/v1/governance/modules/register", s.OnboardModuleHandler)
 
+	// Gates (WP3, F7): see the route table in gates.go.
 	// Admin APIs for Tenants
-	mux.HandleFunc("GET /api/v1/tenants", s.AdminRequired(s.AdminListTenantsHandler))
-	mux.HandleFunc("POST /api/v1/tenants", s.AdminRequired(s.AdminCreateTenantHandler))
-	mux.HandleFunc("PUT /api/v1/tenants/{id}", s.AdminRequired(s.AdminUpdateTenantHandler))
-	mux.HandleFunc("DELETE /api/v1/tenants/{id}", s.AdminRequired(s.AdminDeleteTenantHandler))
+	mux.HandleFunc("GET /api/v1/tenants", s.PlatformAdminRequired(s.AdminListTenantsHandler))
+	mux.HandleFunc("POST /api/v1/tenants", s.PlatformAdminRequired(s.AdminCreateTenantHandler))
+	mux.HandleFunc("PUT /api/v1/tenants/{id}", s.PlatformAdminRequired(s.AdminUpdateTenantHandler))
+	mux.HandleFunc("DELETE /api/v1/tenants/{id}", s.PlatformAdminRequired(s.AdminDeleteTenantHandler))
 
 	// Admin APIs for Modules
-	mux.HandleFunc("GET /api/v1/modules", s.AdminRequired(s.AdminListModulesHandler))
-	mux.HandleFunc("POST /api/v1/modules", s.AdminRequired(s.AdminCreateModuleHandler))
-	mux.HandleFunc("PUT /api/v1/modules/{id}", s.AdminRequired(s.AdminUpdateModuleHandler))
-	mux.HandleFunc("DELETE /api/v1/modules/{id}", s.AdminRequired(s.AdminDeleteModuleHandler))
-	mux.HandleFunc("GET /api/v1/modules/{id}/manifest", s.AdminRequired(s.AdminGetModuleManifestHandler))
+	mux.HandleFunc("GET /api/v1/modules", s.ModuleAccessRequired(s.AdminListModulesHandler))
+	mux.HandleFunc("POST /api/v1/modules", s.PlatformAdminRequired(s.AdminCreateModuleHandler))
+	mux.HandleFunc("PUT /api/v1/modules/{id}", s.ModuleAccessRequired(s.AdminUpdateModuleHandler))
+	mux.HandleFunc("DELETE /api/v1/modules/{id}", s.ModuleAccessRequired(s.AdminDeleteModuleHandler))
+	mux.HandleFunc("GET /api/v1/modules/{id}/manifest", s.ModuleAccessRequired(s.AdminGetModuleManifestHandler))
 
 	// Admin APIs for Applications
-	mux.HandleFunc("GET /api/v1/applications", s.AdminRequired(s.AdminListApplicationsHandler))
-	mux.HandleFunc("POST /api/v1/applications", s.AdminRequired(s.AdminCreateApplicationHandler))
-	mux.HandleFunc("PUT /api/v1/applications/{id}", s.AdminRequired(s.AdminUpdateApplicationHandler))
-	mux.HandleFunc("DELETE /api/v1/applications/{id}", s.AdminRequired(s.AdminDeleteApplicationHandler))
+	mux.HandleFunc("GET /api/v1/applications", s.ModuleAccessRequired(s.AdminListApplicationsHandler))
+	mux.HandleFunc("POST /api/v1/applications", s.PlatformAdminRequired(s.AdminCreateApplicationHandler))
+	mux.HandleFunc("PUT /api/v1/applications/{id}", s.PlatformAdminRequired(s.AdminUpdateApplicationHandler))
+	mux.HandleFunc("DELETE /api/v1/applications/{id}", s.PlatformAdminRequired(s.AdminDeleteApplicationHandler))
 
 	// Admin APIs for Module Application Onboarding
-	mux.HandleFunc("GET /api/v1/modules/{id}/applications", s.AdminRequired(s.AdminListModuleApplicationsHandler))
-	mux.HandleFunc("POST /api/v1/modules/{id}/applications", s.AdminRequired(s.AdminOnboardApplicationHandler))
-	mux.HandleFunc("DELETE /api/v1/modules/{id}/applications/{appCode}", s.AdminRequired(s.AdminOffboardApplicationHandler))
+	mux.HandleFunc("GET /api/v1/modules/{id}/applications", s.ModuleAccessRequired(s.AdminListModuleApplicationsHandler))
+	mux.HandleFunc("POST /api/v1/modules/{id}/applications", s.ModuleAccessRequired(s.AdminOnboardApplicationHandler))
+	mux.HandleFunc("DELETE /api/v1/modules/{id}/applications/{appCode}", s.ModuleAccessRequired(s.AdminOffboardApplicationHandler))
 
 	// /api/v1/internal/* routes are served on the internal listener: RegisterInternalRoutes.
 }

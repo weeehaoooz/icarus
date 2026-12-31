@@ -11,8 +11,8 @@ type contextKey string
 
 const claimsContextKey contextKey = "claims"
 
-// AdminRequired middleware ensures the request has a valid admin or module owner JWT.
-func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
+// ModuleAccessRequired middleware ensures the request has a valid admin or module owner JWT.
+func (s *HandlerServer) ModuleAccessRequired(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
@@ -80,14 +80,7 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		isAdmin := false
-		for _, role := range claims.Roles {
-			if role == "admin" {
-				isAdmin = true
-				break
-			}
-		}
-
+		isAdmin := isPlatformAdmin(claims)
 		isModuleOwner := len(claims.OwnedModules) > 0
 
 		if !isAdmin && !isModuleOwner {

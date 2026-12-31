@@ -51,7 +51,7 @@ func TestMiddlewareRejectsClientTokens(t *testing.T) {
 		wrap func(http.HandlerFunc) http.HandlerFunc
 	}{
 		{"AuthRequired", s.AuthRequired},
-		{"AdminRequired", s.AdminRequired},
+		{"PlatformAdminRequired", s.PlatformAdminRequired},
 	} {
 		for _, tc := range []struct {
 			typ  string

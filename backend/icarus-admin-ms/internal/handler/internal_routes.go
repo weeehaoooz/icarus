@@ -80,15 +80,15 @@ func (s *HandlerServer) denyInternal(w http.ResponseWriter, r *http.Request, sta
 // ModuleRegistrarRole is the role a client needs to (re-)register module <code>.
 func ModuleRegistrarRole(code string) string { return "icarus:module:" + code }
 
-// canRegisterModule: a platform admin (user token with the admin role), or a
-// client bound to this module. Security WP3 narrows "admin" to the system scope.
+// canRegisterModule: a platform admin (see isPlatformAdmin), or a client bound
+// to this module.
 func canRegisterModule(claims *crypto.CustomClaims, code string) bool {
 	if claims == nil {
 		return false
 	}
 	switch claims.Type {
 	case "user":
-		return hasRole(claims, "admin")
+		return isPlatformAdmin(claims)
 	case "client":
 		return hasRole(claims, ModuleRegistrarRole(code))
 	}

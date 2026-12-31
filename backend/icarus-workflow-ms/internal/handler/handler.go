@@ -8,8 +8,8 @@ import (
 	"icarus-workflow-ms/internal/securitylog"
 	"icarus-workflow-ms/internal/svcauth"
 	"log"
-	"regexp"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -65,21 +65,21 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/workflow/instances/{instance_id}/audit-trail", s.AuthRequired(s.AuditTrailHandler))
 
 	// Admin workflow definition management
-	mux.HandleFunc("GET /api/v1/workflow/definitions", s.AdminRequired(s.ListWorkflowDefinitionsHandler))
-	mux.HandleFunc("POST /api/v1/workflow/definitions", s.AdminRequired(s.CreateWorkflowTemplateHandler))
-	mux.HandleFunc("GET /api/v1/workflow/definitions/templates", s.AdminRequired(s.ListWorkflowsWithRoleMappingHandler))
+	mux.HandleFunc("GET /api/v1/workflow/definitions", s.PlatformAdminRequired(s.ListWorkflowDefinitionsHandler))
+	mux.HandleFunc("POST /api/v1/workflow/definitions", s.PlatformAdminRequired(s.CreateWorkflowTemplateHandler))
+	mux.HandleFunc("GET /api/v1/workflow/definitions/templates", s.PlatformAdminRequired(s.ListWorkflowsWithRoleMappingHandler))
 	mux.HandleFunc("GET /api/v1/workflow/definitions/{id}", s.AuthRequired(s.GetWorkflowByIDHandler))
-	mux.HandleFunc("GET /api/v1/workflow/definitions/history/{definition_key}", s.AdminRequired(s.GetDefinitionHistoryHandler))
+	mux.HandleFunc("GET /api/v1/workflow/definitions/history/{definition_key}", s.PlatformAdminRequired(s.GetDefinitionHistoryHandler))
 	mux.HandleFunc("GET /api/v1/workflow/definitions/roles/{role_id}", s.AuthRequired(s.GetRoleWorkflowHandler))
 	// Dispatchers for conflicting definitions endpoints
-	mux.HandleFunc("PUT /api/v1/workflow/definitions/roles/{role_id}/map", s.AdminRequired(s.MapWorkflowToRoleHandler))
-	mux.HandleFunc("PUT /api/v1/workflow/definitions/{first}/{second}", s.AdminRequired(s.PutDefinitionsDispatcher))
-	mux.HandleFunc("DELETE /api/v1/workflow/definitions/{first}/{second}/{third}", s.AdminRequired(s.DeleteDefinitionsDispatcher))
+	mux.HandleFunc("PUT /api/v1/workflow/definitions/roles/{role_id}/map", s.PlatformAdminRequired(s.MapWorkflowToRoleHandler))
+	mux.HandleFunc("PUT /api/v1/workflow/definitions/{first}/{second}", s.PlatformAdminRequired(s.PutDefinitionsDispatcher))
+	mux.HandleFunc("DELETE /api/v1/workflow/definitions/{first}/{second}/{third}", s.PlatformAdminRequired(s.DeleteDefinitionsDispatcher))
 
 	// Admin request management
-	mux.HandleFunc("GET /api/v1/admin/carts", s.AdminRequired(s.AdminListCartsHandler))
-	mux.HandleFunc("POST /api/v1/admin/housekeeping/archive", s.AdminRequired(s.AdminHousekeepingArchiveHandler))
-	mux.HandleFunc("POST /api/v1/admin/housekeeping/delete", s.AdminRequired(s.AdminHousekeepingDeleteHandler))
+	mux.HandleFunc("GET /api/v1/admin/carts", s.PlatformAdminRequired(s.AdminListCartsHandler))
+	mux.HandleFunc("POST /api/v1/admin/housekeeping/archive", s.PlatformAdminRequired(s.AdminHousekeepingArchiveHandler))
+	mux.HandleFunc("POST /api/v1/admin/housekeeping/delete", s.PlatformAdminRequired(s.AdminHousekeepingDeleteHandler))
 
 }
 
@@ -155,18 +155,13 @@ func (s *HandlerServer) AuthRequired(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// AdminRequired wraps AuthRequired and additionally enforces admin role.
-func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
+// PlatformAdminRequired wraps AuthRequired and requires a platform admin
+// (Security WP3, F7). Owning a module no longer passes: workflow templates are
+// global, not per module. Every admin route in this service uses this gate.
+func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.HandlerFunc {
 	return s.AuthRequired(func(w http.ResponseWriter, r *http.Request) {
 		claims := r.Context().Value(claimsKey).(*crypto.CustomClaims)
-		isAdmin := false
-		for _, role := range claims.Roles {
-			if role == "admin" {
-				isAdmin = true
-				break
-			}
-		}
-		if !isAdmin && len(claims.OwnedModules) == 0 {
+		if !isPlatformAdmin(claims) {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -176,9 +171,9 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 				UserAgent:      r.UserAgent(),
 				TargetResource: r.URL.Path,
 				Status:         securitylog.StatusFailure,
-				Details:        map[string]interface{}{"reason": "admin or module owner role required"},
+				Details:        map[string]interface{}{"reason": "platform admin required"},
 			})
-			s.respondWithError(w, http.StatusForbidden, "admin or module owner role required")
+			s.respondWithError(w, http.StatusForbidden, "forbidden: platform admin required")
 			return
 		}
 		next(w, r)
@@ -233,3 +228,20 @@ func (s *HandlerServer) decodeJSON(r *http.Request, dst interface{}) error {
 
 // roleNamePattern limits role names used in internal URLs (F5).
 var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
+
+// isPlatformAdmin is true only for an unscoped user token holding "admin"
+// (Security WP3, F7; copied in auth-ms and admin-ms, change all together).
+// Login resolves roles in the system scope (system-tenant / icarus-auth-ms);
+// a token from /token/scope carries tenant_id/module_code and that tenant's
+// roles, so a tenant- or module-level role called "admin" must not pass.
+func isPlatformAdmin(claims *crypto.CustomClaims) bool {
+	if claims == nil || claims.Type != "user" || claims.TenantID != "" || claims.ModuleCode != "" {
+		return false
+	}
+	for _, role := range claims.Roles {
+		if role == "admin" {
+			return true
+		}
+	}
+	return false
+}

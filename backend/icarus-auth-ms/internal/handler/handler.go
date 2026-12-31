@@ -59,35 +59,35 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/users/{id}/roles", s.UserRequired(s.UserRolesPublicHandler))
 
 	// Admin APIs for RBAC CRM
-	mux.HandleFunc("GET /api/v1/admin/users", s.AdminRequired(s.AdminListUsersHandler))
-	mux.HandleFunc("POST /api/v1/admin/users", s.AdminRequired(s.AdminCreateUserHandler))
-	mux.HandleFunc("GET /api/v1/admin/users/{id}", s.AdminRequired(s.AdminGetUserHandler))
-	mux.HandleFunc("PUT /api/v1/admin/users/{id}", s.AdminRequired(s.AdminUpdateUserHandler))
-	mux.HandleFunc("PUT /api/v1/admin/users/{id}/status", s.AdminRequired(s.AdminUpdateUserStatusHandler))
-	mux.HandleFunc("DELETE /api/v1/admin/users/{id}", s.AdminRequired(s.AdminDeleteUserHandler))
-	mux.HandleFunc("POST /api/v1/admin/users/{id}/roles", s.AdminRequired(s.AdminAssignUserRoleHandler))
-	mux.HandleFunc("DELETE /api/v1/admin/users/{id}/roles/{roleId}", s.AdminRequired(s.AdminRevokeUserRoleHandler))
-	mux.HandleFunc("DELETE /api/v1/admin/users/{id}/roles", s.AdminRequired(s.AdminRevokeUserRoleHandler))
+	mux.HandleFunc("GET /api/v1/admin/users", s.PlatformAdminRequired(s.AdminListUsersHandler))
+	mux.HandleFunc("POST /api/v1/admin/users", s.PlatformAdminRequired(s.AdminCreateUserHandler))
+	mux.HandleFunc("GET /api/v1/admin/users/{id}", s.PlatformAdminRequired(s.AdminGetUserHandler))
+	mux.HandleFunc("PUT /api/v1/admin/users/{id}", s.PlatformAdminRequired(s.AdminUpdateUserHandler))
+	mux.HandleFunc("PUT /api/v1/admin/users/{id}/status", s.PlatformAdminRequired(s.AdminUpdateUserStatusHandler))
+	mux.HandleFunc("DELETE /api/v1/admin/users/{id}", s.PlatformAdminRequired(s.AdminDeleteUserHandler))
+	mux.HandleFunc("POST /api/v1/admin/users/{id}/roles", s.PlatformAdminRequired(s.AdminAssignUserRoleHandler))
+	mux.HandleFunc("DELETE /api/v1/admin/users/{id}/roles/{roleId}", s.PlatformAdminRequired(s.AdminRevokeUserRoleHandler))
+	mux.HandleFunc("DELETE /api/v1/admin/users/{id}/roles", s.PlatformAdminRequired(s.AdminRevokeUserRoleHandler))
 
 
-	mux.HandleFunc("GET /api/v1/admin/clients", s.AdminRequired(s.AdminListClientsHandler))
-	mux.HandleFunc("POST /api/v1/admin/clients", s.AdminRequired(s.AdminCreateClientHandler))
-	mux.HandleFunc("GET /api/v1/admin/clients/{id}", s.AdminRequired(s.AdminGetClientHandler))
-	mux.HandleFunc("PUT /api/v1/admin/clients/{id}", s.AdminRequired(s.AdminUpdateClientHandler))
-	mux.HandleFunc("DELETE /api/v1/admin/clients/{id}", s.AdminRequired(s.AdminDeleteClientHandler))
+	mux.HandleFunc("GET /api/v1/admin/clients", s.PlatformAdminRequired(s.AdminListClientsHandler))
+	mux.HandleFunc("POST /api/v1/admin/clients", s.PlatformAdminRequired(s.AdminCreateClientHandler))
+	mux.HandleFunc("GET /api/v1/admin/clients/{id}", s.PlatformAdminRequired(s.AdminGetClientHandler))
+	mux.HandleFunc("PUT /api/v1/admin/clients/{id}", s.PlatformAdminRequired(s.AdminUpdateClientHandler))
+	mux.HandleFunc("DELETE /api/v1/admin/clients/{id}", s.PlatformAdminRequired(s.AdminDeleteClientHandler))
 
-	mux.HandleFunc("GET /api/v1/admin/roles", s.AdminRequired(s.AdminListRolesHandler))
-	mux.HandleFunc("POST /api/v1/admin/roles", s.AdminRequired(s.AdminCreateRoleHandler))
-	mux.HandleFunc("PUT /api/v1/admin/roles/{id}", s.AdminRequired(s.AdminUpdateRoleHandler))
-	mux.HandleFunc("DELETE /api/v1/admin/roles/{id}", s.AdminRequired(s.AdminDeleteRoleHandler))
+	mux.HandleFunc("GET /api/v1/admin/roles", s.PlatformAdminRequired(s.AdminListRolesHandler))
+	mux.HandleFunc("POST /api/v1/admin/roles", s.PlatformAdminRequired(s.AdminCreateRoleHandler))
+	mux.HandleFunc("PUT /api/v1/admin/roles/{id}", s.PlatformAdminRequired(s.AdminUpdateRoleHandler))
+	mux.HandleFunc("DELETE /api/v1/admin/roles/{id}", s.PlatformAdminRequired(s.AdminDeleteRoleHandler))
 
-	mux.HandleFunc("GET /api/v1/admin/applications", s.AdminRequired(s.AdminListApplicationsHandler))
-	mux.HandleFunc("GET /api/v1/admin/permissions", s.AdminRequired(s.AdminListPermissionsHandler))
+	mux.HandleFunc("GET /api/v1/admin/applications", s.PlatformAdminRequired(s.AdminListApplicationsHandler))
+	mux.HandleFunc("GET /api/v1/admin/permissions", s.PlatformAdminRequired(s.AdminListPermissionsHandler))
 
 	// LDAP configuration endpoints
-	mux.HandleFunc("GET /api/v1/admin/ldap-config", s.AdminRequired(s.AdminGetLDAPConfigHandler))
-	mux.HandleFunc("PUT /api/v1/admin/ldap-config", s.AdminRequired(s.AdminUpdateLDAPConfigHandler))
-	mux.HandleFunc("POST /api/v1/admin/ldap-config/test", s.AdminRequired(s.AdminTestLDAPConfigHandler))
+	mux.HandleFunc("GET /api/v1/admin/ldap-config", s.PlatformAdminRequired(s.AdminGetLDAPConfigHandler))
+	mux.HandleFunc("PUT /api/v1/admin/ldap-config", s.PlatformAdminRequired(s.AdminUpdateLDAPConfigHandler))
+	mux.HandleFunc("POST /api/v1/admin/ldap-config/test", s.PlatformAdminRequired(s.AdminTestLDAPConfigHandler))
 }
 
 // LoggerMiddleware logs requests and their latency.

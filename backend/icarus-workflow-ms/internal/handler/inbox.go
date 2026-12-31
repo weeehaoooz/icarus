@@ -206,13 +206,12 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 	})
 }
 
-// isAuthorizedApprover checks if the acting user is the direct assignee, holds the assigned role, or is an admin.
+// isAuthorizedApprover checks if the acting user is the direct assignee, holds the assigned role, or is a platform admin.
 func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *models.ExecutionNode) bool {
-	// Admins are always authorized approvers
-	for _, r := range claims.Roles {
-		if r == "admin" {
-			return true
-		}
+	// Platform admins are authorized approvers (a scoped admin role is not; F7).
+	// The requester-is-approver check is WP5 (F10).
+	if isPlatformAdmin(claims) {
+		return true
 	}
 	if step.AssignedToUserID != nil && *step.AssignedToUserID == claims.Subject {
 		return true

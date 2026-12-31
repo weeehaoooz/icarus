@@ -15,10 +15,8 @@ func (s *HandlerServer) isSuperAdmin(r *http.Request) bool {
 	if !ok || claims == nil {
 		return false
 	}
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true
-		}
+	if isPlatformAdmin(claims) {
+		return true
 	}
 	return false
 }
@@ -29,11 +27,9 @@ func (s *HandlerServer) isModuleOwner(r *http.Request, moduleID string) (bool, *
 		return false, nil
 	}
 
-	// Super-admins are allowed to do anything (per user's feedback)
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true, claims
-		}
+	// Platform admins may manage any module; a scoped admin role does not count (F7).
+	if isPlatformAdmin(claims) {
+		return true, claims
 	}
 
 	for _, m := range claims.OwnedModules {
@@ -50,11 +46,9 @@ func (s *HandlerServer) canViewModule(r *http.Request, moduleID string) bool {
 		return false
 	}
 
-	// Super-admins can view all modules
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true
-		}
+	// Platform admins can view all modules.
+	if isPlatformAdmin(claims) {
+		return true
 	}
 
 	for _, m := range claims.OwnedModules {
