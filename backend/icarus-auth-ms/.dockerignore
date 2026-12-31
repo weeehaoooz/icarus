@@ -1,12 +1,16 @@
-# Exclude local keys and databases
-keys/
-*.db
-*.db-journal
-
-# Exclude compiled binaries
-auth-server
-
-# Exclude git and OS-specific files
+# Keep the build context to source only.
 .git
 .gitignore
 .DS_Store
+Dockerfile
+.dockerignore
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+keys/
+bin/
+env/
+auth-server
+platform-server
+*.test

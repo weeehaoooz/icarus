@@ -1,108 +1,31 @@
-{{- if .Values.ingress.enabled }}
+{{- /*
+Optional Ingress. It only fronts the frontend Service; API routing and blocking of
+internal routes happen in the frontend's nginx, so no path rewrites are needed here.
+On EKS use the AWS Load Balancer Controller (className "alb") with its annotations.
+*/ -}}
+{{- if and .Values.ingress.enabled .Values.frontend.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "icarus.fullname" . }}-backend-ingress
+  name: {{ include "icarus.fullname" . }}
   labels:
     {{- include "icarus.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
   annotations:
-    {{- with .Values.ingress.annotations }}
     {{- toYaml . | nindent 4 }}
-    {{- end }}
-    nginx.ingress.kubernetes.io/use-regex: "true"
-    nginx.ingress.kubernetes.io/rewrite-target: /$2
+  {{- end }}
 spec:
-  {{- if .Values.ingress.className }}
-  ingressClassName: {{ .Values.ingress.className }}
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
   {{- end }}
   rules:
-  {{- if .Values.ingress.hosts }}
-  {{- range .Values.ingress.hosts }}
-  - {{- if .host }}
-    host: {{ .host | quote }}
-    {{- end }}
-    http:
-      paths:
-      {{- if $.Values.authMs.enabled }}
-      - path: /api/auth(/|$)(.*)
-        pathType: ImplementationSpecific
-        backend:
-          service:
-            name: {{ include "icarus.fullname" $ }}-auth-ms
-            port:
-              number: {{ $.Values.authMs.service.port }}
-      {{- end }}
-      {{- if $.Values.adminMs.enabled }}
-      - path: /api/admin(/|$)(.*)
-        pathType: ImplementationSpecific
-        backend:
-          service:
-            name: {{ include "icarus.fullname" $ }}-admin-ms
-            port:
-              number: {{ $.Values.adminMs.service.port }}
-      {{- end }}
-      {{- if $.Values.workflowMs.enabled }}
-      - path: /api/workflow(/|$)(.*)
-        pathType: ImplementationSpecific
-        backend:
-          service:
-            name: {{ include "icarus.fullname" $ }}-workflow-ms
-            port:
-              number: {{ $.Values.workflowMs.service.port }}
-      {{- end }}
-  {{- end }}
-  {{- else }}
-  - http:
-      paths:
-      {{- if .Values.authMs.enabled }}
-      - path: /api/auth(/|$)(.*)
-        pathType: ImplementationSpecific
-        backend:
-          service:
-            name: {{ include "icarus.fullname" . }}-auth-ms
-            port:
-              number: {{ .Values.authMs.service.port }}
-      {{- end }}
-      {{- if .Values.adminMs.enabled }}
-      - path: /api/admin(/|$)(.*)
-        pathType: ImplementationSpecific
-        backend:
-          service:
-            name: {{ include "icarus.fullname" . }}-admin-ms
-            port:
-              number: {{ .Values.adminMs.service.port }}
-      {{- end }}
-      {{- if .Values.workflowMs.enabled }}
-      - path: /api/workflow(/|$)(.*)
-        pathType: ImplementationSpecific
-        backend:
-          service:
-            name: {{ include "icarus.fullname" . }}-workflow-ms
-            port:
-              number: {{ .Values.workflowMs.service.port }}
-      {{- end }}
-  {{- end }}
----
-{{- if .Values.frontend.enabled }}
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: {{ include "icarus.fullname" . }}-frontend-ingress
-  labels:
-    {{- include "icarus.labels" . | nindent 4 }}
-  annotations:
-    {{- with .Values.ingress.annotations }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
-spec:
-  {{- if .Values.ingress.className }}
-  ingressClassName: {{ .Values.ingress.className }}
-  {{- end }}
-  rules:
-  {{- if .Values.ingress.hosts }}
-  {{- range .Values.ingress.hosts }}
-  - {{- if .host }}
-    host: {{ .host | quote }}
+  {{- range (default (list (dict "host" "")) .Values.ingress.hosts) }}
+  - {{- with .host }}
+    host: {{ . | quote }}
     {{- end }}
     http:
       paths:
@@ -112,19 +35,6 @@ spec:
           service:
             name: {{ include "icarus.fullname" $ }}-frontend
             port:
-              number: {{ $.Values.frontend.service.port }}
-  {{- end }}
-  {{- else }}
-  - http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: {{ include "icarus.fullname" . }}-frontend
-            port:
-              number: {{ .Values.frontend.service.port }}
+              name: http
   {{- end }}
 {{- end }}
-{{- end }}
-

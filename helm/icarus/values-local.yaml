@@ -1,0 +1,18 @@
+# Local Kubernetes on Docker Desktop. Images are built locally with tag "local"
+# (scripts/k8s-local.sh build). In kind mode, Docker Desktop serves them to the
+# nodes through its containerd registry mirror, so the pull policy must allow pulls.
+# The UI is served at http://localhost:4280 by a LoadBalancer Service.
+global:
+  environment: local
+
+authMs:
+  image: {tag: local, pullPolicy: IfNotPresent}
+adminMs:
+  image: {tag: local, pullPolicy: IfNotPresent}
+workflowMs:
+  image: {tag: local, pullPolicy: IfNotPresent}
+frontend:
+  image: {tag: local, pullPolicy: IfNotPresent}
+  service:
+    type: LoadBalancer
+    port: 4280

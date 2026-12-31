@@ -47,3 +47,20 @@ Selector labels
 app.kubernetes.io/name: {{ include "icarus.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{/*
+Selector labels for one component (auth-ms, admin-ms, workflow-ms, frontend).
+Usage: include "icarus.componentSelector" (dict "root" $ "name" "auth-ms")
+*/}}
+{{- define "icarus.componentSelector" -}}
+app: icarus-{{ .name }}
+app.kubernetes.io/instance: {{ .root.Release.Name }}
+{{- end }}
+
+{{/*
+In-cluster host:port of a backend Service.
+Usage: include "icarus.svcAddr" (dict "root" $ "name" "auth-ms" "port" 8080)
+*/}}
+{{- define "icarus.svcAddr" -}}
+{{ include "icarus.fullname" .root }}-{{ .name }}:{{ .port }}
+{{- end }}

@@ -17,6 +17,27 @@ Icarus services **MUST** be deployed and fully operational before any applicatio
 - **Certificates Distribution:** Public certs are exposed at `/certs?format=pem` for downstream services (like SAV) to verify signature authenticity.
 
 ## 3. High-Availability (HA) Strategy
-- **`icarus-auth-ms` Scaling:** Stateless and can be scaled horizontally. Session affinity is not required as verification is token-based.
+- **Scaling (current state):** run **one replica per backend**. Each auth-ms pod generates its own signing key and every service uses SQLite on its own volume, so more replicas split tokens and data. The Helm chart refuses `replicaCount > 1` or autoscaling until shared state exists (Postgres, signing key from a Secret: Security WP7).
 - **Database Layer:** Deploy the DB with replica nodes. Ensure write queries route to primary and read validation queries (when non-cached) route to read-replicas.
 - **Ingress Restrictions:** Limit exposure of `icarus-auth-ms` and `icarus-admin-ms` internal endpoints. Only `/certs` and user authentication paths should be publicly reachable.
+
+## 4. Local Kubernetes (Docker Desktop)
+Prerequisites: Docker Desktop with Kubernetes enabled (Settings > Kubernetes; kind mode works), `kubectl`, `helm`.
+
+```bash
+scripts/k8s-local.sh up            # build the 4 images (tag :local) and helm install into namespace icarus
+open http://localhost:4280         # UI; API under /api/{auth,admin,workflow}/*
+scripts/k8s-local.sh status        # pods, services, PVCs
+scripts/k8s-local.sh logs auth-ms  # follow one component
+scripts/k8s-local.sh build auth-ms && scripts/k8s-local.sh deploy   # rebuild one image and roll it out
+scripts/k8s-local.sh down          # uninstall; data and signing key are kept on PVCs
+scripts/k8s-local.sh down --purge-data --dry-run   # show what a full wipe would delete
+```
+
+- The script only ever talks to the `docker-desktop` context and refuses EKS/stg/prd contexts.
+- Images are not pushed anywhere. In kind mode Docker Desktop serves local images to the nodes through its registry mirror, so `values-local.yaml` uses `pullPolicy: IfNotPresent` (not `Never`).
+- The frontend's nginx is the only entry point. It maps `/api/<service>/*` to `/api/v1/*` and returns 404 for `/internal/*`, the admin gateway and module registration.
+- Until Security WP4, the seeded `admin` / `admin123` account exists. Do not expose this deployment beyond localhost.
+
+## 5. Shared environment (EKS, planned)
+Same chart, with: images in ECR (or GHCR), `ingress.enabled: true` with `className: alb` (AWS Load Balancer Controller) in front of the frontend Service, an EBS-backed StorageClass for the PVCs, and TLS. Do not deploy a shared environment before Security WP2–WP4 (internal listener, admin gates, no `admin123`) and WP7 (signing key from a Secret).

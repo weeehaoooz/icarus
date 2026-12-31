@@ -9,7 +9,8 @@ backend/icarus-auth-ms/      :8080  module icarus-auth-ms      cmd/auth-server/m
 backend/icarus-admin-ms/     :8081  module icarus-admin-ms     cmd/admin-server/main.go
 backend/icarus-workflow-ms/  :8082  module icarus-workflow-ms  cmd/workflow-server/main.go
 frontend/icarus-frontend/    :4201  Angular 22 (angular.json project name "crm", package name "iam")
-helm/icarus/                 chart: 4 Deployments + Services, 3 HPAs (backend only), nginx Ingress
+helm/icarus/                 chart: 4 Deployments + Services, 3 PVCs, optional HPAs/Ingress; values-local.yaml for Docker Desktop
+scripts/k8s-local.sh         build images + run the chart on Docker Desktop Kubernetes (pinned to docker-desktop)
 DEPLOYMENT.md                startup order, secrets, HA notes (short, partly aspirational)
 .agents/rules/               agent rules (frontend-testing.md: default to manual testing)
 ```
@@ -56,7 +57,7 @@ SQLite files and `keys/` are created in the service dir and gitignored. `env/.en
 - Tokens live in `localStorage`. Roles are decoded client-side from the JWT, for UI gating only.
 - API bases are `/api/auth`, `/api/admin`, `/api/workflow` (`src/environments/`). In dev, `src/proxy.conf.json` rewrites them to `localhost:808{0,1,2}/api/v1`; in Helm, the Ingress does the same. The frontend never uses the admin-ms gateway.
 - SSE: `workflow/events?token=<jwt>` (EventSource can't set headers), so the token ends up in URLs and logs.
-- UI kit: `@weeehaoooz/talos-ui`, `@weeehaoooz/talos-calendar`, `@lucide/angular`. Prettier config is in `package.json` (printWidth 100, singleQuote). There is no ESLint, and indentation is mixed (tabs in some services, 2 spaces elsewhere): match the file you are in.
+- UI kit: `@talos-ui/angular`, `@talos-ui/core`, `@talos-ui/tokens` (public npm, 1.2.x), `@lucide/angular`. Prettier config is in `package.json` (printWidth 100, singleQuote). There is no ESLint, and indentation is mixed (tabs in some services, 2 spaces elsewhere): match the file you are in.
 
 ## Commands
 
@@ -69,6 +70,8 @@ cd backend/<service> && go test ./...             # tests: auth tests/ + securit
 cd frontend/icarus-frontend && npm install && npm start    # ng serve --configuration development --port 4201 (uses proxy)
 cd frontend/icarus-frontend && npm test           # ng test via @angular/build:unit-test (vitest + jsdom); 2 spec files only
 npm run build:helm                                # prod build with environment.helm.ts -> dist/crm/browser
+scripts/k8s-local.sh up                           # build 4 images (tag local) + helm install on docker-desktop -> http://localhost:4280
+scripts/k8s-local.sh status|logs <name>|down [--purge-data] [--dry-run]
 ```
 
 Health: `GET :808{0,1,2}/health`. There is no Makefile, golangci config or CI.
@@ -79,8 +82,9 @@ Health: `GET :808{0,1,2}/health`. There is no Makefile, golangci config or CI.
 - **Treat this as pre-production security-wise**: several public endpoints allow takeover (track fixes in the hub `../projects/icarus.md`). When touching auth code, don't widen exposure, and add a `type` check where you can.
 - Never commit `keys/`, `*.db`, or real env files. `backend/icarus-workflow-ms/workflow-server` is a tracked ~15 MB Mach-O arm64 binary; don't add more. Build output belongs in `bin/` (gitignored).
 - Keep the duplicated `CustomClaims` in sync across all three services and `DecodedToken` in `auth.service.ts` when adding claims.
-- Helm: no volumes, Secrets or Postgres wiring. Every pod gets ephemeral SQLite and **its own RSA key**, so with replicas/HPA above 1, tokens from one auth pod fail on verifiers that cached another pod's key. The Ingress exposes all of `/api/auth/*` and `/api/admin/*`, including `/internal/*`.
-- The frontend Dockerfile runs `npm ci`, but no `package-lock.json` is committed, so the image build will fail until one is added (unverified by running).
-- `talos:local` / `watch:talos` point at `../../../talos`, which is `archie-workspace/talos` and does not exist. Use `npm run talos:remote` (plain `npm i`) unless you check talos out there.
+- **Containers:** Go services build to `gcr.io/distroless/static-debian12:nonroot` (uid 65532, no shell, no env files baked in); the frontend is `nginxinc/nginx-unprivileged` on port 8080. Its nginx (`frontend/icarus-frontend/docker/default.conf.template`, upstreams from `*_MS_UPSTREAM` env) is the **only entry point**: it serves the SPA, maps `/api/{auth,admin,workflow}/*` to each service's `/api/v1/*`, streams SSE, overwrites `X-Forwarded-For`, and returns 404 for `/internal/*`, the admin gateway and `governance/modules/register` (stopgap until WP2).
+- **Helm:** each backend is one replica on a PVC (`/app/data`, plus `/app/keys` for auth-ms), `strategy: Recreate`, read-only root FS. The chart **fails to render** with `replicaCount > 1` or autoscaling on, because SQLite and the signing key are per pod (WP7). PVCs carry `helm.sh/resource-policy: keep`, so `helm uninstall` keeps data and keys. There is no Secrets or Postgres wiring yet. Backend Services are ClusterIP; only the frontend Service is exposed (LoadBalancer on `localhost:4280` locally, ALB Ingress on EKS).
+- **Kube contexts:** the developer's current kubectl context may be a real EKS cluster (stg/prd). Never run bare `kubectl`/`helm`; pass `--context docker-desktop` or use `scripts/k8s-local.sh`, which refuses other contexts.
+- `talos:local` / `watch:talos` point at `../../../talos-ui` (`archie-workspace/talos-ui`) for local Talos development. Images and normal installs use the published `@talos-ui/*` packages via the lockfile.
 - README.md links use stale `file:///Users/tengweihao/Projects/atlas/icarus/...` paths: ignore them and use repo-relative paths.
 - Frontend changes: default to manual testing (`.agents/rules/frontend-testing.md`). The `.claude/` dir is empty.

@@ -1,110 +1,104 @@
-# Default values for Icarus IAM Microservices Chart
+# Icarus IAM chart: three Go services (auth, admin, workflow) and the Angular
+# console. The frontend's nginx is the only entry point; it serves the UI and routes
+# /api/{auth,admin,workflow}/* to the ClusterIP backend Services.
+#
+# Each backend runs ONE replica with SQLite (and auth-ms's signing key) on a PVC.
+# More replicas need shared state first (Postgres, keys from a Secret): Security WP7.
+# The chart fails to render if replicaCount > 1 or autoscaling is enabled.
 
 global:
   environment: production
-  domain: icarus.example.com
 
-# 1. Auth Microservice Configuration
 authMs:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: icarus-auth-ms
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
     port: 8080
+  persistence:
+    enabled: true        # holds /app/data (auth.db) and /app/keys (signing key)
+    size: 1Gi
+    storageClass: ""     # cluster default
+  extraEnv: []           # e.g. [{name: SECURITY_LOG_FILE, value: /app/data/security.log}]
   resources:
-    requests:
-      cpu: 250m
-      memory: 256Mi
-    limits:
-      cpu: 1000m
-      memory: 512Mi
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 1000m, memory: 512Mi}
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 10
     targetCPUUtilizationPercentage: 60
 
-# 2. Admin Microservice Configuration
 adminMs:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: icarus-admin-ms
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
     port: 8081
+  persistence:
+    enabled: true        # holds /app/data (platform.db)
+    size: 1Gi
+    storageClass: ""
+  extraEnv: []
   resources:
-    requests:
-      cpu: 200m
-      memory: 256Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 8
     targetCPUUtilizationPercentage: 70
     targetMemoryUtilizationPercentage: 75
 
-# 3. Workflow Microservice Configuration
 workflowMs:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: icarus-workflow-ms
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
     port: 8082
+  persistence:
+    enabled: true        # holds /app/data (workflow.db)
+    size: 1Gi
+    storageClass: ""
+  extraEnv: []
   resources:
-    requests:
-      cpu: 300m
-      memory: 256Mi
-    limits:
-      cpu: 1000m
-      memory: 1Gi
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 1000m, memory: 1Gi}
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 12
     targetCPUUtilizationPercentage: 70
 
-# 4. Frontend Configuration
 frontend:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1        # stateless; safe to raise
   image:
     repository: icarus-frontend
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
+    type: ClusterIP      # LoadBalancer for Docker Desktop (values-local.yaml); Ingress/ALB on EKS
     port: 80
+    nodePort: null
+    annotations: {}
   resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
 
-# 5. Ingress Controller Rules
+# Optional Ingress in front of the frontend Service only.
 ingress:
-  enabled: true
-  className: "nginx"
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-buffering: "off"
-  hosts: []
-
-
+  enabled: false
+  className: ""          # "alb" on EKS (AWS Load Balancer Controller), "nginx" etc.
+  annotations: {}
+  hosts: []              # [{host: icarus.example.com}]; empty = any host
+  tls: []
