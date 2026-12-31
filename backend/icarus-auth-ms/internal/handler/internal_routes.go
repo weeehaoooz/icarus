@@ -6,11 +6,12 @@ import (
 	"net/http"
 	"strings"
 
+	"icarus-common/authz"
 	"icarus-common/securitylog"
 )
 
 // InternalRole is the role a client must hold to call service-to-service routes.
-const InternalRole = "icarus:internal"
+const InternalRole = authz.InternalRole
 
 // RegisterInternalRoutes maps the service-to-service routes. They are served on a
 // separate listener (INTERNAL_PORT) that is never exposed through the Ingress or the
@@ -32,6 +33,7 @@ func (s *HandlerServer) RegisterInternalRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/v1/internal/modules/{id}/applications/sync/{appCode}", s.ServiceRequired(s.InternalSyncOffboardApplicationHandler))
 	mux.HandleFunc("GET /api/v1/internal/roles/{role_name}/members", s.ServiceRequired(s.InternalListRoleMembersHandler))
 	mux.HandleFunc("POST /api/v1/internal/users/resolve", s.ServiceRequired(s.InternalResolveUsersHandler))
+	mux.HandleFunc("POST /api/v1/internal/roles/resolve", s.ServiceRequired(s.InternalResolveRolesHandler))
 }
 
 // ServiceRequired accepts only client tokens that hold InternalRole.
@@ -102,4 +104,29 @@ func (s *HandlerServer) InternalResolveUsersHandler(w http.ResponseWriter, r *ht
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{"users": users})
+}
+
+// InternalResolveRolesHandler POST /api/v1/internal/roles/resolve
+// {"refs": [...role ids or names...]} -> {"roles": [{"ref", "id", "name"}]}.
+// A ref resolves if it is a role ID, or the name of exactly one global role;
+// unknown and ambiguous refs are left out. workflow-ms uses it to turn role names
+// in templates and pre-WP4 steps into role IDs, the token role format (Phase 2 WP4).
+func (s *HandlerServer) InternalResolveRolesHandler(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Refs []string `json:"refs"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+		s.respondWithError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if len(req.Refs) > maxResolve {
+		s.respondWithError(w, http.StatusBadRequest, "too many values to resolve")
+		return
+	}
+	roles, err := s.Repo.ResolveRoleRefs(req.Refs)
+	if err != nil {
+		s.serverError(w, r, http.StatusInternalServerError, "failed to resolve roles", err)
+		return
+	}
+	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{"roles": roles})
 }

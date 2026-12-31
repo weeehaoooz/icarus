@@ -76,6 +76,11 @@ func main() {
 	srv.Users = identity.NewDirectory(identity.HTTPResolver(authMSURL, internalClient.Post), 5*time.Minute)
 	repo.ResolveUserRef = srv.Users.SubjectFor
 	identity.MigrateSubjectsInBackground(repo, srv.Users, log.Printf)
+	// Token roles are role IDs (Phase 2 WP4): resolve ROLE candidates to IDs at
+	// execution start, and rewrite pre-WP4 step role names once.
+	roles := identity.NewRoleDirectory(identity.HTTPRoleResolver(authMSURL, internalClient.Post), 5*time.Minute)
+	repo.ResolveRoleRef = roles.RoleIDFor
+	identity.MigrateStepRolesInBackground(repo, roles, log.Printf)
 
 	mux := http.NewServeMux()
 	srv.RegisterRoutes(mux)

@@ -18,16 +18,22 @@ func HashRefreshToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// StoreRefreshToken inserts a new refresh token.
+// StoreRefreshToken inserts a new refresh token for the system scope.
 func (r *SQLRepository) StoreRefreshToken(token string, userID int64, expiresAt time.Time) error {
+	return r.StoreScopedRefreshToken(token, userID, expiresAt, "", "")
+}
+
+// StoreScopedRefreshToken inserts a refresh token that remembers the tenant and
+// module it was issued for, so refresh keeps the login scope (Phase 2 WP4).
+func (r *SQLRepository) StoreScopedRefreshToken(token string, userID int64, expiresAt time.Time, tenantID, moduleCode string) error {
 	token = HashRefreshToken(token)
 	if r.driver == "postgres" {
-		_, err := r.db.Exec(`INSERT INTO refresh_tokens (token, user_id, expires_at) VALUES ($1, $2, $3)`,
-			token, userID, expiresAt)
+		_, err := r.db.Exec(`INSERT INTO refresh_tokens (token, user_id, expires_at, tenant_id, module_code) VALUES ($1, $2, $3, $4, $5)`,
+			token, userID, expiresAt, tenantID, moduleCode)
 		return err
 	}
-	_, err := r.db.Exec(`INSERT INTO refresh_tokens (token, user_id, expires_at) VALUES (?, ?, ?)`,
-		token, userID, expiresAt.Format(time.RFC3339))
+	_, err := r.db.Exec(`INSERT INTO refresh_tokens (token, user_id, expires_at, tenant_id, module_code) VALUES (?, ?, ?, ?, ?)`,
+		token, userID, expiresAt.Format(time.RFC3339), tenantID, moduleCode)
 	return err
 }
 
@@ -36,8 +42,8 @@ func (r *SQLRepository) GetRefreshToken(token string) (*models.RefreshToken, err
 	token = HashRefreshToken(token)
 	var t models.RefreshToken
 	if r.driver == "postgres" {
-		row := r.db.QueryRow(`SELECT token, user_id, expires_at, created_at FROM refresh_tokens WHERE token = $1`, token)
-		err := row.Scan(&t.Token, &t.UserID, &t.ExpiresAt, &t.CreatedAt)
+		row := r.db.QueryRow(`SELECT token, user_id, expires_at, created_at, tenant_id, module_code FROM refresh_tokens WHERE token = $1`, token)
+		err := row.Scan(&t.Token, &t.UserID, &t.ExpiresAt, &t.CreatedAt, &t.TenantID, &t.ModuleCode)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, errors.New("refresh token not found")
@@ -47,10 +53,10 @@ func (r *SQLRepository) GetRefreshToken(token string) (*models.RefreshToken, err
 		return &t, nil
 	}
 
-	row := r.db.QueryRow(`SELECT token, user_id, expires_at, created_at FROM refresh_tokens WHERE token = ?`, token)
+	row := r.db.QueryRow(`SELECT token, user_id, expires_at, created_at, tenant_id, module_code FROM refresh_tokens WHERE token = ?`, token)
 
 	var expiresAtStr, createdAtStr string
-	err := row.Scan(&t.Token, &t.UserID, &expiresAtStr, &createdAtStr)
+	err := row.Scan(&t.Token, &t.UserID, &expiresAtStr, &createdAtStr, &t.TenantID, &t.ModuleCode)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New("refresh token not found")

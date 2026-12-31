@@ -4,6 +4,10 @@ import { Router } from '@angular/router';
 import { Observable, tap, catchError, of, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 
+
+/** Platform admin role ID (icarus-common authz.PlatformAdminRole). */
+export const PLATFORM_ADMIN_ROLE = 'icarus-auth-ms:admin';
+
 export interface DecodedToken {
 	/** Immutable public UUID of the user or client (Phase 2 WP3). Not for display. */
 	sub: string;
@@ -58,7 +62,9 @@ export class AuthService {
 	readonly isLoggedIn = computed(() => this.currentUser() !== null);
 	readonly isAdmin = computed(() => {
 		const user = this.currentUser();
-		return user?.roles?.includes('admin') || false;
+		// Token roles are role IDs since Phase 2 WP4; a platform admin holds the auth-ms
+		// admin role in an unscoped token (UI gating only; services enforce it).
+		return (!user?.tenant_id && !user?.module_code && user?.roles?.includes(PLATFORM_ADMIN_ROLE)) || false;
 	});
 	readonly isModuleOwner = computed(() => {
 		const user = this.currentUser();

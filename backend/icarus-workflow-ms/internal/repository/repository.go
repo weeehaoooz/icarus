@@ -23,6 +23,9 @@ type SQLRepository struct {
 	// ResolveUserRef turns a USER candidate typed into a template (a username, or
 	// already a subject) into a token subject (Phase 2 WP3). nil: used as-is.
 	ResolveUserRef func(ref string) (string, bool)
+	// ResolveRoleRef turns a ROLE candidate (a role ID, or a role name in templates
+	// written before Phase 2 WP4) into a role ID, the token role format. nil: as-is.
+	ResolveRoleRef func(ref string) (string, bool)
 }
 
 func NewSQLRepository(db *sql.DB) *SQLRepository {
@@ -1394,6 +1397,13 @@ func (r *SQLRepository) ProgressExecutionTx(tx *sql.Tx, execID string, actorUser
 						step.AssignedToUserID = &val
 					} else if candidate.Type == "ROLE" {
 						val := candidate.Value
+						if r.ResolveRoleRef != nil {
+							if id, ok := r.ResolveRoleRef(val); ok {
+								val = id
+							} else {
+								log.Printf("[workflow] ROLE candidate %q in node %q did not resolve to a role ID; assigned as-is (matches no token)", candidate.Value, node.Name)
+							}
+						}
 						step.AssignedToRole = &val
 					}
 
@@ -1971,6 +1981,44 @@ func (r *SQLRepository) RewriteSubjects(mapping map[string]string) (int64, error
 			n, _ := res.RowsAffected()
 			total += n
 		}
+	}
+	return total, tx.Commit()
+}
+
+// DistinctStepRoles returns the distinct assigned_to_role values of all steps
+// (role-name -> role-ID migration, Phase 2 WP4).
+func (r *SQLRepository) DistinctStepRoles() ([]string, error) {
+	rows, err := r.db.Query(`SELECT DISTINCT assigned_to_role FROM execution_nodes WHERE assigned_to_role IS NOT NULL AND assigned_to_role != ''`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// RewriteStepRoles replaces step role values, in one transaction.
+func (r *SQLRepository) RewriteStepRoles(mapping map[string]string) (int64, error) {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	var total int64
+	for old, repl := range mapping {
+		res, err := tx.Exec(`UPDATE execution_nodes SET assigned_to_role = ? WHERE assigned_to_role = ?`, repl, old)
+		if err != nil {
+			return 0, err
+		}
+		n, _ := res.RowsAffected()
+		total += n
 	}
 	return total, tx.Commit()
 }

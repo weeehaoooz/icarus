@@ -20,9 +20,11 @@ import (
 	"strings"
 
 	"icarus-auth-ms/internal/models"
+	"icarus-common/authz"
 )
 
-const Role = "icarus:internal"
+// Role is the internal-routes role, by ID (token roles are role IDs since Phase 2 WP4).
+const Role = authz.InternalRole
 
 var clientIDPattern = regexp.MustCompile(`^svc-[a-z0-9-]+$`)
 
@@ -31,8 +33,9 @@ type Repo interface {
 	GetClientByID(clientID string) (*models.Client, error)
 	CreateClient(clientID, publicKey string) error
 	UpdateClientKey(clientID, publicKey string) error
-	GetClientRoles(clientID string) ([]string, error)
+	GetClientRoleIDs(clientID string) ([]string, error)
 	AssignClientRoles(clientID string, roles []string) error
+	EnsureGlobalRole(id, moduleID, name, description string) error
 }
 
 // Bootstrap registers every <client_id>.pem in dir. Client IDs listed in generate
@@ -90,7 +93,10 @@ func register(repo Repo, id, pub string) error {
 			return err
 		}
 	}
-	roles, err := repo.GetClientRoles(id)
+	if err := repo.EnsureGlobalRole(Role, "icarus-auth-ms", "icarus:internal", "Service-to-service access to internal routes"); err != nil {
+		return err
+	}
+	roles, err := repo.GetClientRoleIDs(id)
 	if err != nil {
 		return err
 	}

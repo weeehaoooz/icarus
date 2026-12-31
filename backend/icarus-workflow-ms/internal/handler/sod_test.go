@@ -31,10 +31,10 @@ type wp5Env struct {
 }
 
 var (
-	wp5Alice   = &crypto.CustomClaims{Type: "user", Roles: []string{"approvers", "admin"}} // requester, also an approver and platform admin
+	wp5Alice   = &crypto.CustomClaims{Type: "user", Roles: []string{"approvers", "icarus-auth-ms:admin"}} // requester, also an approver and platform admin
 	wp5Bob     = &crypto.CustomClaims{Type: "user", Roles: []string{"approvers"}}
 	wp5Carol   = &crypto.CustomClaims{Type: "user", Roles: []string{"viewer"}}
-	wp5Admin   = &crypto.CustomClaims{Type: "user", Roles: []string{"admin"}}
+	wp5Admin   = &crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}}
 	wp5Mallory = &crypto.CustomClaims{Type: "user", Roles: []string{"viewer"}}
 )
 

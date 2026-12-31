@@ -105,18 +105,19 @@ func TestWP2_ModuleRegistrationNeedsAuth(t *testing.T) {
 	if !canRegisterModule(&crypto.CustomClaims{Type: "client", Roles: []string{ModuleRegistrarRole("sav")}}, "sav") {
 		t.Errorf("client bound to sav cannot register sav")
 	}
-	if !canRegisterModule(&crypto.CustomClaims{Type: "user", Roles: []string{"admin"}}, "sav") {
+	if !canRegisterModule(&crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}}, "sav") {
 		t.Errorf("platform admin cannot register a module")
 	}
 }
 
 func TestWP2_RoleNameValidation(t *testing.T) {
-	for _, ok := range []string{"admin", "module-1:editor", "sav.viewer_2"} {
+	// Role IDs like "<module>:<module> owner" carry a space (Phase 2 WP4); the value is path-escaped.
+	for _, ok := range []string{"admin", "module-1:editor", "sav.viewer_2", "mod-a:mod-a owner"} {
 		if !ValidRoleName(ok) {
 			t.Errorf("%q should be valid", ok)
 		}
 	}
-	for _, bad := range []string{"", "../../tenants/sync", "a/b", "a?b", "a b", "a%2Fb"} {
+	for _, bad := range []string{"", "../../tenants/sync", "a/b", "a?b", "a%2Fb", "a\nb"} {
 		if ValidRoleName(bad) {
 			t.Errorf("%q should be rejected", bad)
 		}

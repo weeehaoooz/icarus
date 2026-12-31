@@ -37,7 +37,7 @@ func TestWP3_TenantScopedAdminRoleIsNotPlatformAdmin(t *testing.T) {
 	_ = json.NewDecoder(res.Body).Decode(&out)
 	scoped := out["access_token"]
 	claims, err := e.tokens.VerifyToken(scoped)
-	if err != nil || !slices.Contains(claims.Roles, "admin") || claims.TenantID == "" {
+	if err != nil || !slices.Contains(claims.Roles, "module-1:admin") || claims.TenantID == "" {
 		t.Fatalf("precondition: scoped token should carry the tenant's admin role: err=%v claims=%+v", err, claims)
 	}
 
@@ -51,7 +51,7 @@ func TestWP3_TenantScopedAdminRoleIsNotPlatformAdmin(t *testing.T) {
 	}
 
 	// A hand-made scoped token for the real admin is not a platform token either.
-	adminScoped := userToken(t, e.repo, e.tokens, "admin", crypto.Grants{TenantID: "tenant-1", ModuleCode: "module-1", Roles: []string{"admin"}})
+	adminScoped := userToken(t, e.repo, e.tokens, "admin", crypto.Grants{TenantID: "tenant-1", ModuleCode: "module-1", Roles: []string{"icarus-auth-ms:admin"}})
 	if res := e.do(t, "GET", "/api/v1/admin/users", adminScoped, nil); res.StatusCode != http.StatusForbidden {
 		t.Errorf("tenant-scoped token for admin: want 403, got %d", res.StatusCode)
 	}

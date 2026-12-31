@@ -23,7 +23,7 @@ func TestMiddlewareRejectsClientTokens(t *testing.T) {
 	sign := func(typ string) string {
 		tok, err := ks.Sign(jwt.NewWithClaims(jwt.SigningMethodRS256, crypto.CustomClaims{
 			Type:  typ,
-			Roles: []string{"admin"},
+			Roles: []string{"icarus-auth-ms:admin"},
 			RegisteredClaims: jwt.RegisteredClaims{
 				Subject:   "admin",
 				Issuer:    testIssuer,

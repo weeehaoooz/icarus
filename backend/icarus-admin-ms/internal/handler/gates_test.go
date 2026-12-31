@@ -37,8 +37,8 @@ func wp3Server(t *testing.T) (*HandlerServer, func(crypto.CustomClaims) string) 
 }
 
 var (
-	platformAdmin = crypto.CustomClaims{Type: "user", Roles: []string{"admin"}}
-	tenantAdmin   = crypto.CustomClaims{Type: "user", Roles: []string{"admin"}, TenantID: "tenant-1", ModuleCode: "module-1"}
+	platformAdmin = crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}}
+	tenantAdmin   = crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}, TenantID: "tenant-1", ModuleCode: "module-1"}
 	moduleOwner   = crypto.CustomClaims{Type: "user", Roles: []string{"viewer"}, OwnedModules: []string{"mod-a"}}
 )
 

@@ -69,7 +69,7 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	roles, err := s.Repo.GetClientRoles(clientID)
+	roles, err := s.Repo.GetClientRoleIDs(clientID) // role IDs in tokens (Phase 2 WP4)
 	if err != nil {
 		roles = []string{}
 	}

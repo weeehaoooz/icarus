@@ -20,8 +20,8 @@ import (
 )
 
 var (
-	wp3PlatformAdmin = crypto.CustomClaims{Type: "user", Roles: []string{"admin"}}
-	wp3TenantAdmin   = crypto.CustomClaims{Type: "user", Roles: []string{"admin"}, TenantID: "tenant-1", ModuleCode: "module-1"}
+	wp3PlatformAdmin = crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}}
+	wp3TenantAdmin   = crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}, TenantID: "tenant-1", ModuleCode: "module-1"}
 	wp3ModuleOwner   = crypto.CustomClaims{Type: "user", Roles: []string{"viewer"}, OwnedModules: []string{"mod-a"}}
 )
 

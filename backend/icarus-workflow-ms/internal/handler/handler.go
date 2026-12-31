@@ -229,4 +229,5 @@ func (s *HandlerServer) decodeJSON(r *http.Request, dst interface{}) error {
 }
 
 // roleNamePattern limits role names used in internal URLs (F5).
-var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
+// Role IDs may contain spaces ("<module> owner" roles); the value is path-escaped.
+var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.: -]{1,160}$`)

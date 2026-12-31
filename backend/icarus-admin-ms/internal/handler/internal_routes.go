@@ -11,9 +11,10 @@ import (
 )
 
 // InternalRole is the role a client must hold to call service-to-service routes.
-const InternalRole = "icarus:internal"
+const InternalRole = authz.InternalRole
 
-var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
+// Role IDs may contain spaces ("<module> owner" roles); the value is path-escaped.
+var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.: -]{1,160}$`)
 
 // ValidRoleName reports whether a role name is safe to use in an internal URL (F5).
 func ValidRoleName(name string) bool { return roleNamePattern.MatchString(name) }
@@ -70,7 +71,7 @@ func (s *HandlerServer) denyInternal(w http.ResponseWriter, r *http.Request, sta
 }
 
 // ModuleRegistrarRole is the role a client needs to (re-)register module <code>.
-func ModuleRegistrarRole(code string) string { return "icarus:module:" + code }
+func ModuleRegistrarRole(code string) string { return authz.ModuleRegistrarRole(code) }
 
 // canRegisterModule: a platform admin (see isPlatformAdmin), or a client bound
 // to this module.

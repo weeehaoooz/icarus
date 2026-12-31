@@ -20,6 +20,7 @@ import (
 	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/handler"
 	"icarus-auth-ms/internal/repository"
+	"icarus-common/authz"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -216,7 +217,7 @@ func TestWP1_ClientTokensAreNotUserTokens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	impersonating := principalToken(t, e.tokens, adminUser.PublicID, "admin", crypto.PrincipalClient, crypto.Grants{Roles: []string{"admin"}})
+	impersonating := principalToken(t, e.tokens, adminUser.PublicID, "admin", crypto.PrincipalClient, crypto.Grants{Roles: []string{authz.PlatformAdminRole}})
 	for _, path := range []string{"/api/v1/me", "/api/v1/users", "/api/v1/admin/users", "/api/v1/admin/clients"} {
 		if res := e.do(t, "GET", path, impersonating, nil); res.StatusCode == http.StatusOK {
 			t.Errorf("client token (sub=admin, roles=[admin]) accepted on %s", path)
@@ -227,7 +228,7 @@ func TestWP1_ClientTokensAreNotUserTokens(t *testing.T) {
 	}
 
 	// A user token for a user that doesn't exist fails closed.
-	ghost := principalToken(t, e.tokens, repository.NewPublicID(), "ghost", crypto.PrincipalUser, crypto.Grants{Roles: []string{"admin"}})
+	ghost := principalToken(t, e.tokens, repository.NewPublicID(), "ghost", crypto.PrincipalUser, crypto.Grants{Roles: []string{authz.PlatformAdminRole}})
 	if res := e.do(t, "GET", "/api/v1/admin/users", ghost, nil); res.StatusCode == http.StatusOK {
 		t.Errorf("token for a non-existent user with roles=[admin] accepted on admin route")
 	}
