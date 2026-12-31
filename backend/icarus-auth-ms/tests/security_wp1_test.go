@@ -44,12 +44,14 @@ func newWP1Env(t *testing.T) *wp1Env {
 	}
 	t.Cleanup(func() { db.Close() })
 	repo := repository.NewSQLRepository(db, "sqlite")
-	if err := repo.SeedDefaultRBAC(); err != nil {
+	if err := seedTestAdmin(repo); err != nil {
 		t.Fatalf("SeedDefaultRBAC: %v", err)
 	}
 	tokens := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	mux := http.NewServeMux()
-	handler.NewHandlerServer(repo, tokens).RegisterRoutes(mux)
+	srv := handler.NewHandlerServer(repo, tokens)
+	srv.AllowSelfRegistration = true // WP1 tests drive /register
+	srv.RegisterRoutes(mux)
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
 	env := &wp1Env{ts: ts, repo: repo, tokens: tokens}

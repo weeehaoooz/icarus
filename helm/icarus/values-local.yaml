@@ -6,6 +6,9 @@
 # The UI is served at http://localhost:4280 by a LoadBalancer Service.
 global:
   environment: local
+  # Dev mode: on an empty database auth-ms generates the admin password and prints
+  # it once (scripts/k8s-local.sh logs auth-ms); it must be changed at first login.
+  icarusEnv: dev
 
 authMs:
   image: {tag: local, pullPolicy: Always}

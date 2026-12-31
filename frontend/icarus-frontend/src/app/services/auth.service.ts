@@ -32,6 +32,9 @@ export class AuthService {
 	// Signals for state
 	readonly accessToken = signal<string | null>(localStorage.getItem('access_token'));
 	readonly refreshToken = signal<string | null>(localStorage.getItem('refresh_token'));
+	// Set by auth-ms for a bootstrapped admin (Security WP4): until the password is
+	// changed, tokens carry no roles. Cleared by the next refresh after the change.
+	readonly mustChangePassword = signal<boolean>(localStorage.getItem('must_change_password') === 'true');
 
 	readonly currentUser = computed(() => {
 		const token = this.accessToken();
@@ -63,12 +66,23 @@ export class AuthService {
 					localStorage.setItem('refresh_token', res.refresh_token);
 					this.accessToken.set(res.access_token);
 					this.refreshToken.set(res.refresh_token);
+					this.setMustChangePassword(!!res.must_change_password);
 				}
 			})
 		);
 	}
 
+	private setMustChangePassword(value: boolean): void {
+		if (value) {
+			localStorage.setItem('must_change_password', 'true');
+		} else {
+			localStorage.removeItem('must_change_password');
+		}
+		this.mustChangePassword.set(value);
+	}
+
 	logout(): void {
+		this.setMustChangePassword(false);
 		localStorage.removeItem('access_token');
 		localStorage.removeItem('refresh_token');
 		this.accessToken.set(null);
@@ -96,6 +110,7 @@ export class AuthService {
 					localStorage.setItem('refresh_token', res.refresh_token);
 					this.accessToken.set(res.access_token);
 					this.refreshToken.set(res.refresh_token);
+					this.setMustChangePassword(!!res.must_change_password);
 				}
 			}),
 			map(res => res.access_token ?? null),

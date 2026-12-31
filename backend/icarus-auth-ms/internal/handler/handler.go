@@ -17,18 +17,22 @@ type HandlerServer struct {
 	SecLogger      *securitylog.Logger
 	IPLimiter      *ratelimit.IPLimiter
 	AttemptTracker *ratelimit.AttemptTracker
+	// AllowSelfRegistration enables POST /api/v1/register (off by default, F9).
+	AllowSelfRegistration bool
+	// RegisterLimiter rate-limits self-registration per client IP.
+	RegisterLimiter *ratelimit.IPLimiter
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, tokenMgr *crypto.TokenManager) *HandlerServer {
 	return &HandlerServer{
-		Repo:           repo,
-		TokenMgr:       tokenMgr,
-		SecLogger:      securitylog.NewLogger("icarus-auth-ms"),
-		IPLimiter:      ratelimit.NewIPLimiter(10, 1*time.Minute),      // 10 requests per minute per IP
-		AttemptTracker: ratelimit.NewAttemptTracker(5, 15*time.Minute), // 5 failures -> 15 min lock
+		Repo:            repo,
+		TokenMgr:        tokenMgr,
+		SecLogger:       securitylog.NewLogger("icarus-auth-ms"),
+		IPLimiter:       ratelimit.NewIPLimiter(10, 1*time.Minute),      // 10 requests per minute per IP
+		AttemptTracker:  ratelimit.NewAttemptTracker(5, 15*time.Minute), // 5 failures -> 15 min lock
+		RegisterLimiter: ratelimit.NewIPLimiter(10, 1*time.Minute),      // like login: 10 per minute per IP
 	}
 }
-
 
 // RegisterRoutes maps all Auth Server routes to the multiplexer.
 func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
@@ -68,7 +72,6 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/admin/users/{id}/roles", s.PlatformAdminRequired(s.AdminAssignUserRoleHandler))
 	mux.HandleFunc("DELETE /api/v1/admin/users/{id}/roles/{roleId}", s.PlatformAdminRequired(s.AdminRevokeUserRoleHandler))
 	mux.HandleFunc("DELETE /api/v1/admin/users/{id}/roles", s.PlatformAdminRequired(s.AdminRevokeUserRoleHandler))
-
 
 	mux.HandleFunc("GET /api/v1/admin/clients", s.PlatformAdminRequired(s.AdminListClientsHandler))
 	mux.HandleFunc("POST /api/v1/admin/clients", s.PlatformAdminRequired(s.AdminCreateClientHandler))

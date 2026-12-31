@@ -10,7 +10,9 @@ Scale out only after shared state exists (Postgres, shared keys): see Security W
 {{- $adminInternal := include "icarus.svcAddr" (dict "root" $root "name" "admin-ms" "port" .Values.adminMs.service.internalPort) -}}
 {{- $keysSecret := include "icarus.serviceKeysSecret" $root -}}
 {{- $backends := list
-  (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data" "keys") "keyMount" "all" "env" (list
+  (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data" "keys") "keyMount" "all" "bootstrap" true "env" (list
+    (dict "name" "ICARUS_ENV" "value" (.Values.global.icarusEnv | default ""))
+    (dict "name" "ICARUS_BOOTSTRAP_ADMIN_USERNAME" "value" .Values.bootstrapAdmin.username)
     (dict "name" "KEYS_DIR" "value" "/app/keys")
     (dict "name" "DATABASE_PATH" "value" "/app/data/auth.db")
     (dict "name" "INTERNAL_PORT" "value" (toString .Values.authMs.service.internalPort))
@@ -84,6 +86,10 @@ spec:
         - name: {{ .name }}
           value: {{ .value | quote }}
         {{- end }}
+        {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
+        - name: ICARUS_BOOTSTRAP_ADMIN_PASSWORD_FILE
+          value: /app/bootstrap/password
+        {{- end }}
         {{- with $v.extraEnv }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -101,6 +107,11 @@ spec:
         - name: service-keys
           mountPath: /app/service-keys
           readOnly: true
+        {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
+        - name: bootstrap-admin
+          mountPath: /app/bootstrap
+          readOnly: true
+        {{- end }}
         resources:
           {{- toYaml $v.resources | nindent 10 }}
         readinessProbe:
@@ -125,6 +136,15 @@ spec:
           - key: {{ $b.keyMount }}.pem
             path: key.pem
           {{- end }}
+      {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
+      - name: bootstrap-admin
+        secret:
+          secretName: {{ $root.Values.bootstrapAdmin.existingSecret }}
+          defaultMode: 0440
+          items:
+          - key: {{ $root.Values.bootstrapAdmin.secretKey }}
+            path: password
+      {{- end }}
       - name: state
         {{- if $v.persistence.enabled }}
         persistentVolumeClaim:

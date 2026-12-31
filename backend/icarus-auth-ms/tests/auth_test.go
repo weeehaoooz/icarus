@@ -53,6 +53,7 @@ func TestAuthFlowModular(t *testing.T) {
 
 	// 4. Initialize Handler Server
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -393,6 +394,7 @@ func TestBruteForceProtection(t *testing.T) {
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -489,12 +491,13 @@ func TestAdminContextualUserRoleAssignment(t *testing.T) {
 	defer dbConn.Close()
 
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
-	if err := repo.SeedDefaultRBAC(); err != nil {
+	if err := seedTestAdmin(repo); err != nil {
 		t.Fatalf("SeedDefaultRBAC failed: %v", err)
 	}
 
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)

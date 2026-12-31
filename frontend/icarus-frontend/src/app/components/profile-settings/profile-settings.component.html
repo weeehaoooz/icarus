@@ -90,6 +90,11 @@
         <talos-card-body>
           <h3 class="panel-section-title">Update Identity Password</h3>
           <p class="section-desc">Change the credentials used to verify your identity on system login.</p>
+          @if (mustChangePassword()) {
+            <talos-alert severity="warning" class="form-alert">
+              You must set a new password (at least 12 characters) before your account's roles are available.
+            </talos-alert>
+          }
 
           @if (passwordSuccessMessage()) {
             <talos-alert severity="success" [dismissible]="true" (dismiss)="passwordSuccessMessage.set(null)" class="form-alert">

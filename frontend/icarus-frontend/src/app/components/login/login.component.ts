@@ -50,9 +50,10 @@ export class LoginComponent {
     this.errorMessage.set(null);
 
     this.authService.login(this.username, this.password).subscribe({
-      next: () => {
+      next: (res) => {
         this.isLoading.set(false);
-        this.router.navigate(['/dashboard']);
+        // A bootstrapped admin must set their own password first (Security WP4).
+        this.router.navigate(res?.must_change_password ? ['/dashboard/profile-settings'] : ['/dashboard']);
       },
       error: (err) => {
         this.isLoading.set(false);

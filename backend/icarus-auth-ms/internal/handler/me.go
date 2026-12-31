@@ -230,6 +230,11 @@ func (s *HandlerServer) MeChangePasswordHandler(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	if user.MustChangePassword && (req.NewPassword == req.OldPassword || len(req.NewPassword) < 12) {
+		s.respondWithError(w, http.StatusBadRequest, "new password must differ from the current one and be at least 12 characters")
+		return
+	}
+
 	// Hash new password
 	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
@@ -237,9 +242,9 @@ func (s *HandlerServer) MeChangePasswordHandler(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	err = s.Repo.UpdateUser(user.ID, username, user.Email, user.FirstName, user.LastName, string(hashedBytes))
-	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to change password: "+err.Error())
+	// Also clears must_change_password (Security WP4, F8).
+	if err := s.Repo.SetUserPassword(user.ID, string(hashedBytes), false); err != nil {
+		s.respondWithError(w, http.StatusInternalServerError, "failed to change password")
 		return
 	}
 

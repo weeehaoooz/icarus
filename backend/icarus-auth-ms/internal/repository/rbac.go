@@ -5,95 +5,57 @@ import (
 	"errors"
 	"fmt"
 	"icarus-auth-ms/internal/models"
-	"log"
 	"strings"
 	"time"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
-// SeedDefaultRBAC seeds the default admin user.
-func (r *SQLRepository) SeedDefaultRBAC() error {
-	log.Println("Seeding default admin user...")
+// PlatformAdminRoleID is the system-scope admin role (system-tenant / icarus-auth-ms).
+const PlatformAdminRoleID = "icarus-auth-ms:admin"
 
-	var adminExists bool
+// AssignPlatformAdminRole grants the platform admin role to a user, idempotently.
+// The first admin is created by internal/bootstrap (Security WP4, F8); there is no
+// default admin account any more.
+func (r *SQLRepository) AssignPlatformAdminRole(userID int64) error {
+	var has bool
 	var err error
 	if r.driver == "postgres" {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE username = $1)", "admin").Scan(&adminExists)
+		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = $1 AND role_id = $2)", userID, PlatformAdminRoleID).Scan(&has)
 	} else {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", "admin").Scan(&adminExists)
+		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = ? AND role_id = ?)", userID, PlatformAdminRoleID).Scan(&has)
 	}
 	if err != nil {
-		return fmt.Errorf("failed to check admin user: %w", err)
+		return fmt.Errorf("check platform admin role: %w", err)
 	}
-
-	var adminUserID int64
-	if !adminExists {
-		hashedBytes, err := bcrypt.GenerateFromPassword([]byte("admin123"), bcrypt.DefaultCost)
-		if err != nil {
-			return fmt.Errorf("failed to hash admin password: %w", err)
-		}
-		passwordHash := string(hashedBytes)
-
-		if r.driver == "postgres" {
-			err = r.db.QueryRow(`
-				INSERT INTO users (username, email, first_name, last_name, password_hash) 
-				VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-				"admin", "admin@example.com", "System", "Admin", passwordHash).Scan(&adminUserID)
-		} else {
-			res, err := r.db.Exec(`
-				INSERT INTO users (username, email, first_name, last_name, password_hash) 
-				VALUES (?, ?, ?, ?, ?)`,
-				"admin", "admin@example.com", "System", "Admin", passwordHash)
-			if err == nil {
-				adminUserID, err = res.LastInsertId()
-			}
-		}
-		if err != nil {
-			return fmt.Errorf("failed to create admin user: %w", err)
-		}
-		log.Printf("Seeded user admin (ID: %d) with password admin123", adminUserID)
-	} else {
-		if r.driver == "postgres" {
-			err = r.db.QueryRow("SELECT id FROM users WHERE username = $1", "admin").Scan(&adminUserID)
-		} else {
-			err = r.db.QueryRow("SELECT id FROM users WHERE username = ?", "admin").Scan(&adminUserID)
-		}
-		if err != nil {
-			return fmt.Errorf("failed to get existing admin user ID: %w", err)
-		}
+	if has {
+		return nil
 	}
-
-	var userHasRole bool
+	id := fmt.Sprintf("platform-admin-%d", userID)
 	if r.driver == "postgres" {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = $1 AND role_id = $2)", adminUserID, "icarus-auth-ms:admin").Scan(&userHasRole)
+		_, err = r.db.Exec(`INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) VALUES ($1, $2, $3, $4, $5)`,
+			id, userID, "system-tenant", "icarus-auth-ms", PlatformAdminRoleID)
 	} else {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = ? AND role_id = ?)", adminUserID, "icarus-auth-ms:admin").Scan(&userHasRole)
+		_, err = r.db.Exec(`INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) VALUES (?, ?, ?, ?, ?)`,
+			id, userID, "system-tenant", "icarus-auth-ms", PlatformAdminRoleID)
 	}
 	if err != nil {
-		return fmt.Errorf("failed to check admin user role mapping: %w", err)
+		return fmt.Errorf("assign platform admin role: %w", err)
 	}
-
-	if !userHasRole {
-		if r.driver == "postgres" {
-			_, err = r.db.Exec(`
-				INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-				VALUES ($1, $2, $3, $4, $5)`,
-				"seed-user-admin-role", adminUserID, "system-tenant", "icarus-auth-ms", "icarus-auth-ms:admin")
-		} else {
-			_, err = r.db.Exec(`
-				INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-				VALUES (?, ?, ?, ?, ?)`,
-				"seed-user-admin-role", adminUserID, "system-tenant", "icarus-auth-ms", "icarus-auth-ms:admin")
-		}
-		if err != nil {
-			return fmt.Errorf("failed to assign admin role to admin user: %w", err)
-		}
-		log.Println("Assigned role admin to user admin")
-	}
-
-	log.Println("Admin user seeding completed successfully!")
 	return nil
+}
+
+// CountActivePlatformAdmins counts active users holding the platform admin role.
+func (r *SQLRepository) CountActivePlatformAdmins() (int, error) {
+	q := `SELECT COUNT(DISTINCT utmr.user_id) FROM user_tenant_module_roles utmr
+		JOIN users u ON u.id = utmr.user_id
+		WHERE utmr.role_id = ? AND utmr.tenant_id = 'system-tenant' AND u.is_active = ?`
+	if r.driver == "postgres" {
+		q = `SELECT COUNT(DISTINCT utmr.user_id) FROM user_tenant_module_roles utmr
+		JOIN users u ON u.id = utmr.user_id
+		WHERE utmr.role_id = $1 AND utmr.tenant_id = 'system-tenant' AND u.is_active = $2`
+	}
+	var n int
+	err := r.db.QueryRow(q, PlatformAdminRoleID, true).Scan(&n)
+	return n, err
 }
 
 // ListUsers retrieves all users and their roles.

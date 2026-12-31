@@ -10,6 +10,9 @@ type User struct {
 	LastName     string    `json:"last_name"`
 	PasswordHash string    `json:"-"`
 	IsActive     bool      `json:"is_active"`
+	// MustChangePassword is set on bootstrapped admins (Security WP4, F8). Until the
+	// user changes their password, login and refresh issue tokens with no roles.
+	MustChangePassword bool `json:"must_change_password"`
 	CreatedAt    time.Time `json:"created_at"`
 	Roles        []string  `json:"roles,omitempty"`
 }

@@ -35,9 +35,19 @@ scripts/k8s-local.sh down --purge-data --dry-run   # show what a full wipe would
 ```
 
 - The script only ever talks to the `docker-desktop` context and refuses EKS/stg/prd contexts.
-- Images are not pushed anywhere. In kind mode Docker Desktop serves local images to the nodes through its registry mirror, so `values-local.yaml` uses `pullPolicy: IfNotPresent` (not `Never`).
+- Images are not pushed anywhere. In kind mode Docker Desktop serves local images to the nodes through its registry mirror, so `values-local.yaml` uses `pullPolicy: Always` (not `Never`; and not `IfNotPresent`, because the reused `:local` tag would keep stale images).
 - The frontend's nginx is the only entry point. It maps `/api/<service>/*` to `/api/v1/*` and returns 404 for `/internal/*`, the admin gateway and module registration.
-- Until Security WP4, the seeded `admin` / `admin123` account exists. Do not expose this deployment beyond localhost.
+- **First admin (Security WP4):** there is no default account. `values-local.yaml` sets `global.icarusEnv: dev`, so on an empty database auth-ms generates a password for `admin` and prints it once: `scripts/k8s-local.sh logs auth-ms | grep bootstrap`. Sign in, and the console sends you to Profile settings to set your own password (12+ characters); until then the account's tokens carry no roles. An older local database whose `admin` still uses `admin123` keeps working in dev, with a warning at startup.
+- Self-registration is off. Set `ICARUS_ALLOW_SELF_REGISTRATION=true` via `authMs.extraEnv` to enable it.
 
 ## 5. Shared environment (EKS, planned)
-Same chart, with: images in ECR (or GHCR), `ingress.enabled: true` with `className: alb` (AWS Load Balancer Controller) in front of the frontend Service, an EBS-backed StorageClass for the PVCs, and TLS. Do not deploy a shared environment before Security WP2–WP4 (internal listener, admin gates, no `admin123`) and WP7 (signing key from a Secret).
+Same chart, with: images in ECR (or GHCR), `ingress.enabled: true` with `className: alb` (AWS Load Balancer Controller) in front of the frontend Service, an EBS-backed StorageClass for the PVCs, and TLS. Do not deploy a shared environment before Security WP7 (signing key from a Secret); WP2–WP4 are done.
+
+First admin outside dev: leave `global.icarusEnv` empty and create the bootstrap Secret before installing, or auth-ms refuses to start:
+
+```bash
+kubectl --context <ctx> -n icarus create secret generic icarus-bootstrap-admin --from-literal=password='<12+ chars>'
+helm upgrade --install icarus helm/icarus --set bootstrapAdmin.existingSecret=icarus-bootstrap-admin ...
+```
+
+The admin must change that password at first login. auth-ms also refuses to start while `admin` still accepts `admin123`; to fix an existing database, supply the Secret and restart, which replaces the password and revokes that account's sessions.

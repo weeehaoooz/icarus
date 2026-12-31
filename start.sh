@@ -17,7 +17,7 @@ done
 
 # 1. Run Auth Service
 echo "Starting Auth Service (icarus-auth-ms)..."
-cd "$ROOT/backend/icarus-auth-ms" && ICARUS_SERVICE_KEYS_DIR="$KEYS" go run cmd/auth-server/main.go &
+cd "$ROOT/backend/icarus-auth-ms" && ICARUS_ENV=dev ICARUS_SERVICE_KEYS_DIR="$KEYS" go run cmd/auth-server/main.go &
 
 # 2. Run Admin Service
 echo "Starting Admin Service (icarus-admin-ms)..."

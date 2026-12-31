@@ -8,6 +8,7 @@
 
 global:
   environment: production
+  icarusEnv: ""          # "dev" relaxes auth-ms startup checks (generated admin password, admin123 warning only). Never in shared envs.
 
 authMs:
   enabled: true
@@ -101,6 +102,17 @@ frontend:
 # RSA key per calling service into <release>-service-keys and keeps it on upgrades.
 serviceAuth:
   existingSecret: ""     # or a Secret with svc-admin-ms.pem and svc-workflow-ms.pem
+
+# First platform admin (Security WP4). There is no default admin. Outside dev,
+# auth-ms refuses to start until a platform admin exists, so on a fresh install
+# create a Secret first, e.g.
+#   kubectl create secret generic icarus-bootstrap-admin --from-literal=password='<12+ chars>'
+# and set existingSecret to its name. The admin must change the password at first
+# login. Remove the Secret afterwards if you like; it is only read when needed.
+bootstrapAdmin:
+  username: admin
+  existingSecret: ""
+  secretKey: password
 
 # Optional Ingress in front of the frontend Service only.
 ingress:

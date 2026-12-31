@@ -154,6 +154,10 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 		s.respondWithError(w, http.StatusUnauthorized, "account is disabled")
 		return
 	}
+	if user.MustChangePassword {
+		s.respondWithError(w, http.StatusForbidden, "password change required")
+		return
+	}
 
 	// The user must hold a role in this tenant and module before a token scoped to
 	// them is minted (F3).

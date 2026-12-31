@@ -1,6 +1,7 @@
 package main
 
 import (
+	"icarus-auth-ms/internal/bootstrap"
 	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/handler"
 	"icarus-auth-ms/internal/repository"
@@ -62,8 +63,13 @@ func main() {
 	defer dbConn.Close()
 
 	repo := repository.NewSQLRepository(dbConn, dbDriver)
-	if err := repo.SeedDefaultRBAC(); err != nil {
-		log.Fatalf("Failed to seed default RBAC data: %v", err)
+	// First platform admin (Security WP4, F8): from env or a Secret, never a default.
+	bootCfg, err := bootstrap.ConfigFromEnv()
+	if err != nil {
+		log.Fatalf("Bootstrap admin config: %v", err)
+	}
+	if err := bootstrap.Run(repo, bootCfg, log.Printf); err != nil {
+		log.Fatalf("Refusing to start: %v", err)
 	}
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 
@@ -87,6 +93,11 @@ func main() {
 
 	server := handler.NewHandlerServer(repo, tokenMgr)
 	defer server.SecLogger.Close()
+	// Public self-registration is off unless explicitly enabled (Security WP4, F9).
+	server.AllowSelfRegistration = strings.EqualFold(os.Getenv("ICARUS_ALLOW_SELF_REGISTRATION"), "true")
+	if server.AllowSelfRegistration {
+		log.Println("Self-registration is ENABLED (POST /api/v1/register)")
+	}
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)

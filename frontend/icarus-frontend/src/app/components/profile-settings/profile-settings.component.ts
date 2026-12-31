@@ -39,6 +39,7 @@ interface UserProfile {
 })
 export class ProfileSettingsComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  readonly mustChangePassword = this.authService.mustChangePassword;
 
   readonly userProfile = signal<UserProfile | null>(null);
   readonly isLoadingProfile = signal(false);
@@ -126,6 +127,10 @@ export class ProfileSettingsComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.passwordSuccessMessage.set('Password changed successfully.');
+        if (this.mustChangePassword()) {
+          // Get a token with the account's roles now that the change is done.
+          this.authService.refresh().subscribe();
+        }
         this.passwordForm = { oldPassword: '', newPassword: '', confirmPassword: '' };
         this.isChangingPassword.set(false);
       },

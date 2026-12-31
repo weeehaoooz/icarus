@@ -50,8 +50,8 @@ func (r *SQLRepository) GetUserByUsername(username string) (*models.User, error)
 	var emailVal, firstNameVal, lastNameVal sql.NullString
 
 	if r.driver == "postgres" {
-		row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, created_at FROM users WHERE username = $1`, username)
-		err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &u.CreatedAt)
+		row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, must_change_password, created_at FROM users WHERE username = $1`, username)
+		err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &u.MustChangePassword, &u.CreatedAt)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, errors.New("user not found")
@@ -65,10 +65,10 @@ func (r *SQLRepository) GetUserByUsername(username string) (*models.User, error)
 		return &u, nil
 	}
 
-	row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, created_at FROM users WHERE username = ?`, username)
+	row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, must_change_password, created_at FROM users WHERE username = ?`, username)
 
 	var createdAtStr string
-	err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &createdAtStr)
+	err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &u.MustChangePassword, &createdAtStr)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New("user not found")
@@ -94,8 +94,8 @@ func (r *SQLRepository) GetUserByID(id int64) (*models.User, error) {
 	var emailVal, firstNameVal, lastNameVal sql.NullString
 
 	if r.driver == "postgres" {
-		row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, created_at FROM users WHERE id = $1`, id)
-		err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &u.CreatedAt)
+		row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, must_change_password, created_at FROM users WHERE id = $1`, id)
+		err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &u.MustChangePassword, &u.CreatedAt)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, errors.New("user not found")
@@ -109,10 +109,10 @@ func (r *SQLRepository) GetUserByID(id int64) (*models.User, error) {
 		return &u, nil
 	}
 
-	row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, created_at FROM users WHERE id = ?`, id)
+	row := r.db.QueryRow(`SELECT id, username, email, first_name, last_name, password_hash, is_active, must_change_password, created_at FROM users WHERE id = ?`, id)
 
 	var createdAtStr string
-	err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &createdAtStr)
+	err := row.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.PasswordHash, &u.IsActive, &u.MustChangePassword, &createdAtStr)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New("user not found")
@@ -130,4 +130,15 @@ func (r *SQLRepository) GetUserByID(id int64) (*models.User, error) {
 	}
 
 	return &u, nil
+}
+
+// SetUserPassword replaces a user's password hash and sets must_change_password.
+func (r *SQLRepository) SetUserPassword(id int64, passwordHash string, mustChange bool) error {
+	var err error
+	if r.driver == "postgres" {
+		_, err = r.db.Exec(`UPDATE users SET password_hash = $1, must_change_password = $2 WHERE id = $3`, passwordHash, mustChange, id)
+	} else {
+		_, err = r.db.Exec(`UPDATE users SET password_hash = ?, must_change_password = ? WHERE id = ?`, passwordHash, mustChange, id)
+	}
+	return err
 }
