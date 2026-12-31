@@ -54,7 +54,8 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusNotFound, "step not found")
 		return
 	}
-	if !s.isAuthorizedApprover(claims, step) {
+	requester := s.requesterOfStep(step)
+	if !s.isAuthorizedApprover(claims, step, requester) {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType:      securitylog.DomainAccessControl,
 			Action:         "DELEGATE_STEP",
@@ -67,6 +68,21 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 			Details:        map[string]interface{}{"reason": "not an assigned approver for this step"},
 		})
 		s.respondWithError(w, http.StatusForbidden, "not an assigned approver for this step")
+		return
+	}
+	if *body.DelegateToUser == requester {
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAccessControl,
+			Action:         "DELEGATE_STEP",
+			Severity:       securitylog.SeverityWarn,
+			Actor:          claims.Subject,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("step:%s", stepID),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "cannot delegate to the requester"},
+		})
+		s.respondWithError(w, http.StatusForbidden, "cannot delegate a step to the requester")
 		return
 	}
 
@@ -116,7 +132,7 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 		s.respondWithError(w, http.StatusNotFound, "step not found")
 		return
 	}
-	if !s.isAuthorizedApprover(claims, step) {
+	if !s.isAuthorizedApprover(claims, step, s.requesterOfStep(step)) {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType:      securitylog.DomainAccessControl,
 			Action:         newStatus + "_STEP",
@@ -206,10 +222,14 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 	})
 }
 
-// isAuthorizedApprover checks if the acting user is the direct assignee, holds the assigned role, or is a platform admin.
-func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *models.ExecutionNode) bool {
-	// Platform admins are authorized approvers (a scoped admin role is not; F7).
-	// The requester-is-approver check is WP5 (F10).
+// isAuthorizedApprover checks if the acting user may act on the step: never the
+// requester (WP5, F10; no admin override), otherwise the direct assignee, a holder
+// of the assigned role, or a platform admin (a scoped admin role is not; F7).
+// An unknown requester ("") fails closed.
+func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *models.ExecutionNode, requesterID string) bool {
+	if claims == nil || requesterID == "" || requesterID == claims.Subject {
+		return false
+	}
 	if isPlatformAdmin(claims) {
 		return true
 	}

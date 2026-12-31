@@ -87,13 +87,13 @@ func TestWP3_ScopedAdminIsNotAnApprover(t *testing.T) {
 	s := &HandlerServer{}
 	role, other := "approvers", "someone-else"
 	step := &models.ExecutionNode{AssignedToRole: &role, AssignedToUserID: &other}
-	if !s.isAuthorizedApprover(&wp3PlatformAdmin, step) {
+	if !s.isAuthorizedApprover(&wp3PlatformAdmin, step, "requester") {
 		t.Errorf("platform admin should be an authorized approver")
 	}
-	if s.isAuthorizedApprover(&wp3TenantAdmin, step) {
+	if s.isAuthorizedApprover(&wp3TenantAdmin, step, "requester") {
 		t.Errorf("tenant-scoped admin role must not make an approver")
 	}
-	if s.isAuthorizedApprover(&wp3ModuleOwner, step) {
+	if s.isAuthorizedApprover(&wp3ModuleOwner, step, "requester") {
 		t.Errorf("module owner without the assigned role must not be an approver")
 	}
 }

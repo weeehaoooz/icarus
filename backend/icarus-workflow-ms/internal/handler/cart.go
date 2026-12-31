@@ -55,8 +55,8 @@ func (s *HandlerServer) ListCartsHandler(w http.ResponseWriter, r *http.Request)
 func (s *HandlerServer) GetCartHandler(w http.ResponseWriter, r *http.Request) {
 	cartID := r.PathValue("cart_id")
 	cart, err := s.Repo.GetCart(cartID)
-	if err != nil {
-		s.respondWithError(w, http.StatusNotFound, err.Error())
+	if err != nil || !s.canViewCart(s.claimsFrom(r), cart) {
+		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, cart)
@@ -69,6 +69,9 @@ func (s *HandlerServer) AddCartItemHandler(w http.ResponseWriter, r *http.Reques
 	cart, err := s.Repo.GetCart(cartID)
 	if err != nil {
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
+		return
+	}
+	if !s.requireCartOwner(w, cart, s.claimsFrom(r)) {
 		return
 	}
 	if cart.Status != "DRAFT" {
@@ -113,6 +116,9 @@ func (s *HandlerServer) RemoveCartItemHandler(w http.ResponseWriter, r *http.Req
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
+	if !s.requireCartOwner(w, cart, s.claimsFrom(r)) {
+		return
+	}
 	if cart.Status != "DRAFT" {
 		s.respondWithError(w, http.StatusBadRequest, "cannot remove items from a submitted cart")
 		return
@@ -136,8 +142,7 @@ func (s *HandlerServer) SubmitCartHandler(w http.ResponseWriter, r *http.Request
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 	if cart.Status != "DRAFT" {
@@ -334,8 +339,7 @@ func (s *HandlerServer) WithdrawCartHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 	if cart.Status != "SUBMITTED" && cart.Status != "IN_PROGRESS" {
@@ -381,8 +385,7 @@ func (s *HandlerServer) BumpCartHandler(w http.ResponseWriter, r *http.Request) 
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 	if cart.Status != "SUBMITTED" && cart.Status != "IN_PROGRESS" {
@@ -534,8 +537,7 @@ func (s *HandlerServer) DeleteCartHandler(w http.ResponseWriter, r *http.Request
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 
