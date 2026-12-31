@@ -1,13 +1,57 @@
-import { Component, signal, inject, OnInit, computed } from '@angular/core';
+import { Component, signal, inject, OnInit, computed, viewChild, TemplateRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { WorkflowService, Workflow } from '../../services/workflow.service';
 import { AdminService } from '../../services/admin.service';
 import { DagPreviewComponent, FormNode } from '../workflow-builder/dag-preview/dag-preview.component';
 
+// Talos UI
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import {
+  TalosAlertComponent,
+  TalosSpinnerComponent,
+  TalosDialogService,
+  TalosDialogRef,
+  TalosDialogHeaderComponent,
+  TalosDialogContentComponent,
+  TalosDialogFooterComponent
+} from '@talos-ui/angular/feedback';
+import {
+  TalosCardComponent,
+  TalosCardHeaderComponent,
+  TalosCardBodyComponent,
+  TalosCardActionsDirective
+} from '@talos-ui/angular/layout';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosFormFieldComponent, SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import { LucideArrowLeft, LucidePlus, LucideSquarePen, LucideUsers, LucideX } from '@lucide/angular';
+
 @Component({
   selector: 'app-workflow-details',
-  imports: [FormsModule, DagPreviewComponent, RouterLink],
+  imports: [
+    FormsModule,
+    DagPreviewComponent,
+    RouterLink,
+    TalosButtonDirective,
+    TalosAlertComponent,
+    TalosSpinnerComponent,
+    TalosDialogHeaderComponent,
+    TalosDialogContentComponent,
+    TalosDialogFooterComponent,
+    TalosCardComponent,
+    TalosCardHeaderComponent,
+    TalosCardBodyComponent,
+    TalosCardActionsDirective,
+    TalosStatusTagComponent,
+    TalosFormFieldComponent,
+    SelectInputComponent,
+    OptionComponent,
+    LucideArrowLeft,
+    LucidePlus,
+    LucideSquarePen,
+    LucideUsers,
+    LucideX
+  ],
   templateUrl: './workflow-details.component.html',
   styleUrl: './workflow-details.component.scss',
 })
@@ -16,6 +60,10 @@ export class WorkflowDetailsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly dialog = inject(TalosDialogService);
+
+  private readonly mapDialogTpl = viewChild.required<TemplateRef<unknown>>('mapDialog');
+  private mapDialogRef: TalosDialogRef | null = null;
 
   readonly workflow = signal<Workflow | null>(null);
   readonly roles = signal<any[]>([]);
@@ -26,13 +74,11 @@ export class WorkflowDetailsComponent implements OnInit {
   // Mapped role IDs for this workflow
   readonly mappedRoleIds = signal<string[]>([]);
 
-  // Map role modal
-  readonly showMapModal = signal(false);
+  // Map role dialog
   readonly selectedRoleId = signal('');
   readonly isMapping = signal(false);
 
   // Unmap confirm dialog
-  readonly showUnmapConfirm = signal(false);
   readonly unmappingRoleId = signal('');
   readonly isUnmapping = signal(false);
 
@@ -102,22 +148,28 @@ export class WorkflowDetailsComponent implements OnInit {
     });
   }
 
-  statusClass(status: string): string {
-    if (status === 'ACTIVE') return 'status-active';
-    if (status === 'SUPERSEDED') return 'status-superseded';
-    return 'status-draft';
+  /** Maps a workflow definition status onto a Talos status-tag tone. */
+  statusTag(status: string): string {
+    if (status === 'ACTIVE') return 'SUCCESS';
+    if (status === 'SUPERSEDED') return 'TERMINATED';
+    return 'DRAFT';
   }
 
-  // ── Map modal ──────────────────────────────────────────────────────────────
+  // ── Map dialog ─────────────────────────────────────────────────────────────
 
   openMapModal(): void {
     this.selectedRoleId.set('');
     this.error.set(null);
-    this.showMapModal.set(true);
+    this.mapDialogRef = this.dialog.open(this.mapDialogTpl(), {
+      size: 'md',
+      maxWidth: '30rem',
+      ariaLabel: 'Assign role to workflow',
+    });
+    this.mapDialogRef.closed.subscribe(() => (this.mapDialogRef = null));
   }
 
   closeMapModal(): void {
-    this.showMapModal.set(false);
+    this.mapDialogRef?.close();
   }
 
   confirmMap(): void {
@@ -145,12 +197,23 @@ export class WorkflowDetailsComponent implements OnInit {
 
   promptUnmap(roleId: string): void {
     this.unmappingRoleId.set(roleId);
-    this.showUnmapConfirm.set(true);
-  }
-
-  cancelUnmap(): void {
-    this.showUnmapConfirm.set(false);
-    this.unmappingRoleId.set('');
+    this.dialog
+      .confirm({
+        title: 'Remove Role Assignment',
+        message:
+          `Are you sure you want to remove role "${roleId}" from this workflow? ` +
+          'Future requests for this role will fall back to auto-approve.',
+        confirmText: 'Yes, Remove',
+        cancelText: 'Cancel',
+        variant: 'danger',
+      })
+      .closed.subscribe(confirmed => {
+        if (confirmed) {
+          this.confirmUnmap();
+        } else {
+          this.unmappingRoleId.set('');
+        }
+      });
   }
 
   confirmUnmap(): void {
@@ -160,7 +223,7 @@ export class WorkflowDetailsComponent implements OnInit {
     this.workflowService.unmapWorkflowFromRole(roleId).subscribe({
       next: () => {
         this.isUnmapping.set(false);
-        this.showUnmapConfirm.set(false);
+        this.unmappingRoleId.set('');
         this.mappedRoleIds.update(ids => ids.filter(id => id !== roleId));
         this.success.set(`Role "${roleId}" was removed from this workflow.`);
         setTimeout(() => this.success.set(null), 4000);
@@ -168,7 +231,7 @@ export class WorkflowDetailsComponent implements OnInit {
       error: err => {
         this.error.set(err.error?.error ?? 'Failed to unmap role.');
         this.isUnmapping.set(false);
-        this.showUnmapConfirm.set(false);
+        this.unmappingRoleId.set('');
       },
     });
   }

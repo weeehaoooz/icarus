@@ -1,4 +1,4 @@
-<section class="my-policies-container animate-fade-in">
+<section class="my-policies-container">
   <!-- Page Header -->
   <header class="page-header">
     <div>
@@ -19,11 +19,11 @@
       <talos-card-body>
         @if (isLoadingProfile()) {
           <div class="identity-card-content">
-            <div class="skeleton skeleton-avatar"></div>
-            <div class="identity-info" style="width: 100%;">
-              <div class="skeleton skeleton-name"></div>
-              <div class="skeleton skeleton-username"></div>
-              <div class="skeleton skeleton-email"></div>
+            <talos-skeleton variant="circular" width="70px" height="70px" ariaLabel="Loading profile" />
+            <div class="identity-info skeleton-stack">
+              <talos-skeleton variant="text" width="180px" height="1.5rem" />
+              <talos-skeleton variant="text" width="100px" height="0.9rem" />
+              <talos-skeleton variant="text" width="220px" height="0.85rem" />
             </div>
           </div>
         } @else {
@@ -73,6 +73,7 @@
                 talosButton
                 variant="ghost"
                 size="xs"
+                [iconOnly]="true"
                 class="affix-interactive"
                 (click)="roleSearchQuery.set('')"
                 aria-label="Clear search"
@@ -127,6 +128,7 @@
                 talosButton
                 variant="ghost"
                 size="xs"
+                [iconOnly]="true"
                 class="affix-interactive"
                 (click)="permissionSearchQuery.set('')"
                 aria-label="Clear search"

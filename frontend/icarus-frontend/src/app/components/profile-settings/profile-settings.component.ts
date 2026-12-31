@@ -3,12 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 
 // Talos UI
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosPasswordInputComponent } from '@weeehaoooz/talos-ui/form/password-input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
+import {
+  TalosFormFieldComponent,
+  TalosInputDirective,
+  TalosPasswordInputComponent
+} from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
 
 interface UserProfile {
   id: number;
@@ -27,6 +29,7 @@ interface UserProfile {
     TalosPasswordInputComponent,
     TalosButtonDirective,
     TalosAlertComponent,
+    TalosSpinnerComponent,
     TalosCardComponent,
     TalosCardBodyComponent,
     TalosFormFieldComponent
@@ -36,6 +39,7 @@ interface UserProfile {
 })
 export class ProfileSettingsComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  readonly mustChangePassword = this.authService.mustChangePassword;
 
   readonly userProfile = signal<UserProfile | null>(null);
   readonly isLoadingProfile = signal(false);
@@ -123,6 +127,10 @@ export class ProfileSettingsComponent implements OnInit {
     }).subscribe({
       next: () => {
         this.passwordSuccessMessage.set('Password changed successfully.');
+        if (this.mustChangePassword()) {
+          // Get a token with the account's roles now that the change is done.
+          this.authService.refresh().subscribe();
+        }
         this.passwordForm = { oldPassword: '', newPassword: '', confirmPassword: '' };
         this.isChangingPassword.set(false);
       },

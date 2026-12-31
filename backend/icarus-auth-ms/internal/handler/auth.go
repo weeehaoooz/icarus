@@ -4,9 +4,11 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"icarus-auth-ms/internal/ldap"
 	"icarus-auth-ms/internal/models"
+	"icarus-auth-ms/internal/repository"
 	"icarus-auth-ms/internal/securitylog"
 	"log"
 	"net/http"
@@ -55,6 +57,26 @@ func (s *HandlerServer) RegisterHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Off by default (Security WP4, F9); accounts are created by admins.
+	if !s.AllowSelfRegistration {
+		s.respondWithError(w, http.StatusForbidden, "self-registration is disabled")
+		return
+	}
+	clientIP := securitylog.GetClientIP(r)
+	if s.RegisterLimiter != nil && !s.RegisterLimiter.Allow(clientIP) {
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType: securitylog.DomainUserMgmt,
+			Action:    "REGISTER_USER",
+			Severity:  securitylog.SeverityWarn,
+			ActorIP:   clientIP,
+			UserAgent: r.UserAgent(),
+			Status:    securitylog.StatusFailure,
+			Details:   map[string]interface{}{"reason": "rate limited"},
+		})
+		s.respondWithError(w, http.StatusTooManyRequests, "too many requests")
+		return
+	}
+
 	var req RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		s.respondWithError(w, http.StatusBadRequest, "invalid request body")
@@ -74,7 +96,7 @@ func (s *HandlerServer) RegisterHandler(w http.ResponseWriter, r *http.Request) 
 
 	userID, err := s.Repo.CreateUser(req.Username, req.Email, req.FirstName, req.LastName, string(hashedBytes))
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
+		if errors.Is(err, repository.ErrPrincipalNameTaken) || strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType: securitylog.DomainUserMgmt,
 				Action:    "REGISTER_USER",
@@ -88,7 +110,8 @@ func (s *HandlerServer) RegisterHandler(w http.ResponseWriter, r *http.Request) 
 			s.respondWithError(w, http.StatusConflict, "username already exists")
 			return
 		}
-		s.respondWithError(w, http.StatusInternalServerError, "failed to register user: "+err.Error())
+		log.Printf("register user: %v", err)
+		s.respondWithError(w, http.StatusInternalServerError, "failed to register user")
 		return
 	}
 
@@ -182,7 +205,7 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 				userID, createErr := s.Repo.CreateUser(ldapUser.Username, ldapUser.Email, ldapUser.FirstName, ldapUser.LastName, string(hashedBytes))
 				if createErr != nil {
-					s.respondWithError(w, http.StatusInternalServerError, "failed to provision LDAP user: "+createErr.Error())
+					s.serverError(w, r, http.StatusInternalServerError, "failed to provision LDAP user", createErr)
 					return
 				}
 
@@ -298,15 +321,7 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Generate access token (5 mins)
-	resolvedRoles, resolvedPermissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, "system-tenant", "icarus-auth-ms")
-	if err != nil {
-		resolvedRoles = []string{}
-		resolvedPermissions = []string{}
-	}
-	ownedModules, err := s.Repo.GetUserOwnedModules(user.ID)
-	if err != nil {
-		ownedModules = []string{}
-	}
+	resolvedRoles, resolvedPermissions, ownedModules := s.systemGrants(user)
 	accessToken, err := s.TokenMgr.GenerateUserTokenWithRoles(user.Username, resolvedRoles, resolvedPermissions, ownedModules)
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate access token")
@@ -338,10 +353,7 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		Details:        map[string]interface{}{"auth_method": authMethod},
 	})
 
-	s.respondWithJSON(w, http.StatusOK, map[string]string{
-		"access_token":  accessToken,
-		"refresh_token": rawRefreshToken,
-	})
+	s.respondWithJSON(w, http.StatusOK, tokenResponse(accessToken, rawRefreshToken, user))
 }
 
 // RefreshHandler rotates the refresh token and issues a new access token.
@@ -421,15 +433,7 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Generate new access token
-	resolvedRoles, resolvedPermissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, "system-tenant", "icarus-auth-ms")
-	if err != nil {
-		resolvedRoles = []string{}
-		resolvedPermissions = []string{}
-	}
-	ownedModules, err := s.Repo.GetUserOwnedModules(user.ID)
-	if err != nil {
-		ownedModules = []string{}
-	}
+	resolvedRoles, resolvedPermissions, ownedModules := s.systemGrants(user)
 	newAccessToken, err := s.TokenMgr.GenerateUserTokenWithRoles(user.Username, resolvedRoles, resolvedPermissions, ownedModules)
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate access token")
@@ -460,10 +464,7 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 		Status:         securitylog.StatusSuccess,
 	})
 
-	s.respondWithJSON(w, http.StatusOK, map[string]string{
-		"access_token":  newAccessToken,
-		"refresh_token": newRawRefreshToken,
-	})
+	s.respondWithJSON(w, http.StatusOK, tokenResponse(newAccessToken, newRawRefreshToken, user))
 }
 
 // LogoutHandler revokes refresh token(s) for the session or user.
@@ -485,7 +486,7 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		parts := strings.Split(authHeader, " ")
 		if len(parts) == 2 && strings.ToLower(parts[0]) == "bearer" {
 			claims, err := s.TokenMgr.VerifyToken(parts[1])
-			if err == nil && claims != nil && claims.Subject != "" {
+			if err == nil && claims != nil && claims.Type == "user" && claims.Subject != "" {
 				if user, getErr := s.Repo.GetUserByUsername(claims.Subject); getErr == nil {
 					currentUser = user
 				}
@@ -587,3 +588,31 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	s.respondWithJSON(w, http.StatusOK, map[string]string{"message": "logged out successfully"})
 }
 
+
+// systemGrants resolves the roles, permissions and owned modules for an unscoped
+// token. A user who must change their password gets none (Security WP4, F8): the
+// token is good for /me and the password change only, in every service.
+func (s *HandlerServer) systemGrants(user *models.User) (roles, permissions, ownedModules []string) {
+	if user.MustChangePassword {
+		return []string{}, []string{}, []string{}
+	}
+	roles, permissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, "system-tenant", "icarus-auth-ms")
+	if err != nil {
+		roles, permissions = []string{}, []string{}
+	}
+	ownedModules, err = s.Repo.GetUserOwnedModules(user.ID)
+	if err != nil {
+		ownedModules = []string{}
+	}
+	return roles, permissions, ownedModules
+}
+
+// tokenResponse is the login/refresh body. must_change_password is only present when
+// set, so the usual response stays a flat string map.
+func tokenResponse(accessToken, refreshToken string, user *models.User) map[string]interface{} {
+	out := map[string]interface{}{"access_token": accessToken, "refresh_token": refreshToken}
+	if user.MustChangePassword {
+		out["must_change_password"] = true
+	}
+	return out
+}

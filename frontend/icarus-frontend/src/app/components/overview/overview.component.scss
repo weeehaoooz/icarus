@@ -16,7 +16,7 @@
   }
 
   .overview-subtitle {
-    color: var(--text-muted);
+    color: var(--talos-text-muted);
     font-size: 0.95rem;
   }
 }
@@ -27,69 +27,9 @@
   margin-bottom: 28px;
 }
 
-/* ─── Stat Card Grid ─────────────────────────────────────────── */
+/* ─── Stat Tiles (talos-metric-tile-group) ──────────────────── */
 .stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 20px;
   margin-bottom: 32px;
-}
-
-/* Inner stat layout (inside talos-card-body) */
-.stat-card-inner {
-  padding: 24px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-color);
-  flex-shrink: 0;
-
-  &.users  { color: var(--primary); }
-  &.clients { color: var(--secondary); }
-  &.roles  { color: var(--warning); }
-}
-
-.stat-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-
-  .stat-value-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .stat-value {
-    font-family: var(--font-heading);
-    font-size: 2rem;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--text-main);
-  }
-
-  .stat-label {
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-top: 4px;
-  }
-
-  .stat-sparkline {
-    margin-top: 10px;
-    display: block;
-  }
 }
 
 /* ─── Info Section Grid ──────────────────────────────────────── */
@@ -114,21 +54,21 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--border-color);
-    font-size: 0.9rem;
+    padding: var(--talos-space-3) 0;
+    border-bottom: 1px solid var(--talos-border-default);
+    font-size: var(--talos-font-size-md);
 
     &:last-child { border-bottom: none; }
 
     .detail-label {
-      color: var(--text-muted);
+      color: var(--talos-text-muted);
       font-weight: 500;
     }
 
     .detail-value {
-      color: var(--text-main);
+      color: var(--talos-text-primary);
       font-weight: 600;
-      font-family: monospace;
+      font-family: var(--talos-font-mono);
     }
   }
 }
@@ -137,5 +77,5 @@
 .actions-container {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--talos-space-3);
 }

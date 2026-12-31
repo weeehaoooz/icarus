@@ -16,7 +16,7 @@ func (s *HandlerServer) GetInboxHandler(w http.ResponseWriter, r *http.Request) 
 	claims := s.claimsFrom(r)
 	items, err := s.Repo.GetInboxItems(claims.Subject, claims.Roles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if items == nil {
@@ -54,7 +54,8 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusNotFound, "step not found")
 		return
 	}
-	if !s.isAuthorizedApprover(claims, step) {
+	requester := s.requesterOfStep(step)
+	if !s.isAuthorizedApprover(claims, step, requester) {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType:      securitylog.DomainAccessControl,
 			Action:         "DELEGATE_STEP",
@@ -69,11 +70,26 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusForbidden, "not an assigned approver for this step")
 		return
 	}
+	if *body.DelegateToUser == requester {
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAccessControl,
+			Action:         "DELEGATE_STEP",
+			Severity:       securitylog.SeverityWarn,
+			Actor:          claims.Subject,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("step:%s", stepID),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "cannot delegate to the requester"},
+		})
+		s.respondWithError(w, http.StatusForbidden, "cannot delegate a step to the requester")
+		return
+	}
 
 	newStepID := uuid.New().String()
 	newStep, err := s.Repo.DelegateStep(stepID, body.Comment, claims.Subject, *body.DelegateToUser, newStepID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delegate step: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delegate step", err)
 		return
 	}
 
@@ -116,7 +132,7 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 		s.respondWithError(w, http.StatusNotFound, "step not found")
 		return
 	}
-	if !s.isAuthorizedApprover(claims, step) {
+	if !s.isAuthorizedApprover(claims, step, s.requesterOfStep(step)) {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType:      securitylog.DomainAccessControl,
 			Action:         newStatus + "_STEP",
@@ -134,7 +150,7 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 
 	inst, nextSteps, _, nextMsg, err := s.Repo.ActionStepAndProgress(stepID, newStatus, body.Comment, claims.Subject)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to action step: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to action step", err)
 		return
 	}
 
@@ -206,13 +222,16 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 	})
 }
 
-// isAuthorizedApprover checks if the acting user is the direct assignee, holds the assigned role, or is an admin.
-func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *models.ExecutionNode) bool {
-	// Admins are always authorized approvers
-	for _, r := range claims.Roles {
-		if r == "admin" {
-			return true
-		}
+// isAuthorizedApprover checks if the acting user may act on the step: never the
+// requester (WP5, F10; no admin override), otherwise the direct assignee, a holder
+// of the assigned role, or a platform admin (a scoped admin role is not; F7).
+// An unknown requester ("") fails closed.
+func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *models.ExecutionNode, requesterID string) bool {
+	if claims == nil || requesterID == "" || requesterID == claims.Subject {
+		return false
+	}
+	if isPlatformAdmin(claims) {
+		return true
 	}
 	if step.AssignedToUserID != nil && *step.AssignedToUserID == claims.Subject {
 		return true

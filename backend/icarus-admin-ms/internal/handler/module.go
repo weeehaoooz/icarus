@@ -15,10 +15,8 @@ func (s *HandlerServer) isSuperAdmin(r *http.Request) bool {
 	if !ok || claims == nil {
 		return false
 	}
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true
-		}
+	if isPlatformAdmin(claims) {
+		return true
 	}
 	return false
 }
@@ -29,11 +27,9 @@ func (s *HandlerServer) isModuleOwner(r *http.Request, moduleID string) (bool, *
 		return false, nil
 	}
 
-	// Super-admins are allowed to do anything (per user's feedback)
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true, claims
-		}
+	// Platform admins may manage any module; a scoped admin role does not count (F7).
+	if isPlatformAdmin(claims) {
+		return true, claims
 	}
 
 	for _, m := range claims.OwnedModules {
@@ -50,11 +46,9 @@ func (s *HandlerServer) canViewModule(r *http.Request, moduleID string) bool {
 		return false
 	}
 
-	// Super-admins can view all modules
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true
-		}
+	// Platform admins can view all modules.
+	if isPlatformAdmin(claims) {
+		return true
 	}
 
 	for _, m := range claims.OwnedModules {
@@ -73,7 +67,7 @@ func (s *HandlerServer) AdminListModulesHandler(w http.ResponseWriter, r *http.R
 
 	modules, err := s.Repo.ListModules()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -130,7 +124,7 @@ func (s *HandlerServer) AdminCreateModuleHandler(w http.ResponseWriter, r *http.
 
 	var req AdminModuleSaveRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		s.serverError(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
 
@@ -167,7 +161,7 @@ func (s *HandlerServer) AdminCreateModuleHandler(w http.ResponseWriter, r *http.
 
 	allRoles := append(req.DefaultRoles, req.AppCentricRoles...)
 	if err := s.Repo.RegisterModule(&module, permissions, allRoles); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -175,7 +169,7 @@ func (s *HandlerServer) AdminCreateModuleHandler(w http.ResponseWriter, r *http.
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err == nil {
-		resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+		resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -204,7 +198,7 @@ func (s *HandlerServer) AdminUpdateModuleHandler(w http.ResponseWriter, r *http.
 
 	var req AdminModuleSaveRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		s.serverError(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
 
@@ -230,7 +224,7 @@ func (s *HandlerServer) AdminUpdateModuleHandler(w http.ResponseWriter, r *http.
 
 	allRoles := append(req.DefaultRoles, req.AppCentricRoles...)
 	if err := s.Repo.RegisterModule(&module, permissions, allRoles); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -238,7 +232,7 @@ func (s *HandlerServer) AdminUpdateModuleHandler(w http.ResponseWriter, r *http.
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err == nil {
-		resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+		resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -266,18 +260,18 @@ func (s *HandlerServer) AdminGetModuleManifestHandler(w http.ResponseWriter, r *
 
 	module, err := s.Repo.GetModuleByCode(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusNotFound, "module not found: "+err.Error())
+		s.serverError(w, r, http.StatusNotFound, "module not found", err)
 		return
 	}
 
 	permissions, err := s.Repo.GetPermissionsByModuleID(module.ID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get permissions: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get permissions", err)
 		return
 	}
 
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/%s/roles-and-templates", s.AuthMSURL, module.Code)
-	resp, err := http.Get(authSyncURL)
+	resp, err := s.Internal.Get(authSyncURL)
 	var defaultRoles []models.Role
 	var appCentricRoles []models.Role
 	owners := []string{}
@@ -331,7 +325,7 @@ func (s *HandlerServer) AdminDeleteModuleHandler(w http.ResponseWriter, r *http.
 	}
 
 	if err := s.Repo.DeleteModule(id); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -339,8 +333,7 @@ func (s *HandlerServer) AdminDeleteModuleHandler(w http.ResponseWriter, r *http.
 	authDeleteURL := fmt.Sprintf("%s/api/v1/internal/modules/sync/%s", s.AuthMSURL, id)
 	req, err := http.NewRequest(http.MethodDelete, authDeleteURL, nil)
 	if err == nil {
-		client := &http.Client{}
-		resp, syncErr := client.Do(req)
+		resp, syncErr := s.Internal.Do(req)
 		if syncErr == nil {
 			resp.Body.Close()
 		}

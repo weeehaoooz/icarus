@@ -1581,8 +1581,10 @@ func (r *SQLRepository) GetInboxItems(userID string, roles []string) ([]models.I
 		JOIN access_cart_items aci ON e.cart_item_id = aci.id
 		JOIN access_carts ac ON aci.cart_id = ac.id
 		WHERE en.status = 'PENDING'
-		AND (en.assigned_to_user_id = ? ` + roleClause + `)`
+		AND (en.assigned_to_user_id = ? ` + roleClause + `)
+		AND ac.requester_id != ?` // never show requesters their own requests (WP5, F10)
 
+	args = append(args, userID)
 	rows, err := r.db.Query(query, args...)
 	if err != nil {
 		return nil, err
@@ -1832,4 +1834,61 @@ func (r *SQLRepository) GetPendingStepsForCart(cartID string) ([]models.PendingS
 		list = append(list, pd)
 	}
 	return list, nil
+}
+
+// ========== SEGREGATION OF DUTIES (Security WP5, F10) ==========
+
+// GetRequesterForExecution returns the requester of the cart that an execution belongs to.
+func (r *SQLRepository) GetRequesterForExecution(executionID string) (string, error) {
+	var requester string
+	err := r.db.QueryRow(`
+		SELECT ac.requester_id
+		FROM executions e
+		JOIN access_cart_items aci ON e.cart_item_id = aci.id
+		JOIN access_carts ac ON aci.cart_id = ac.id
+		WHERE e.id = ?`, executionID).Scan(&requester)
+	return requester, err
+}
+
+// ListStepsForExecution returns the assignment fields of every step of one execution.
+func (r *SQLRepository) ListStepsForExecution(executionID string) ([]models.ExecutionNode, error) {
+	return r.listStepAssignments(`WHERE en.execution_id = ?`, executionID)
+}
+
+// ListStepsForCart returns the assignment fields of every step of every execution in a cart.
+func (r *SQLRepository) ListStepsForCart(cartID string) ([]models.ExecutionNode, error) {
+	return r.listStepAssignments(`
+		JOIN executions e ON en.execution_id = e.id
+		JOIN access_cart_items aci ON e.cart_item_id = aci.id
+		WHERE aci.cart_id = ?`, cartID)
+}
+
+func (r *SQLRepository) listStepAssignments(where string, arg string) ([]models.ExecutionNode, error) {
+	rows, err := r.db.Query(`
+		SELECT en.id, en.execution_id, en.assigned_to_user_id, en.assigned_to_role, en.acted_by_user_id, en.status
+		FROM execution_nodes en `+where, arg)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.ExecutionNode
+	for rows.Next() {
+		var n models.ExecutionNode
+		var u, ro, ab sql.NullString
+		if err := rows.Scan(&n.ID, &n.ExecutionID, &u, &ro, &ab, &n.Status); err != nil {
+			return nil, err
+		}
+		if u.Valid {
+			n.AssignedToUserID = &u.String
+		}
+		if ro.Valid {
+			n.AssignedToRole = &ro.String
+		}
+		if ab.Valid {
+			n.ActedByUserID = &ab.String
+		}
+		list = append(list, n)
+	}
+	return list, rows.Err()
 }

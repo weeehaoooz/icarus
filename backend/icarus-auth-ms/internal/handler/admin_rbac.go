@@ -2,7 +2,11 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/models"
+	"icarus-auth-ms/internal/repository"
 	"icarus-auth-ms/internal/securitylog"
 	"net/http"
 	"strconv"
@@ -11,8 +15,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// AdminRequired middleware ensures the request has a valid admin JWT.
-func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
+// PlatformAdminRequired requires an active user with an unscoped token holding admin (WP3, F7).
+func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
@@ -59,12 +63,46 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 				Status:         securitylog.StatusFailure,
 				Details:        map[string]interface{}{"reason": "invalid token: " + err.Error()},
 			})
-			s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+			s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
+			return
+		}
+
+		// Only user tokens may act as a user (F2): a client token's sub is a client_id,
+		// and must never be resolved as a username.
+		if claims.Type != "user" {
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user token required", "token_type": claims.Type},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user token required")
 			return
 		}
 
 		user, err := s.Repo.GetUserByUsername(claims.Subject)
-		if err == nil && !user.IsActive {
+		if err != nil {
+			// Fail closed: a token for a user we cannot load is not accepted.
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user not found"},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user not found")
+			return
+		}
+		if !user.IsActive {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -82,15 +120,7 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 
 		r.Header.Set("X-Username", claims.Subject)
 
-		isAdmin := false
-		for _, role := range claims.Roles {
-			if role == "admin" {
-				isAdmin = true
-				break
-			}
-		}
-
-		if !isAdmin {
+		if !isPlatformAdmin(claims) {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -100,9 +130,9 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 				UserAgent:      r.UserAgent(),
 				TargetResource: r.URL.Path,
 				Status:         securitylog.StatusFailure,
-				Details:        map[string]interface{}{"reason": "admin role required"},
+				Details:        map[string]interface{}{"reason": "platform admin required"},
 			})
-			s.respondWithError(w, http.StatusForbidden, "forbidden: admin role required")
+			s.respondWithError(w, http.StatusForbidden, "forbidden: platform admin required")
 			return
 		}
 
@@ -143,7 +173,7 @@ func (s *HandlerServer) AdminListUsersHandler(w http.ResponseWriter, r *http.Req
 	}
 	users, err := s.Repo.ListUsers()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to list users: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to list users", err)
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, users)
@@ -179,17 +209,21 @@ func (s *HandlerServer) AdminCreateUserHandler(w http.ResponseWriter, r *http.Re
 
 	userID, err := s.Repo.CreateUserWithStatus(req.Username, req.Email, req.FirstName, req.LastName, string(hashedBytes), isActive)
 	if err != nil {
+		if errors.Is(err, repository.ErrPrincipalNameTaken) {
+			s.respondWithError(w, http.StatusConflict, "username already exists")
+			return
+		}
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
 			s.respondWithError(w, http.StatusConflict, "username already exists")
 			return
 		}
-		s.respondWithError(w, http.StatusInternalServerError, "failed to create user: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to create user", err)
 		return
 	}
 
 	if len(req.Roles) > 0 {
 		if err := s.Repo.AssignUserRoles(userID, req.Roles); err != nil {
-			s.respondWithError(w, http.StatusInternalServerError, "user created but failed to assign roles: "+err.Error())
+			s.serverError(w, r, http.StatusInternalServerError, "user created but failed to assign roles", err)
 			return
 		}
 	}
@@ -276,13 +310,13 @@ func (s *HandlerServer) AdminUpdateUserHandler(w http.ResponseWriter, r *http.Re
 
 	err = s.Repo.UpdateUserWithStatus(id, req.Username, req.Email, req.FirstName, req.LastName, passwordHash, isActive)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to update user: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to update user", err)
 		return
 	}
 
 	err = s.Repo.AssignUserRoles(id, req.Roles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "user updated but failed to assign roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "user updated but failed to assign roles", err)
 		return
 	}
 
@@ -316,7 +350,7 @@ func (s *HandlerServer) AdminUpdateUserStatusHandler(w http.ResponseWriter, r *h
 	}
 
 	if err := s.Repo.UpdateUserStatus(id, req.IsActive); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to update user status: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to update user status", err)
 		return
 	}
 
@@ -358,7 +392,7 @@ func (s *HandlerServer) AdminDeleteUserHandler(w http.ResponseWriter, r *http.Re
 
 	err = s.Repo.DeleteUser(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete user: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete user", err)
 		return
 	}
 
@@ -413,7 +447,7 @@ func (s *HandlerServer) AdminAssignUserRoleHandler(w http.ResponseWriter, r *htt
 
 	err = s.Repo.AssignUserTenantModuleRole(user.ID, tenantID, moduleID, req.RoleID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to assign role: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to assign role", err)
 		return
 	}
 
@@ -465,7 +499,7 @@ func (s *HandlerServer) AdminRevokeUserRoleHandler(w http.ResponseWriter, r *htt
 
 	err = s.Repo.RevokeUserRoleSpecific(user.ID, tenantID, moduleID, roleID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to revoke role: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to revoke role", err)
 		return
 	}
 
@@ -506,7 +540,7 @@ func (s *HandlerServer) AdminListClientsHandler(w http.ResponseWriter, r *http.R
 
 	clients, err := s.Repo.ListClients()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to list clients: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to list clients", err)
 		return
 	}
 	if clients == nil {
@@ -531,17 +565,25 @@ func (s *HandlerServer) AdminCreateClientHandler(w http.ResponseWriter, r *http.
 		s.respondWithError(w, http.StatusBadRequest, "client_id and public_key are required")
 		return
 	}
+	if !validatePublicKeyPEM(req.PublicKey) {
+		s.respondWithError(w, http.StatusBadRequest, "invalid public key PEM format")
+		return
+	}
 
 	err := s.Repo.CreateClient(req.ClientID, req.PublicKey)
+	if errors.Is(err, repository.ErrClientExists) || errors.Is(err, repository.ErrPrincipalNameTaken) {
+		s.respondWithError(w, http.StatusConflict, err.Error())
+		return
+	}
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to create client: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to create client", err)
 		return
 	}
 
 	if len(req.Roles) > 0 {
 		err = s.Repo.AssignClientRoles(req.ClientID, req.Roles)
 		if err != nil {
-			s.respondWithError(w, http.StatusInternalServerError, "client created but failed to assign roles: "+err.Error())
+			s.serverError(w, r, http.StatusInternalServerError, "client created but failed to assign roles", err)
 			return
 		}
 	}
@@ -604,11 +646,25 @@ func (s *HandlerServer) AdminUpdateClientHandler(w http.ResponseWriter, r *http.
 	}
 
 	if req.PublicKey != "" {
-		err := s.Repo.CreateClient(clientID, req.PublicKey)
-		if err != nil {
-			s.respondWithError(w, http.StatusInternalServerError, "failed to update client public key: "+err.Error())
+		if !validatePublicKeyPEM(req.PublicKey) {
+			s.respondWithError(w, http.StatusBadRequest, "invalid public key PEM format")
 			return
 		}
+		err := s.Repo.UpdateClientKey(clientID, req.PublicKey)
+		if err != nil {
+			s.serverError(w, r, http.StatusInternalServerError, "failed to update client public key", err)
+			return
+		}
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainClientMgmt,
+			Action:         "CLIENT_KEY_ROTATE",
+			Severity:       securitylog.SeverityInfo,
+			Actor:          r.Header.Get("X-Username"),
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("client:%s", clientID),
+			Status:         securitylog.StatusSuccess,
+		})
 	} else if existing.PublicKey == "" {
 		s.respondWithError(w, http.StatusBadRequest, "public_key is required")
 		return
@@ -616,7 +672,7 @@ func (s *HandlerServer) AdminUpdateClientHandler(w http.ResponseWriter, r *http.
 
 	err = s.Repo.AssignClientRoles(clientID, req.Roles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "client updated but failed to assign roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "client updated but failed to assign roles", err)
 		return
 	}
 
@@ -637,7 +693,7 @@ func (s *HandlerServer) AdminDeleteClientHandler(w http.ResponseWriter, r *http.
 
 	err := s.Repo.DeleteClient(clientID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete client: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete client", err)
 		return
 	}
 
@@ -703,7 +759,7 @@ func (s *HandlerServer) AdminListRolesHandler(w http.ResponseWriter, r *http.Req
 	}
 
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to list roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to list roles", err)
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, roles)
@@ -732,7 +788,7 @@ func (s *HandlerServer) AdminCreateRoleHandler(w http.ResponseWriter, r *http.Re
 
 	err := s.Repo.CreateRole(req.ModuleID, req.AppCode, req.Name, req.Description, req.Type)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to create role: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to create role", err)
 		return
 	}
 
@@ -748,7 +804,7 @@ func (s *HandlerServer) AdminCreateRoleHandler(w http.ResponseWriter, r *http.Re
 
 	err = s.Repo.UpdateRole(roleID, req.Description, req.Type, active, req.Permissions, req.NestedRoles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "role created but failed to map permissions or nested roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "role created but failed to map permissions or nested roles", err)
 		return
 	}
 
@@ -780,7 +836,7 @@ func (s *HandlerServer) AdminUpdateRoleHandler(w http.ResponseWriter, r *http.Re
 
 	err := s.Repo.UpdateRole(id, req.Description, req.Type, active, req.Permissions, req.NestedRoles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to update role: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to update role", err)
 		return
 	}
 
@@ -806,7 +862,7 @@ func (s *HandlerServer) AdminDeleteRoleHandler(w http.ResponseWriter, r *http.Re
 
 	err := s.Repo.DeleteRole(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete role: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete role", err)
 		return
 	}
 
@@ -821,7 +877,7 @@ func (s *HandlerServer) AdminListPermissionsHandler(w http.ResponseWriter, r *ht
 
 	perms, err := s.Repo.ListPermissions()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to list permissions: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to list permissions", err)
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, perms)
@@ -835,8 +891,25 @@ func (s *HandlerServer) AdminListApplicationsHandler(w http.ResponseWriter, r *h
 
 	apps, err := s.Repo.ListApplications()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to list applications: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to list applications", err)
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, apps)
+}
+
+// isPlatformAdmin is true only for an unscoped user token holding "admin"
+// (Security WP3, F7; copied in admin-ms and workflow-ms, change all together).
+// Login resolves roles in the system scope (system-tenant / icarus-auth-ms);
+// a token from /token/scope carries tenant_id/module_code and that tenant's
+// roles, so a tenant- or module-level role called "admin" must not pass.
+func isPlatformAdmin(claims *crypto.CustomClaims) bool {
+	if claims == nil || claims.Type != "user" || claims.TenantID != "" || claims.ModuleCode != "" {
+		return false
+	}
+	for _, role := range claims.Roles {
+		if role == "admin" {
+			return true
+		}
+	}
+	return false
 }

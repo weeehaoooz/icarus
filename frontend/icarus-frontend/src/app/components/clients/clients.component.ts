@@ -2,18 +2,31 @@ import { Component, signal, computed, inject, OnInit, ChangeDetectorRef, viewChi
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
 import { forkJoin, of } from 'rxjs';
-import { Dialog } from '@angular/cdk/dialog';
 import { RoleAssignmentDialogComponent } from '../users/role-assignment-dialog/role-assignment-dialog.component';
 
 // Talos UI
-import { TalosDataGridComponent, type TalosGridColDef } from '@weeehaoooz/talos-ui/data-display/data-grid';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosCheckboxDirective } from '@weeehaoooz/talos-ui/form/checkbox';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
+import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
+import {
+  TalosFormFieldComponent,
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosInputDirective,
+  TalosCheckboxDirective,
+  TalosChipComponent,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import {
+  TalosAlertComponent,
+  TalosAlertTitleDirective,
+  TalosAlertDescriptionDirective,
+  TalosAlertActionsDirective,
+  TalosDialogService,
+  TalosTooltipDirective
+} from '@talos-ui/angular/feedback';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
 import {
@@ -25,9 +38,7 @@ import {
   LucideDownload,
   LucideCopy,
   LucideCheck,
-  LucideRefreshCw,
   LucideShield,
-  LucideSlidersHorizontal,
   LucidePencil
 } from '@lucide/angular';
 
@@ -46,6 +57,7 @@ interface Role {
 @Component({
   selector: 'app-clients',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     TalosDataGridComponent,
     TalosFormFieldComponent,
@@ -54,7 +66,13 @@ interface Role {
     TalosInputDirective,
     TalosButtonDirective,
     TalosAlertComponent,
+    TalosAlertTitleDirective,
+    TalosAlertDescriptionDirective,
+    TalosAlertActionsDirective,
     TalosCheckboxDirective,
+    TalosChipComponent,
+    TalosStatusTagComponent,
+    SidePanelComponent,
     SelectInputComponent,
     OptionComponent,
     LucideSearch,
@@ -65,7 +83,6 @@ interface Role {
     LucideDownload,
     LucideCopy,
     LucideCheck,
-    LucideRefreshCw,
     LucideShield,
     LucidePencil
   ],
@@ -74,7 +91,7 @@ interface Role {
 })
 export class ClientsComponent implements OnInit {
   private readonly adminService = inject(AdminService);
-  private readonly dialog = inject(Dialog);
+  private readonly dialog = inject(TalosDialogService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   // Template Refs
@@ -268,6 +285,7 @@ export class ClientsComponent implements OnInit {
   openRoleModal(): void {
     const dialogRef = this.dialog.open<string[]>(RoleAssignmentDialogComponent, {
       width: '900px',
+      backdropBlur: 'sm',
       maxWidth: '95vw',
       height: '600px',
       maxHeight: '85vh',
@@ -290,6 +308,7 @@ export class ClientsComponent implements OnInit {
     event?.stopPropagation();
     const dialogRef = this.dialog.open<string[]>(RoleAssignmentDialogComponent, {
       width: '900px',
+      backdropBlur: 'sm',
       maxWidth: '95vw',
       height: '600px',
       maxHeight: '85vh',

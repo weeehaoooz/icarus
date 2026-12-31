@@ -1,0 +1,7 @@
+/*
+ * Cascade layer order. Must load before styles.scss (see angular.json "styles").
+ * Talos 1.1+ puts its styles in talos.* layers, and unlayered CSS beats every layer,
+ * so the Icarus global reset lives in icarus.reset, declared below the Talos layers,
+ * so it cannot strip Talos component padding and margins.
+ */
+@layer icarus.reset, talos.tokens, talos.components, talos.package-themes, talos.brand;

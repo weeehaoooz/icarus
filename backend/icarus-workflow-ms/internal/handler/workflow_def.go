@@ -14,7 +14,7 @@ import (
 func (s *HandlerServer) ListWorkflowDefinitionsHandler(w http.ResponseWriter, r *http.Request) {
 	list, err := s.Repo.ListWorkflowDefinitions()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if list == nil {
@@ -28,7 +28,7 @@ func (s *HandlerServer) ListWorkflowDefinitionsHandler(w http.ResponseWriter, r 
 func (s *HandlerServer) ListWorkflowsWithRoleMappingHandler(w http.ResponseWriter, r *http.Request) {
 	list, err := s.Repo.ListWorkflowsWithRoleMapping()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if list == nil {
@@ -42,7 +42,7 @@ func (s *HandlerServer) GetDefinitionHistoryHandler(w http.ResponseWriter, r *ht
 	key := r.PathValue("definition_key")
 	history, err := s.Repo.GetDefinitionHistory(key)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if history == nil {
@@ -56,7 +56,7 @@ func (s *HandlerServer) GetRoleWorkflowHandler(w http.ResponseWriter, r *http.Re
 	roleID := r.PathValue("role_id")
 	def, err := s.Repo.GetWorkflowByRoleID(roleID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if def == nil {
@@ -92,7 +92,7 @@ func (s *HandlerServer) CreateWorkflowTemplateHandler(w http.ResponseWriter, r *
 
 	def, err := s.Repo.CreateStandaloneWorkflow(claims.Subject, req)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to create workflow template: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to create workflow template", err)
 		return
 	}
 
@@ -129,7 +129,7 @@ func (s *HandlerServer) MapWorkflowToRoleHandler(w http.ResponseWriter, r *http.
 	}
 
 	if err := s.Repo.MapWorkflowToRole(roleID, req.WorkflowID, claims.Subject); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to map workflow to role: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to map workflow to role", err)
 		return
 	}
 
@@ -174,7 +174,7 @@ func (s *HandlerServer) UpsertRoleWorkflowHandler(w http.ResponseWriter, r *http
 
 	def, err := s.Repo.UpsertWorkflow(roleID, definitionKey, newID, claims.Subject, req)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to upsert workflow: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to upsert workflow", err)
 		return
 	}
 
@@ -192,7 +192,7 @@ func (s *HandlerServer) GetWorkflowByIDHandler(w http.ResponseWriter, r *http.Re
 	id := r.PathValue("id")
 	def, err := s.Repo.GetWorkflowByID(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if def == nil {
@@ -213,7 +213,7 @@ func (s *HandlerServer) UnmapWorkflowFromRoleHandler(w http.ResponseWriter, r *h
 	}
 
 	if err := s.Repo.UnmapWorkflowFromRole(roleID); err != nil {
-		s.respondWithError(w, http.StatusNotFound, err.Error())
+		s.serverError(w, r, http.StatusNotFound, "role mapping not found", err)
 		return
 	}
 
@@ -253,7 +253,7 @@ func (s *HandlerServer) MapRoleToWorkflowHandler(w http.ResponseWriter, r *http.
 	}
 
 	if err := s.Repo.MapWorkflowToRole(req.RoleID, workflowID, claims.Subject); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to map role to workflow: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to map role to workflow", err)
 		return
 	}
 
@@ -283,7 +283,7 @@ func (s *HandlerServer) UnmapRoleFromWorkflowHandler(w http.ResponseWriter, r *h
 	}
 
 	if err := s.Repo.UnmapRoleFromWorkflow(workflowID, roleID); err != nil {
-		s.respondWithError(w, http.StatusNotFound, err.Error())
+		s.serverError(w, r, http.StatusNotFound, "role mapping not found", err)
 		return
 	}
 

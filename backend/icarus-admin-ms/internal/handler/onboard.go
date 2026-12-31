@@ -25,12 +25,24 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 
 	var req OnboardModuleRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		s.serverError(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
 
 	if req.Code == "" || req.Name == "" || req.BaseURL == "" {
 		s.respondWithError(w, http.StatusBadRequest, "code, name, and base_url are required")
+		return
+	}
+
+	// Unauthenticated registration could overwrite any module's base URL and
+	// permissions (F4). Only a platform admin or the module's own client may do it.
+	claims := s.bearerClaims(r)
+	if claims == nil {
+		s.denyInternal(w, r, http.StatusUnauthorized, "authentication required", "")
+		return
+	}
+	if !canRegisterModule(claims, req.Code) {
+		s.denyInternal(w, r, http.StatusForbidden, "not allowed to register module "+req.Code, claims.Subject)
 		return
 	}
 
@@ -59,7 +71,7 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 	allRoles := append(req.DefaultRoles, req.AppCentricRoles...)
 	err := s.Repo.RegisterModule(&module, permissions, allRoles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to persist module locally: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to persist module locally", err)
 		return
 	}
 
@@ -67,13 +79,13 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to marshal sync request: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to marshal sync request", err)
 		return
 	}
 
-	resp, err := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+	resp, err := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to synchronize with auth-ms: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to synchronize with auth-ms", err)
 		return
 	}
 	defer resp.Body.Close()

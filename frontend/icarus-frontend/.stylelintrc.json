@@ -1,0 +1,59 @@
+{
+  "customSyntax": "postcss-scss",
+  "plugins": [
+    "stylelint-declaration-strict-value"
+  ],
+  "ignoreFiles": [
+    "src/brand/brand.css",
+    "dist/**",
+    "node_modules/**"
+  ],
+  "rules": {
+    "color-no-hex": [
+      true,
+      {
+        "message": "Avoid raw hex colours. Use var(--talos-*) tokens (brand colours live in src/brand/icarus.brand.json)."
+      }
+    ],
+    "color-named": [
+      "never",
+      {
+        "message": "Avoid named colours. Use var(--talos-*) tokens."
+      }
+    ],
+    "function-disallowed-list": [
+      [
+        "rgb",
+        "rgba",
+        "hsl",
+        "hsla"
+      ],
+      {
+        "message": "Avoid literal colour functions. Use var(--talos-*) or color-mix(in srgb, var(--talos-*) N%, transparent)."
+      }
+    ],
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/color$/",
+        "fill",
+        "stroke"
+      ],
+      {
+        "ignoreValues": [
+          "inherit",
+          "initial",
+          "unset",
+          "transparent",
+          "currentColor",
+          "currentcolor",
+          "none",
+          "/^var\\(--(talos|dag)-/",
+          "/^color-mix\\(/",
+          "/^light-dark\\(/"
+        ],
+        "message": "Use a design token var(--talos-*) for \"${property}\" instead of \"${value}\"."
+      }
+    ],
+    "declaration-no-important": true
+  }
+}

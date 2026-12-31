@@ -7,19 +7,54 @@ import (
 	"time"
 )
 
-// CreateClient inserts or updates a client.
+// ErrClientExists is returned by CreateClient when the client_id is already registered.
+var ErrClientExists = errors.New("client already exists")
+
+// CreateClient inserts a new client. It never overwrites an existing client:
+// key rotation goes through UpdateClientKey, which only admins can reach.
 func (r *SQLRepository) CreateClient(clientID, publicKey string) error {
-	if r.driver == "postgres" {
-		_, err := r.db.Exec(`
-			INSERT INTO clients (client_id, public_key) 
-			VALUES ($1, $2) 
-			ON CONFLICT (client_id) 
-			DO UPDATE SET public_key = EXCLUDED.public_key`,
-			clientID, publicKey)
+	if _, err := r.GetClientByID(clientID); err == nil {
+		return ErrClientExists
+	}
+	if _, err := r.GetUserByUsername(clientID); err == nil {
+		return ErrPrincipalNameTaken
+	} else if err.Error() != "user not found" {
 		return err
 	}
-	_, err := r.db.Exec(`INSERT OR REPLACE INTO clients (client_id, public_key) VALUES (?, ?)`, clientID, publicKey)
+	query := `INSERT INTO clients (client_id, public_key) VALUES (?, ?)`
+	if r.driver == "postgres" {
+		query = `INSERT INTO clients (client_id, public_key) VALUES ($1, $2)`
+	}
+	_, err := r.db.Exec(query, clientID, publicKey)
 	return err
+}
+
+// UpdateClientKey replaces the public key of an existing client.
+func (r *SQLRepository) UpdateClientKey(clientID, publicKey string) error {
+	query := `UPDATE clients SET public_key = ? WHERE client_id = ?`
+	if r.driver == "postgres" {
+		query = `UPDATE clients SET public_key = $1 WHERE client_id = $2`
+	}
+	res, err := r.db.Exec(query, publicKey, clientID)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err == nil && n == 0 {
+		return errors.New("client not found")
+	}
+	return nil
+}
+
+// ClientExists reports whether a client with this client_id is registered.
+func (r *SQLRepository) ClientExists(clientID string) (bool, error) {
+	_, err := r.GetClientByID(clientID)
+	if err == nil {
+		return true, nil
+	}
+	if err.Error() == "client not found" {
+		return false, nil
+	}
+	return false, err
 }
 
 // GetClientByID retrieves a client.

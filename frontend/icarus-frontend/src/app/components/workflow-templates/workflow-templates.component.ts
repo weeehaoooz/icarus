@@ -1,14 +1,67 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, signal, inject, OnInit, viewChild, TemplateRef } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { WorkflowService, WorkflowWithRoleMapping } from '../../services/workflow.service';
 import { AdminService } from '../../services/admin.service';
 
+// Talos UI
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import {
+  TalosAlertComponent,
+  TalosSpinnerComponent,
+  TalosDialogService,
+  TalosDialogRef,
+  TalosDialogHeaderComponent,
+  TalosDialogContentComponent,
+  TalosDialogFooterComponent
+} from '@talos-ui/angular/feedback';
+import {
+  TalosCardComponent,
+  TalosCardHeaderComponent,
+  TalosCardFooterComponent,
+  TalosCardAvatarDirective,
+  TalosCardTitleDirective,
+  TalosCardSubtitleDirective,
+  TalosCardActionsDirective
+} from '@talos-ui/angular/layout';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosChipComponent, TalosCheckboxDirective } from '@talos-ui/angular/form';
+import {
+  LucideEye,
+  LucideFileText,
+  LucideInfo,
+  LucideLink,
+  LucidePlus,
+  LucideSquarePen
+} from '@lucide/angular';
 
 @Component({
   selector: 'app-workflow-templates',
-  imports: [RouterLink, FormsModule],
+  imports: [
+    RouterLink,
+    TalosButtonDirective,
+    TalosAlertComponent,
+    TalosSpinnerComponent,
+    TalosDialogHeaderComponent,
+    TalosDialogContentComponent,
+    TalosDialogFooterComponent,
+    TalosCardComponent,
+    TalosCardHeaderComponent,
+    TalosCardFooterComponent,
+    TalosCardAvatarDirective,
+    TalosCardTitleDirective,
+    TalosCardSubtitleDirective,
+    TalosCardActionsDirective,
+    TalosStatusTagComponent,
+    TalosChipComponent,
+    TalosCheckboxDirective,
+    LucideEye,
+    LucideFileText,
+    LucideInfo,
+    LucideLink,
+    LucidePlus,
+    LucideSquarePen
+  ],
   templateUrl: './workflow-templates.component.html',
   styleUrl: './workflow-templates.component.scss',
 })
@@ -17,6 +70,10 @@ export class WorkflowTemplatesComponent implements OnInit {
   private readonly workflowService = inject(WorkflowService);
   private readonly adminService = inject(AdminService);
   private readonly router = inject(Router);
+  private readonly dialog = inject(TalosDialogService);
+
+  private readonly mapDialogTpl = viewChild.required<TemplateRef<unknown>>('mapDialog');
+  private mapDialogRef: TalosDialogRef | null = null;
 
   readonly templates = signal<WorkflowWithRoleMapping[]>([]);
   readonly roles = signal<any[]>([]);
@@ -24,8 +81,7 @@ export class WorkflowTemplatesComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
 
-  // Map modal state
-  readonly showMapModal = signal(false);
+  // Map dialog state
   readonly mappingTemplateId = signal('');
   readonly mappingTemplateNme = signal('');
   readonly selectedRoleIds = signal<Set<string>>(new Set());
@@ -64,15 +120,28 @@ export class WorkflowTemplatesComponent implements OnInit {
     const existing = new Set(template.mapped_role_ids ?? []);
     this.originalRoleIds = new Set(existing); // snapshot for diffing
     this.selectedRoleIds.set(new Set(existing));
-    this.showMapModal.set(true);
     this.error.set(null);
     this.success.set(null);
+    this.mapDialogRef = this.dialog.open(this.mapDialogTpl(), {
+      size: 'md',
+      maxWidth: '30rem',
+      ariaLabel: 'Map workflow to role',
+    });
+    // Reset selection state however the dialog is dismissed (Cancel, close button, Esc, backdrop).
+    this.mapDialogRef.closed.subscribe(() => {
+      this.mapDialogRef = null;
+      this.selectedRoleIds.set(new Set());
+      this.originalRoleIds = new Set();
+    });
   }
 
   closeMapModal(): void {
-    this.showMapModal.set(false);
-    this.selectedRoleIds.set(new Set());
-    this.originalRoleIds = new Set();
+    if (this.mapDialogRef) {
+      this.mapDialogRef.close();
+    } else {
+      this.selectedRoleIds.set(new Set());
+      this.originalRoleIds = new Set();
+    }
   }
 
   toggleRole(roleId: string): void {
@@ -151,9 +220,10 @@ export class WorkflowTemplatesComponent implements OnInit {
     return `${count} node${count === 1 ? '' : 's'}`;
   }
 
-  statusClass(status: string): string {
-    if (status === 'ACTIVE') return 'status-active';
-    if (status === 'SUPERSEDED') return 'status-superseded';
-    return 'status-draft';
+  /** Maps a workflow definition status onto a Talos status-tag tone. */
+  statusTag(status: string): string {
+    if (status === 'ACTIVE') return 'SUCCESS';
+    if (status === 'SUPERSEDED') return 'TERMINATED';
+    return 'DRAFT';
   }
 }

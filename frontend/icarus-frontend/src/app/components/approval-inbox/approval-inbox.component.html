@@ -1,52 +1,63 @@
-<section class="approval-inbox animate-fade-in">
+<section class="approval-inbox">
   <div class="page-header">
     <h1>Approval Inbox</h1>
     <p class="subtitle">Review and action pending access requests assigned to you.</p>
   </div>
 
   @if (actionSuccess()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="actionSuccess.set(null)" class="mb-3">
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="actionSuccess.set(null)" class="page-alert">
       {{ actionSuccess() }}
     </talos-alert>
   }
   @if (actionError()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="actionError.set(null)" class="mb-3">
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="actionError.set(null)" class="page-alert">
       {{ actionError() }}
     </talos-alert>
   }
 
   @if (isLoading()) {
-    <div class="loading-state" aria-busy="true">Loading inbox…</div>
+    <div class="state-box" aria-busy="true">
+      <talos-spinner size="md" label="Loading inbox…" labelPosition="bottom" />
+    </div>
   } @else if (error()) {
-    <div class="error-state" role="alert">{{ error() }}</div>
+    <talos-alert severity="error">{{ error() }}</talos-alert>
   } @else if (items().length === 0) {
-    <div class="empty-inbox">
+    <div class="state-box empty-inbox">
       <svg lucideInbox [size]="36" class="empty-icon" aria-hidden="true"></svg>
       <p>Your inbox is clear — no pending approvals.</p>
     </div>
   } @else {
     <div class="inbox-list" role="list">
       @for (item of items(); track item.step_id) {
-        <talos-card variant="elevated" [padding]="'none'" class="inbox-card" role="listitem">
-          <talos-card-body>
-            <header class="card-header">
-              <div class="card-title">
-                <span class="role-badge">{{ item.role_requested }}</span>
-                <span class="assignment-type" [class.role-queue]="item.assignment_type === 'ROLE_QUEUE'">
+        <div role="listitem">
+          <talos-card variant="elevated" padding="none" [hoverable]="true" class="inbox-card">
+            <talos-card-header [bordered]="true" class="inbox-card-header">
+              <div talosCardTitle class="card-title">
+                <span class="role-name">{{ item.role_requested }}</span>
+                <talos-chip
+                  size="sm"
+                  variant="subtle"
+                  [color]="item.assignment_type === 'ROLE_QUEUE' ? 'warning' : 'primary'"
+                  [removable]="false"
+                >
                   {{ item.assignment_type === 'ROLE_QUEUE' ? 'Role Queue' : 'Direct' }}
-                </span>
+                </talos-chip>
               </div>
-              <span class="stage-label">{{ item.stage_name }}</span>
-            </header>
+              <div talosCardActions>
+                <talos-chip size="sm" variant="outline" color="neutral" [removable]="false">
+                  {{ item.stage_name }}
+                </talos-chip>
+              </div>
+            </talos-card-header>
 
-            <div class="card-body">
+            <talos-card-body class="inbox-card-body">
               <dl class="card-meta">
                 <dt>Requested by</dt>
                 <dd>{{ item.requester_id }}</dd>
                 <dt>Justification</dt>
                 <dd>{{ item.justification || 'No justification provided.' }}</dd>
                 <dt>Assigned</dt>
-                <dd>{{ item.assigned_at | date:'dd MMM yyyy, HH:mm' }}</dd>
+                <dd>{{ item.assigned_at | date: 'dd MMM yyyy, HH:mm' }}</dd>
               </dl>
 
               <div class="action-area">
@@ -66,34 +77,40 @@
                     talosButton
                     variant="primary"
                     size="md"
-                    class="btn-approve"
+                    [fullWidth]="true"
                     (click)="approve(item.step_id)"
                     [loading]="actioningStepId() === item.step_id"
                     [disabled]="actioningStepId() === item.step_id"
                     [attr.aria-label]="'Approve ' + item.role_requested + ' request'"
                   >
-                    <svg lucideCheck [size]="16" style="margin-right: 4px;"></svg>
+                    <svg lucideCheck [size]="16" aria-hidden="true"></svg>
                     Approve
                   </button>
                   <button
                     talosButton
                     variant="danger"
                     size="md"
-                    class="btn-reject"
+                    [fullWidth]="true"
                     (click)="reject(item.step_id)"
                     [loading]="actioningStepId() === item.step_id"
                     [disabled]="actioningStepId() === item.step_id"
                     [attr.aria-label]="'Reject ' + item.role_requested + ' request'"
                   >
-                    <svg lucideX [size]="16" style="margin-right: 4px;"></svg>
+                    <svg lucideX [size]="16" aria-hidden="true"></svg>
                     Reject
                   </button>
                 </div>
 
+                <!-- Native disclosure: talos-expansion-panel 1.2.0 fails at runtime (NG0919, circular import in Talos). -->
                 <details class="delegate-section">
-                  <summary>Delegate to someone else</summary>
+                  <summary class="delegate-summary">Delegate to someone else</summary>
                   <div class="delegate-form">
-                    <talos-form-field label="Delegate to User ID" [forId]="'delegate-' + item.step_id" size="sm" class="delegate-field">
+                    <talos-form-field
+                      label="Delegate to User ID"
+                      [forId]="'delegate-' + item.step_id"
+                      size="sm"
+                      class="delegate-field"
+                    >
                       <input
                         [id]="'delegate-' + item.step_id"
                         type="text"
@@ -108,20 +125,19 @@
                       talosButton
                       variant="outline"
                       size="sm"
-                      class="btn-delegate"
                       (click)="delegate(item.step_id)"
                       [loading]="actioningStepId() === item.step_id"
                       [disabled]="actioningStepId() === item.step_id || !delegateTargets[item.step_id]"
                     >
-                      <svg lucideForward [size]="14" style="margin-right: 5px;"></svg>
+                      <svg lucideForward [size]="14" aria-hidden="true"></svg>
                       Forward
                     </button>
                   </div>
                 </details>
               </div>
-            </div>
-          </talos-card-body>
-        </talos-card>
+            </talos-card-body>
+          </talos-card>
+        </div>
       }
     </div>
   }

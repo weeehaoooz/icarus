@@ -36,6 +36,7 @@ func TestAccountStatusManagement(t *testing.T) {
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -44,7 +45,7 @@ func TestAccountStatusManagement(t *testing.T) {
 	defer ts.Close()
 
 	// Seed admin user
-	if err := repo.SeedDefaultRBAC(); err != nil {
+	if err := seedTestAdmin(repo); err != nil {
 		t.Fatalf("Failed to seed admin user: %v", err)
 	}
 

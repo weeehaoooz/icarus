@@ -4,6 +4,7 @@ import (
 	"icarus-workflow-ms/internal/crypto"
 	"icarus-workflow-ms/internal/handler"
 	"icarus-workflow-ms/internal/repository"
+	"icarus-workflow-ms/internal/svcauth"
 	"log"
 	"net/http"
 	"os"
@@ -39,14 +40,28 @@ func main() {
 	}
 	verifier := crypto.NewTokenVerifier(authMsCertsURL)
 
-	adminMSURL := "http://localhost:8081"
+	// Both URLs are INTERNAL listeners: ADMIN_MS_URL for approver resolution, and
+	// AUTH_MS_URL for this service's own service token.
+	adminMSURL := "http://localhost:9081"
 	if v := os.Getenv("ADMIN_MS_URL"); v != "" {
-		adminMSURL = v
+		adminMSURL = strings.TrimRight(v, "/")
 	}
-	_ = strings.TrimRight(adminMSURL, "/")
+	authMSURL := "http://localhost:9080"
+	if v := os.Getenv("AUTH_MS_URL"); v != "" {
+		authMSURL = strings.TrimRight(v, "/")
+	}
 
 	srv := handler.NewHandlerServer(repo, verifier, adminMSURL)
 	defer srv.SecLogger.Close()
+
+	internalClient, err := svcauth.FromEnv(authMSURL)
+	if err != nil {
+		log.Fatalf("Service identity: %v", err)
+	}
+	if internalClient == nil {
+		log.Println("No service identity configured (ICARUS_SERVICE_CLIENT_ID / ICARUS_SERVICE_KEY_FILE); approver resolution will fail")
+	}
+	srv.Internal = internalClient
 
 	mux := http.NewServeMux()
 	srv.RegisterRoutes(mux)

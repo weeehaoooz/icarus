@@ -7,8 +7,8 @@ import (
 	"icarus-workflow-ms/internal/securitylog"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -29,7 +29,7 @@ func (s *HandlerServer) CreateCartHandler(w http.ResponseWriter, r *http.Request
 		Justification: body.Justification,
 	}
 	if err := s.Repo.CreateCart(cart); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to create cart: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to create cart", err)
 		return
 	}
 	cart, _ = s.Repo.GetCart(cart.ID)
@@ -42,7 +42,7 @@ func (s *HandlerServer) ListCartsHandler(w http.ResponseWriter, r *http.Request)
 	includeArchived := r.URL.Query().Get("include_archived") == "true"
 	carts, err := s.Repo.ListCarts(claims.Subject, includeArchived)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if carts == nil {
@@ -55,8 +55,8 @@ func (s *HandlerServer) ListCartsHandler(w http.ResponseWriter, r *http.Request)
 func (s *HandlerServer) GetCartHandler(w http.ResponseWriter, r *http.Request) {
 	cartID := r.PathValue("cart_id")
 	cart, err := s.Repo.GetCart(cartID)
-	if err != nil {
-		s.respondWithError(w, http.StatusNotFound, err.Error())
+	if err != nil || !s.canViewCart(s.claimsFrom(r), cart) {
+		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, cart)
@@ -69,6 +69,9 @@ func (s *HandlerServer) AddCartItemHandler(w http.ResponseWriter, r *http.Reques
 	cart, err := s.Repo.GetCart(cartID)
 	if err != nil {
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
+		return
+	}
+	if !s.requireCartOwner(w, cart, s.claimsFrom(r)) {
 		return
 	}
 	if cart.Status != "DRAFT" {
@@ -96,7 +99,7 @@ func (s *HandlerServer) AddCartItemHandler(w http.ResponseWriter, r *http.Reques
 		Status:   "PENDING",
 	}
 	if err := s.Repo.AddCartItem(item); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to add item: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to add item", err)
 		return
 	}
 	item, _ = s.Repo.GetCartItem(item.ID)
@@ -113,13 +116,16 @@ func (s *HandlerServer) RemoveCartItemHandler(w http.ResponseWriter, r *http.Req
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
+	if !s.requireCartOwner(w, cart, s.claimsFrom(r)) {
+		return
+	}
 	if cart.Status != "DRAFT" {
 		s.respondWithError(w, http.StatusBadRequest, "cannot remove items from a submitted cart")
 		return
 	}
 
 	if err := s.Repo.RemoveCartItem(itemID, cartID); err != nil {
-		s.respondWithError(w, http.StatusNotFound, err.Error())
+		s.serverError(w, r, http.StatusNotFound, "item not found in cart", err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -136,8 +142,7 @@ func (s *HandlerServer) SubmitCartHandler(w http.ResponseWriter, r *http.Request
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 	if cart.Status != "DRAFT" {
@@ -156,7 +161,7 @@ func (s *HandlerServer) SubmitCartHandler(w http.ResponseWriter, r *http.Request
 
 	if body.Justification != "" {
 		if err := s.Repo.UpdateCartJustification(cartID, body.Justification); err != nil {
-			s.respondWithError(w, http.StatusInternalServerError, "failed to update cart justification: "+err.Error())
+			s.serverError(w, r, http.StatusInternalServerError, "failed to update cart justification", err)
 			return
 		}
 	}
@@ -191,7 +196,7 @@ func (s *HandlerServer) SubmitCartHandler(w http.ResponseWriter, r *http.Request
 		// Look up workflow definition for this role
 		def, err := s.Repo.GetWorkflowByRoleID(item.RoleID)
 		if err != nil {
-			s.respondWithError(w, http.StatusInternalServerError, "workflow lookup failed: "+err.Error())
+			s.serverError(w, r, http.StatusInternalServerError, "workflow lookup failed", err)
 			return
 		}
 
@@ -217,7 +222,7 @@ func (s *HandlerServer) SubmitCartHandler(w http.ResponseWriter, r *http.Request
 		}
 		newSteps, err := s.Repo.StartExecutionAndProgress(exec, claims.Subject)
 		if err != nil {
-			s.respondWithError(w, http.StatusInternalServerError, "failed to start execution: "+err.Error())
+			s.serverError(w, r, http.StatusInternalServerError, "failed to start execution", err)
 			return
 		}
 
@@ -301,8 +306,12 @@ func (s *HandlerServer) fetchRoleMembers(roleName string) []string {
 	if roleName == "" || s.AdminMSURL == "" {
 		return nil
 	}
-	client := &http.Client{Timeout: 3 * time.Second}
-	resp, err := client.Get(s.AdminMSURL + "/api/v1/internal/roles/" + roleName + "/members")
+	if !roleNamePattern.MatchString(roleName) {
+		log.Printf("[Notification] Warning: refusing to resolve invalid role name %q", roleName)
+		return nil
+	}
+	// Service token + escaped role name (Security WP2, F4/F5).
+	resp, err := s.Internal.Get(s.AdminMSURL + "/api/v1/internal/roles/" + url.PathEscape(roleName) + "/members")
 	if err != nil {
 		log.Printf("[Notification] Warning: failed to fetch role members for '%s': %v", roleName, err)
 		return nil
@@ -330,8 +339,7 @@ func (s *HandlerServer) WithdrawCartHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 	if cart.Status != "SUBMITTED" && cart.Status != "IN_PROGRESS" {
@@ -343,7 +351,7 @@ func (s *HandlerServer) WithdrawCartHandler(w http.ResponseWriter, r *http.Reque
 	pendingSteps, _ := s.Repo.GetPendingStepsForCart(cartID)
 
 	if err := s.Repo.WithdrawCart(cartID, claims.Subject); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to withdraw request: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to withdraw request", err)
 		return
 	}
 
@@ -377,8 +385,7 @@ func (s *HandlerServer) BumpCartHandler(w http.ResponseWriter, r *http.Request) 
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 	if cart.Status != "SUBMITTED" && cart.Status != "IN_PROGRESS" {
@@ -388,7 +395,7 @@ func (s *HandlerServer) BumpCartHandler(w http.ResponseWriter, r *http.Request) 
 
 	steps, err := s.Repo.GetPendingStepsForCart(cartID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to query pending steps: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to query pending steps", err)
 		return
 	}
 
@@ -426,7 +433,7 @@ func (s *HandlerServer) BumpCartHandler(w http.ResponseWriter, r *http.Request) 
 func (s *HandlerServer) AdminListCartsHandler(w http.ResponseWriter, r *http.Request) {
 	carts, err := s.Repo.ListAllCarts()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to fetch carts: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to fetch carts", err)
 		return
 	}
 	if carts == nil {
@@ -450,7 +457,7 @@ func (s *HandlerServer) AdminHousekeepingArchiveHandler(w http.ResponseWriter, r
 
 	rows, err := s.Repo.ArchiveSelectedCarts(body.Status, body.OlderThanDays, body.IDs)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to archive carts: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to archive carts", err)
 		return
 	}
 
@@ -493,7 +500,7 @@ func (s *HandlerServer) AdminHousekeepingDeleteHandler(w http.ResponseWriter, r 
 
 	rows, err := s.Repo.DeleteSelectedCarts(body.Status, body.OlderThanDays, body.IncludeDrafts, body.IDs)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete carts: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete carts", err)
 		return
 	}
 
@@ -530,8 +537,7 @@ func (s *HandlerServer) DeleteCartHandler(w http.ResponseWriter, r *http.Request
 		s.respondWithError(w, http.StatusNotFound, "cart not found")
 		return
 	}
-	if cart.RequesterID != claims.Subject {
-		s.respondWithError(w, http.StatusForbidden, "not your cart")
+	if !s.requireCartOwner(w, cart, claims) {
 		return
 	}
 
@@ -540,7 +546,7 @@ func (s *HandlerServer) DeleteCartHandler(w http.ResponseWriter, r *http.Request
 
 	_, err = s.Repo.DeleteSelectedCarts("ALL", 0, true, []string{cartID})
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete cart: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete cart", err)
 		return
 	}
 

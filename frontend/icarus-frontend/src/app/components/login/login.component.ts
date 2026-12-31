@@ -5,20 +5,26 @@ import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 
 // Talos UI
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
+import { TalosFormFieldComponent, TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
+
+// Lucide Icons
+import { LucideMoon, LucideSun } from '@lucide/angular';
 
 @Component({
   selector: 'app-login',
   imports: [
     FormsModule,
+    TalosFormFieldComponent,
     TalosInputDirective,
     TalosButtonDirective,
     TalosAlertComponent,
     TalosCardComponent,
     TalosCardBodyComponent,
+    LucideMoon,
+    LucideSun
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
@@ -44,9 +50,10 @@ export class LoginComponent {
     this.errorMessage.set(null);
 
     this.authService.login(this.username, this.password).subscribe({
-      next: () => {
+      next: (res) => {
         this.isLoading.set(false);
-        this.router.navigate(['/dashboard']);
+        // A bootstrapped admin must set their own password first (Security WP4).
+        this.router.navigate(res?.must_change_password ? ['/dashboard/profile-settings'] : ['/dashboard']);
       },
       error: (err) => {
         this.isLoading.set(false);

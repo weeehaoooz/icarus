@@ -16,7 +16,7 @@
   </talos-alert>
 }
 
-<div class="ldap-layout animate-fade-in">
+<div class="ldap-layout">
   <!-- Dedicated Row for Enable LDAP Authentication Toggle -->
   <talos-card class="toggle-card" [class.is-enabled]="enabled()">
     <talos-card-body>
@@ -33,9 +33,13 @@
           <div class="toggle-text">
             <div class="toggle-title-wrapper">
               <h2 class="toggle-title">Enable LDAP Authentication</h2>
-              <span class="status-badge" [class.status-badge--active]="enabled()" [class.status-badge--inactive]="!enabled()">
-                {{ enabled() ? 'Active' : 'Disabled' }}
-              </span>
+              <talos-status-tag
+                [status]="enabled() ? 'SUCCESS' : 'SKIPPED'"
+                [label]="enabled() ? 'Active' : 'Disabled'"
+                variant="subtle"
+                size="xs"
+                [showIcon]="false"
+              />
             </div>
             <p class="toggle-desc">Route authentication requests to the configured LDAP directory server.</p>
           </div>
@@ -61,14 +65,12 @@
     <fieldset [disabled]="!enabled()" class="form-fieldset" [class.disabled-fieldset]="!enabled()">
 
       @if (!enabled()) {
-        <div class="disabled-banner">
-          <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          <span>LDAP authentication is currently disabled. Turn on the toggle above to configure connection settings and user search mappings.</span>
-        </div>
+        <talos-alert
+          severity="warning"
+          appearance="subtle"
+          size="sm"
+          message="LDAP authentication is currently disabled. Turn on the toggle above to configure connection settings and user search mappings."
+        />
       }
 
       <div class="sections-grid">
@@ -92,43 +94,52 @@
 
             <div class="form-grid">
               <!-- Server URL -->
-              <div class="form-group full-width">
-                <talos-form-field label="LDAP Server URL" for="server_url" size="md">
-                  <input
-                    talosInput
-                    type="url"
-                    id="server_url"
-                    [ngModel]="server_url()"
-                    (ngModelChange)="server_url.set($event)"
-                    name="server_url"
-                    [disabled]="!enabled()"
-                    [required]="enabled()"
-                    placeholder="ldap://ldap.forumsys.com:389 or ldaps://10.0.0.5:636"
-                  />
-                </talos-form-field>
-                <span class="field-hint">Specify host URL including protocol (ldap:// or ldaps://) and port number</span>
-              </div>
+              <talos-form-field
+                class="full-width"
+                label="LDAP Server URL"
+                forId="server_url"
+                size="md"
+                hint="Specify host URL including protocol (ldap:// or ldaps://) and port number"
+              >
+                <input
+                  talosInput
+                  type="url"
+                  id="server_url"
+                  [ngModel]="server_url()"
+                  (ngModelChange)="server_url.set($event)"
+                  name="server_url"
+                  [disabled]="!enabled()"
+                  [required]="enabled()"
+                  placeholder="ldap://ldap.forumsys.com:389 or ldaps://10.0.0.5:636"
+                />
+              </talos-form-field>
 
               <!-- Bind DN -->
-              <div class="form-group">
-                <talos-form-field label="Bind DN (Service Account)" for="bind_dn" size="md">
-                  <input
-                    talosInput
-                    type="text"
-                    id="bind_dn"
-                    [ngModel]="bind_dn()"
-                    (ngModelChange)="bind_dn.set($event)"
-                    name="bind_dn"
-                    [disabled]="!enabled()"
-                    placeholder="cn=read-only-admin,dc=example,dc=com"
-                  />
-                </talos-form-field>
-                <span class="field-hint">Distinguished Name of the account used for directory searches</span>
-              </div>
+              <talos-form-field
+                label="Bind DN (Service Account)"
+                forId="bind_dn"
+                size="md"
+                hint="Distinguished Name of the account used for directory searches"
+              >
+                <input
+                  talosInput
+                  type="text"
+                  id="bind_dn"
+                  [ngModel]="bind_dn()"
+                  (ngModelChange)="bind_dn.set($event)"
+                  name="bind_dn"
+                  [disabled]="!enabled()"
+                  placeholder="cn=read-only-admin,dc=example,dc=com"
+                />
+              </talos-form-field>
 
               <!-- Bind Password -->
-              <div class="form-group">
-                <label class="form-label" for="bind_password">Bind DN Password</label>
+              <talos-form-field
+                label="Bind DN Password"
+                forId="bind_password"
+                size="md"
+                hint="Password associated with the service account Bind DN"
+              >
                 <talos-password-input
                   id="bind_password"
                   name="bind_password"
@@ -139,8 +150,7 @@
                   [allowToggleMask]="true"
                   autocomplete="current-password"
                 />
-                <span class="field-hint">Password associated with the service account Bind DN</span>
-              </div>
+              </talos-form-field>
             </div>
           </talos-card-body>
         </talos-card>
@@ -165,94 +175,105 @@
 
             <div class="form-grid">
               <!-- Search Base -->
-              <div class="form-group full-width">
-                <talos-form-field label="Search Base DN" for="search_base" size="md">
-                  <input
-                    talosInput
-                    type="text"
-                    id="search_base"
-                    [ngModel]="search_base()"
-                    (ngModelChange)="search_base.set($event)"
-                    name="search_base"
-                    [disabled]="!enabled()"
-                    [required]="enabled()"
-                    placeholder="dc=example,dc=com"
-                  />
-                </talos-form-field>
-                <span class="field-hint">The root distinguished name node where the directory search will commence</span>
-              </div>
+              <talos-form-field
+                class="full-width"
+                label="Search Base DN"
+                forId="search_base"
+                size="md"
+                hint="The root distinguished name node where the directory search will commence"
+              >
+                <input
+                  talosInput
+                  type="text"
+                  id="search_base"
+                  [ngModel]="search_base()"
+                  (ngModelChange)="search_base.set($event)"
+                  name="search_base"
+                  [disabled]="!enabled()"
+                  [required]="enabled()"
+                  placeholder="dc=example,dc=com"
+                />
+              </talos-form-field>
 
               <!-- Username Attribute -->
-              <div class="form-group">
-                <talos-form-field label="Username Attribute" for="username_attribute" size="md">
-                  <input
-                    talosInput
-                    type="text"
-                    id="username_attribute"
-                    [ngModel]="username_attribute()"
-                    (ngModelChange)="username_attribute.set($event)"
-                    name="username_attribute"
-                    [disabled]="!enabled()"
-                    [required]="enabled()"
-                    placeholder="uid"
-                  />
-                </talos-form-field>
-                <span class="field-hint">e.g. uid, sAMAccountName, or cn</span>
-              </div>
+              <talos-form-field
+                label="Username Attribute"
+                forId="username_attribute"
+                size="md"
+                hint="e.g. uid, sAMAccountName, or cn"
+              >
+                <input
+                  talosInput
+                  type="text"
+                  id="username_attribute"
+                  [ngModel]="username_attribute()"
+                  (ngModelChange)="username_attribute.set($event)"
+                  name="username_attribute"
+                  [disabled]="!enabled()"
+                  [required]="enabled()"
+                  placeholder="uid"
+                />
+              </talos-form-field>
 
               <!-- Email Attribute -->
-              <div class="form-group">
-                <talos-form-field label="Email Attribute" for="mail_attribute" size="md">
-                  <input
-                    talosInput
-                    type="text"
-                    id="mail_attribute"
-                    [ngModel]="mail_attribute()"
-                    (ngModelChange)="mail_attribute.set($event)"
-                    name="mail_attribute"
-                    [disabled]="!enabled()"
-                    [required]="enabled()"
-                    placeholder="mail"
-                  />
-                </talos-form-field>
-                <span class="field-hint">e.g. mail or userPrincipalName</span>
-              </div>
+              <talos-form-field
+                label="Email Attribute"
+                forId="mail_attribute"
+                size="md"
+                hint="e.g. mail or userPrincipalName"
+              >
+                <input
+                  talosInput
+                  type="text"
+                  id="mail_attribute"
+                  [ngModel]="mail_attribute()"
+                  (ngModelChange)="mail_attribute.set($event)"
+                  name="mail_attribute"
+                  [disabled]="!enabled()"
+                  [required]="enabled()"
+                  placeholder="mail"
+                />
+              </talos-form-field>
 
               <!-- First Name Attribute -->
-              <div class="form-group">
-                <talos-form-field label="First Name Attribute" for="first_name_attribute" size="md">
-                  <input
-                    talosInput
-                    type="text"
-                    id="first_name_attribute"
-                    [ngModel]="first_name_attribute()"
-                    (ngModelChange)="first_name_attribute.set($event)"
-                    name="first_name_attribute"
-                    [disabled]="!enabled()"
-                    [required]="enabled()"
-                    placeholder="givenName"
-                  />
-                </talos-form-field>
-                <span class="field-hint">e.g. givenName</span>
-              </div>
+              <talos-form-field
+                label="First Name Attribute"
+                forId="first_name_attribute"
+                size="md"
+                hint="e.g. givenName"
+              >
+                <input
+                  talosInput
+                  type="text"
+                  id="first_name_attribute"
+                  [ngModel]="first_name_attribute()"
+                  (ngModelChange)="first_name_attribute.set($event)"
+                  name="first_name_attribute"
+                  [disabled]="!enabled()"
+                  [required]="enabled()"
+                  placeholder="givenName"
+                />
+              </talos-form-field>
 
               <!-- Last Name Attribute -->
-              <div class="form-group">
-                <talos-form-field label="Last Name Attribute" for="last_name_attribute" size="md">
-                  <input
-                    talosInput
-                    type="text"
-                    id="last_name_attribute"
-                    [ngModel]="last_name_attribute()"
-                    (ngModelChange)="last_name_attribute.set($event)"
-                    name="last_name_attribute"
-                    [disabled]="!enabled()"
-                    [required]="enabled()"
-                    placeholder="sn"
-                  />
-                </talos-form-field>
-                <span class="field-hint">e.g. sn (Surname)</span>
-              </div>
+              <talos-form-field
+                label="Last Name Attribute"
+                forId="last_name_attribute"
+                size="md"
+                hint="e.g. sn (Surname)"
+              >
+                <input
+                  talosInput
+                  type="text"
+                  id="last_name_attribute"
+                  [ngModel]="last_name_attribute()"
+                  (ngModelChange)="last_name_attribute.set($event)"
+                  name="last_name_attribute"
+                  [disabled]="!enabled()"
+                  [required]="enabled()"
+                  placeholder="sn"
+                />
+              </talos-form-field>
             </div>
           </talos-card-body>
         </talos-card>
@@ -264,15 +285,13 @@
     <talos-card class="actions-card">
       <talos-card-body>
         <div class="form-actions">
-          <div class="actions-status">
-            @if (enabled()) {
-              <span class="status-indicator-dot active"></span>
-              <span class="actions-status-text">LDAP is enabled &amp; active</span>
-            } @else {
-              <span class="status-indicator-dot inactive"></span>
-              <span class="actions-status-text">LDAP is disabled</span>
-            }
-          </div>
+          <talos-status-tag
+            [status]="enabled() ? 'SUCCESS' : 'SKIPPED'"
+            [label]="enabled() ? 'LDAP is enabled & active' : 'LDAP is disabled'"
+            variant="dot"
+            size="sm"
+            [pulse]="enabled()"
+          />
 
           <div class="actions-buttons">
             <button

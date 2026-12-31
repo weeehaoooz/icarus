@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 )
 
 // InternalListRolesHandler GET /internal/roles
@@ -10,7 +11,7 @@ import (
 func (s *HandlerServer) InternalListRolesHandler(w http.ResponseWriter, r *http.Request) {
 	roles, err := s.Repo.ListRoles()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -21,14 +22,15 @@ func (s *HandlerServer) InternalListRolesHandler(w http.ResponseWriter, r *http.
 // Returns user IDs of all users holding the named role — queries auth-ms directly.
 func (s *HandlerServer) InternalListRoleMembersHandler(w http.ResponseWriter, r *http.Request) {
 	roleName := r.PathValue("role_name")
-	if roleName == "" {
-		s.respondWithError(w, http.StatusBadRequest, "role_name is required")
+	if !ValidRoleName(roleName) {
+		s.respondWithError(w, http.StatusBadRequest, "invalid role_name")
 		return
 	}
 
-	resp, err := http.Get(s.AuthMSURL + "/api/v1/internal/roles/" + roleName + "/members")
+	// Escape the role name so it can't change the path on auth-ms (F5).
+	resp, err := s.Internal.Get(s.AuthMSURL + "/api/v1/internal/roles/" + url.PathEscape(roleName) + "/members")
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to call auth-ms: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to call auth-ms", err)
 		return
 	}
 	defer resp.Body.Close()
@@ -40,7 +42,7 @@ func (s *HandlerServer) InternalListRoleMembersHandler(w http.ResponseWriter, r 
 
 	var members []string
 	if err := json.NewDecoder(resp.Body).Decode(&members); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to decode members: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to decode members", err)
 		return
 	}
 
