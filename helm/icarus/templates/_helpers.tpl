@@ -64,3 +64,8 @@ Usage: include "icarus.svcAddr" (dict "root" $ "name" "auth-ms" "port" 8080)
 {{- define "icarus.svcAddr" -}}
 {{ include "icarus.fullname" .root }}-{{ .name }}:{{ .port }}
 {{- end }}
+
+{{/* Name of the Secret holding the service keys. */}}
+{{- define "icarus.serviceKeysSecret" -}}
+{{- default (printf "%s-service-keys" (include "icarus.fullname" .)) .Values.serviceAuth.existingSecret }}
+{{- end }}

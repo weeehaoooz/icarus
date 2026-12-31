@@ -7,7 +7,7 @@ import (
 	"icarus-admin-ms/internal/crypto"
 	"icarus-admin-ms/internal/handler"
 	"icarus-admin-ms/internal/repository"
-	"strings"
+	"icarus-admin-ms/internal/svcauth"
 
 	"github.com/joho/godotenv"
 )
@@ -40,15 +40,23 @@ func main() {
 	}
 	verifier := crypto.NewTokenVerifier(authMsCertsURL)
 
-	authMsBaseURL := "http://localhost:8080"
+	// AUTH_MS_URL is auth-ms's INTERNAL listener: internal routes and service tokens.
+	authMsBaseURL := "http://localhost:9080"
 	if envAuthURL := os.Getenv("AUTH_MS_URL"); envAuthURL != "" {
 		authMsBaseURL = envAuthURL
-	} else if idx := strings.Index(authMsCertsURL, "/certs"); idx != -1 {
-		authMsBaseURL = authMsCertsURL[:idx]
 	}
 
 	server := handler.NewHandlerServer(repo, verifier, authMsBaseURL)
 	defer server.SecLogger.Close()
+
+	internalClient, err := svcauth.FromEnv(authMsBaseURL)
+	if err != nil {
+		log.Fatalf("Service identity: %v", err)
+	}
+	if internalClient == nil {
+		log.Println("No service identity configured (ICARUS_SERVICE_CLIENT_ID / ICARUS_SERVICE_KEY_FILE); calls to auth-ms will fail")
+	}
+	server.Internal = internalClient
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -70,6 +78,25 @@ func main() {
 		Addr:    ":" + port,
 		Handler: server.CORSMiddleware(server.LoggerMiddleware(mux)),
 	}
+
+	// Internal listener: service-to-service routes only, never exposed publicly.
+	internalPort := "9081"
+	if v := os.Getenv("INTERNAL_PORT"); v != "" {
+		internalPort = v
+	}
+	internalMux := http.NewServeMux()
+	server.RegisterInternalRoutes(internalMux)
+	internalMux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"healthy"}`))
+	})
+	go func() {
+		log.Printf("Internal listener on port %s", internalPort)
+		internalServer := &http.Server{Addr: ":" + internalPort, Handler: server.LoggerMiddleware(internalMux)}
+		if err := internalServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("Internal server error: %v", err)
+		}
+	}()
 
 	if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("Server error: %v", err)

@@ -6,18 +6,29 @@ Scale out only after shared state exists (Postgres, shared keys): see Security W
 {{- $root := . -}}
 {{- $authAddr := include "icarus.svcAddr" (dict "root" $root "name" "auth-ms" "port" .Values.authMs.service.port) -}}
 {{- $adminAddr := include "icarus.svcAddr" (dict "root" $root "name" "admin-ms" "port" .Values.adminMs.service.port) -}}
+{{- $authInternal := include "icarus.svcAddr" (dict "root" $root "name" "auth-ms" "port" .Values.authMs.service.internalPort) -}}
+{{- $adminInternal := include "icarus.svcAddr" (dict "root" $root "name" "admin-ms" "port" .Values.adminMs.service.internalPort) -}}
+{{- $keysSecret := include "icarus.serviceKeysSecret" $root -}}
 {{- $backends := list
-  (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data" "keys") "env" (list
+  (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data" "keys") "keyMount" "all" "env" (list
     (dict "name" "KEYS_DIR" "value" "/app/keys")
-    (dict "name" "DATABASE_PATH" "value" "/app/data/auth.db")))
-  (dict "name" "admin-ms" "v" .Values.adminMs "stateDirs" (list "data") "env" (list
+    (dict "name" "DATABASE_PATH" "value" "/app/data/auth.db")
+    (dict "name" "INTERNAL_PORT" "value" (toString .Values.authMs.service.internalPort))
+    (dict "name" "ICARUS_SERVICE_KEYS_DIR" "value" "/app/service-keys")))
+  (dict "name" "admin-ms" "v" .Values.adminMs "stateDirs" (list "data") "keyMount" "svc-admin-ms" "env" (list
     (dict "name" "DATABASE_PATH" "value" "/app/data/platform.db")
     (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs?format=pem" $authAddr))
-    (dict "name" "AUTH_MS_URL" "value" (printf "http://%s" $authAddr))))
-  (dict "name" "workflow-ms" "v" .Values.workflowMs "stateDirs" (list "data") "env" (list
+    (dict "name" "AUTH_MS_URL" "value" (printf "http://%s" $authInternal))
+    (dict "name" "INTERNAL_PORT" "value" (toString .Values.adminMs.service.internalPort))
+    (dict "name" "ICARUS_SERVICE_CLIENT_ID" "value" "svc-admin-ms")
+    (dict "name" "ICARUS_SERVICE_KEY_FILE" "value" "/app/service-keys/key.pem")))
+  (dict "name" "workflow-ms" "v" .Values.workflowMs "stateDirs" (list "data") "keyMount" "svc-workflow-ms" "env" (list
     (dict "name" "DATABASE_PATH" "value" "/app/data/workflow.db")
     (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs?format=pem" $authAddr))
-    (dict "name" "ADMIN_MS_URL" "value" (printf "http://%s" $adminAddr))))
+    (dict "name" "ADMIN_MS_URL" "value" (printf "http://%s" $adminInternal))
+    (dict "name" "AUTH_MS_URL" "value" (printf "http://%s" $authInternal))
+    (dict "name" "ICARUS_SERVICE_CLIENT_ID" "value" "svc-workflow-ms")
+    (dict "name" "ICARUS_SERVICE_KEY_FILE" "value" "/app/service-keys/key.pem")))
 -}}
 {{- range $b := $backends }}
 {{- $v := $b.v }}
@@ -62,6 +73,10 @@ spec:
         ports:
         - name: http
           containerPort: {{ $v.service.port }}
+        {{- if $v.service.internalPort }}
+        - name: internal
+          containerPort: {{ $v.service.internalPort }}
+        {{- end }}
         env:
         - name: PORT
           value: {{ $v.service.port | quote }}
@@ -83,6 +98,9 @@ spec:
           mountPath: /app/{{ . }}
           subPath: {{ . }}
         {{- end }}
+        - name: service-keys
+          mountPath: /app/service-keys
+          readOnly: true
         resources:
           {{- toYaml $v.resources | nindent 10 }}
         readinessProbe:
@@ -98,6 +116,15 @@ spec:
           initialDelaySeconds: 10
           periodSeconds: 15
       volumes:
+      - name: service-keys
+        secret:
+          secretName: {{ $keysSecret }}
+          defaultMode: 0440
+          {{- if ne $b.keyMount "all" }}
+          items:
+          - key: {{ $b.keyMount }}.pem
+            path: key.pem
+          {{- end }}
       - name: state
         {{- if $v.persistence.enabled }}
         persistentVolumeClaim:

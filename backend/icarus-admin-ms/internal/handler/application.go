@@ -63,7 +63,7 @@ func (s *HandlerServer) AdminCreateApplicationHandler(w http.ResponseWriter, r *
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/applications/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err == nil {
-		resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+		resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -112,7 +112,7 @@ func (s *HandlerServer) AdminUpdateApplicationHandler(w http.ResponseWriter, r *
 		authSyncURL := fmt.Sprintf("%s/api/v1/internal/applications/sync", s.AuthMSURL)
 		syncPayload, err := json.Marshal(updatedApp)
 		if err == nil {
-			resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+			resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 			if syncErr == nil {
 				resp.Body.Close()
 			}
@@ -143,8 +143,7 @@ func (s *HandlerServer) AdminDeleteApplicationHandler(w http.ResponseWriter, r *
 	authDeleteURL := fmt.Sprintf("%s/api/v1/internal/applications/sync/%s", s.AuthMSURL, id)
 	req, err := http.NewRequest(http.MethodDelete, authDeleteURL, nil)
 	if err == nil {
-		client := &http.Client{}
-		resp, syncErr := client.Do(req)
+		resp, syncErr := s.Internal.Do(req)
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -221,7 +220,7 @@ func (s *HandlerServer) AdminOnboardApplicationHandler(w http.ResponseWriter, r 
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/%s/applications/sync", s.AuthMSURL, moduleID)
 	syncPayload, err := json.Marshal(req)
 	if err == nil {
-		resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+		resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -258,8 +257,7 @@ func (s *HandlerServer) AdminOffboardApplicationHandler(w http.ResponseWriter, r
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/%s/applications/sync/%s", s.AuthMSURL, moduleID, appCode)
 	delReq, err := http.NewRequest(http.MethodDelete, authSyncURL, nil)
 	if err == nil {
-		client := &http.Client{}
-		resp, syncErr := client.Do(delReq)
+		resp, syncErr := s.Internal.Do(delReq)
 		if syncErr == nil {
 			resp.Body.Close()
 		}

@@ -250,7 +250,16 @@ func TestModuleGovernanceRBAC(t *testing.T) {
 		Creator: "charlie",
 	}
 	syncBody, _ := json.Marshal(syncReq)
-	res, err := http.Post(ts.URL+"/api/v1/internal/modules/sync", "application/json", bytes.NewBuffer(syncBody))
+	// Internal routes are on the internal listener and need a service token (WP2).
+	internalMux := http.NewServeMux()
+	server.RegisterInternalRoutes(internalMux)
+	its := httptest.NewServer(internalMux)
+	defer its.Close()
+	svcToken, _ := tokenMgr.GenerateClientTokenWithRoles("svc-admin-ms", []string{handler.InternalRole}, nil)
+	syncHTTP, _ := http.NewRequest("POST", its.URL+"/api/v1/internal/modules/sync", bytes.NewBuffer(syncBody))
+	syncHTTP.Header.Set("Content-Type", "application/json")
+	syncHTTP.Header.Set("Authorization", "Bearer "+svcToken)
+	res, err := http.DefaultClient.Do(syncHTTP)
 	if err != nil {
 		t.Fatalf("Failed to sync module: %v", err)
 	}
@@ -276,7 +285,9 @@ func TestModuleGovernanceRBAC(t *testing.T) {
 	}
 
 	// Verify endpoint returns owners
-	endpointRes, err := http.Get(ts.URL + "/api/v1/internal/modules/test-module/roles-and-templates")
+	rolesReq, _ := http.NewRequest("GET", its.URL+"/api/v1/internal/modules/test-module/roles-and-templates", nil)
+	rolesReq.Header.Set("Authorization", "Bearer "+svcToken)
+	endpointRes, err := http.DefaultClient.Do(rolesReq)
 	if err != nil {
 		t.Fatalf("Failed to call roles-and-templates endpoint: %v", err)
 	}

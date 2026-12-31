@@ -34,6 +34,18 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// Unauthenticated registration could overwrite any module's base URL and
+	// permissions (F4). Only a platform admin or the module's own client may do it.
+	claims := s.bearerClaims(r)
+	if claims == nil {
+		s.denyInternal(w, r, http.StatusUnauthorized, "authentication required", "")
+		return
+	}
+	if !canRegisterModule(claims, req.Code) {
+		s.denyInternal(w, r, http.StatusForbidden, "not allowed to register module "+req.Code, claims.Subject)
+		return
+	}
+
 	// 1. Map to models
 	module := models.Module{
 		ID:              req.Code, // use code as ID
@@ -71,7 +83,7 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	resp, err := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+	resp, err := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to synchronize with auth-ms: "+err.Error())
 		return

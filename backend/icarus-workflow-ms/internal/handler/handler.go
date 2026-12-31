@@ -6,7 +6,9 @@ import (
 	"icarus-workflow-ms/internal/crypto"
 	"icarus-workflow-ms/internal/repository"
 	"icarus-workflow-ms/internal/securitylog"
+	"icarus-workflow-ms/internal/svcauth"
 	"log"
+	"regexp"
 	"net/http"
 	"strings"
 	"time"
@@ -23,6 +25,8 @@ type HandlerServer struct {
 	AdminMSURL string
 	SSEBroker  *SSEBroker
 	SecLogger  *securitylog.Logger
+	// Internal authenticates calls to admin-ms's internal listener (nil: calls fail closed).
+	Internal *svcauth.Client
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, adminMSURL string) *HandlerServer {
@@ -226,3 +230,6 @@ func (s *HandlerServer) respondWithError(w http.ResponseWriter, status int, mess
 func (s *HandlerServer) decodeJSON(r *http.Request, dst interface{}) error {
 	return json.NewDecoder(r.Body).Decode(dst)
 }
+
+// roleNamePattern limits role names used in internal URLs (F5).
+var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)

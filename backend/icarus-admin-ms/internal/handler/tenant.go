@@ -64,7 +64,7 @@ func (s *HandlerServer) AdminCreateTenantHandler(w http.ResponseWriter, r *http.
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/tenants/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err == nil {
-		resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+		resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -113,7 +113,7 @@ func (s *HandlerServer) AdminUpdateTenantHandler(w http.ResponseWriter, r *http.
 		authSyncURL := fmt.Sprintf("%s/api/v1/internal/tenants/sync", s.AuthMSURL)
 		syncPayload, err := json.Marshal(updatedTenant)
 		if err == nil {
-			resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+			resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 			if syncErr == nil {
 				resp.Body.Close()
 			}
@@ -144,8 +144,7 @@ func (s *HandlerServer) AdminDeleteTenantHandler(w http.ResponseWriter, r *http.
 	authDeleteURL := fmt.Sprintf("%s/api/v1/internal/tenants/sync/%s", s.AuthMSURL, id)
 	req, err := http.NewRequest(http.MethodDelete, authDeleteURL, nil)
 	if err == nil {
-		client := &http.Client{}
-		resp, syncErr := client.Do(req)
+		resp, syncErr := s.Internal.Do(req)
 		if syncErr == nil {
 			resp.Body.Close()
 		}

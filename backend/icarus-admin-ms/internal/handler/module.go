@@ -175,7 +175,7 @@ func (s *HandlerServer) AdminCreateModuleHandler(w http.ResponseWriter, r *http.
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err == nil {
-		resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+		resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -238,7 +238,7 @@ func (s *HandlerServer) AdminUpdateModuleHandler(w http.ResponseWriter, r *http.
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err == nil {
-		resp, syncErr := http.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
+		resp, syncErr := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 		if syncErr == nil {
 			resp.Body.Close()
 		}
@@ -277,7 +277,7 @@ func (s *HandlerServer) AdminGetModuleManifestHandler(w http.ResponseWriter, r *
 	}
 
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/%s/roles-and-templates", s.AuthMSURL, module.Code)
-	resp, err := http.Get(authSyncURL)
+	resp, err := s.Internal.Get(authSyncURL)
 	var defaultRoles []models.Role
 	var appCentricRoles []models.Role
 	owners := []string{}
@@ -339,8 +339,7 @@ func (s *HandlerServer) AdminDeleteModuleHandler(w http.ResponseWriter, r *http.
 	authDeleteURL := fmt.Sprintf("%s/api/v1/internal/modules/sync/%s", s.AuthMSURL, id)
 	req, err := http.NewRequest(http.MethodDelete, authDeleteURL, nil)
 	if err == nil {
-		client := &http.Client{}
-		resp, syncErr := client.Do(req)
+		resp, syncErr := s.Internal.Do(req)
 		if syncErr == nil {
 			resp.Body.Close()
 		}

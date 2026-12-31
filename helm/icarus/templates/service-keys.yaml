@@ -1,0 +1,28 @@
+{{- /*
+Service identities for service-to-service calls (Security WP2). One RSA key per
+calling service; auth-ms derives the public keys and registers the clients with the
+icarus:internal role. Generated once and reused on upgrade (lookup), kept on
+uninstall. Set serviceAuth.existingSecret to supply your own (e.g. External Secrets).
+*/ -}}
+{{- if not .Values.serviceAuth.existingSecret }}
+{{- $name := include "icarus.serviceKeysSecret" . }}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace $name }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "icarus.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+data:
+  {{- range $id := list "svc-admin-ms" "svc-workflow-ms" }}
+  {{- $file := printf "%s.pem" $id }}
+  {{- if and $existing $existing.data (hasKey $existing.data $file) }}
+  {{ $file }}: {{ index $existing.data $file }}
+  {{- else }}
+  {{ $file }}: {{ genPrivateKey "rsa" | b64enc }}
+  {{- end }}
+  {{- end }}
+{{- end }}

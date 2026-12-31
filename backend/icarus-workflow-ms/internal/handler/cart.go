@@ -7,8 +7,8 @@ import (
 	"icarus-workflow-ms/internal/securitylog"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -301,8 +301,12 @@ func (s *HandlerServer) fetchRoleMembers(roleName string) []string {
 	if roleName == "" || s.AdminMSURL == "" {
 		return nil
 	}
-	client := &http.Client{Timeout: 3 * time.Second}
-	resp, err := client.Get(s.AdminMSURL + "/api/v1/internal/roles/" + roleName + "/members")
+	if !roleNamePattern.MatchString(roleName) {
+		log.Printf("[Notification] Warning: refusing to resolve invalid role name %q", roleName)
+		return nil
+	}
+	// Service token + escaped role name (Security WP2, F4/F5).
+	resp, err := s.Internal.Get(s.AdminMSURL + "/api/v1/internal/roles/" + url.PathEscape(roleName) + "/members")
 	if err != nil {
 		log.Printf("[Notification] Warning: failed to fetch role members for '%s': %v", roleName, err)
 		return nil

@@ -5,6 +5,7 @@ import (
 	"icarus-admin-ms/internal/crypto"
 	"icarus-admin-ms/internal/repository"
 	"icarus-admin-ms/internal/securitylog"
+	"icarus-admin-ms/internal/svcauth"
 	"log"
 	"net/http"
 	"time"
@@ -15,6 +16,8 @@ type HandlerServer struct {
 	Verifier  *crypto.TokenVerifier
 	AuthMSURL string
 	SecLogger *securitylog.Logger
+	// Internal authenticates calls to auth-ms's internal listener (nil: calls fail closed).
+	Internal *svcauth.Client
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, authMSURL string) *HandlerServer {
@@ -28,10 +31,10 @@ func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVeri
 
 // RegisterRoutes maps all platform-ms routes to the multiplexer.
 func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
-	// Gateway route (handles reverse proxy and rate limits)
-	mux.HandleFunc("/api/v1/gateway/{site_domain}/{path...}", s.GatewayHandler)
+	// The admin-ms gateway was removed (Security WP2, F6). Gatewaying belongs in Nomos.
 
-	// Dynamic onboarding route
+	// Module self-registration: a platform admin, or a client bound to that module
+	// (role icarus:module:<code>). Checked inside the handler, which knows the code.
 	mux.HandleFunc("POST /api/v1/governance/modules/register", s.OnboardModuleHandler)
 
 	// Admin APIs for Tenants
@@ -58,9 +61,7 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/modules/{id}/applications", s.AdminRequired(s.AdminOnboardApplicationHandler))
 	mux.HandleFunc("DELETE /api/v1/modules/{id}/applications/{appCode}", s.AdminRequired(s.AdminOffboardApplicationHandler))
 
-	// Internal service-to-service routes (called by icarus-workflow-ms for approver resolution)
-	mux.HandleFunc("GET /api/v1/internal/roles", s.InternalListRolesHandler)
-	mux.HandleFunc("GET /api/v1/internal/roles/{role_name}/members", s.InternalListRoleMembersHandler)
+	// /api/v1/internal/* routes are served on the internal listener: RegisterInternalRoutes.
 }
 
 // LoggerMiddleware logs requests and latency.

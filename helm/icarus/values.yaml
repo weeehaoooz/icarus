@@ -18,6 +18,7 @@ authMs:
     pullPolicy: IfNotPresent
   service:
     port: 8080
+    internalPort: 9080  # service-to-service listener (Security WP2), ClusterIP only
   persistence:
     enabled: true        # holds /app/data (auth.db) and /app/keys (signing key)
     size: 1Gi
@@ -41,6 +42,7 @@ adminMs:
     pullPolicy: IfNotPresent
   service:
     port: 8081
+    internalPort: 9081  # service-to-service listener (Security WP2), ClusterIP only
   persistence:
     enabled: true        # holds /app/data (platform.db)
     size: 1Gi
@@ -94,6 +96,11 @@ frontend:
   resources:
     requests: {cpu: 50m, memory: 64Mi}
     limits: {cpu: 500m, memory: 256Mi}
+
+# Service-to-service identities (Security WP2). By default the chart generates one
+# RSA key per calling service into <release>-service-keys and keeps it on upgrades.
+serviceAuth:
+  existingSecret: ""     # or a Secret with svc-admin-ms.pem and svc-workflow-ms.pem
 
 # Optional Ingress in front of the frontend Service only.
 ingress:

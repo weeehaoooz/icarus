@@ -43,16 +43,7 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/certs", s.CertsHandler)
 	mux.HandleFunc("GET /certs", s.CertsHandler)
 	mux.HandleFunc("GET /api/v1/verify", s.VerifyTokenHandler)
-	mux.HandleFunc("POST /api/v1/internal/modules/sync", s.InternalSyncModuleHandler)
-	mux.HandleFunc("DELETE /api/v1/internal/modules/sync/{id}", s.InternalDeleteModuleHandler)
-	mux.HandleFunc("GET /api/v1/internal/modules/{id}/roles-and-templates", s.InternalGetModuleRolesAndTemplatesHandler)
-	mux.HandleFunc("POST /api/v1/internal/tenants/sync", s.InternalSyncTenantHandler)
-	mux.HandleFunc("DELETE /api/v1/internal/tenants/sync/{id}", s.InternalDeleteTenantHandler)
-	mux.HandleFunc("POST /api/v1/internal/applications/sync", s.InternalSyncApplicationHandler)
-	mux.HandleFunc("DELETE /api/v1/internal/applications/sync/{id}", s.InternalDeleteApplicationHandler)
-	mux.HandleFunc("POST /api/v1/internal/modules/{id}/applications/sync", s.InternalSyncOnboardApplicationHandler)
-	mux.HandleFunc("DELETE /api/v1/internal/modules/{id}/applications/sync/{appCode}", s.InternalSyncOffboardApplicationHandler)
-	mux.HandleFunc("GET /api/v1/internal/roles/{role_name}/members", s.InternalListRoleMembersHandler)
+	// /api/v1/internal/* routes are not served here: see RegisterInternalRoutes (F4).
 	mux.HandleFunc("POST /api/v1/token/scope", s.TokenScopeHandler)
 
 	// Profile and password APIs for authenticated users
