@@ -1,4 +1,4 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminService } from '../../services/admin.service';
 
@@ -8,8 +8,11 @@ import { TalosButtonDirective } from '@talos-ui/angular/button';
 import { TalosAlertComponent } from '@talos-ui/angular/feedback';
 import { TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
-import { TalosTrendIndicatorComponent } from '@talos-ui/angular/data-display';
-import { TalosSparklineComponent } from '@talos-ui/angular/data-viz';
+import {
+  TalosMetricTileComponent,
+  TalosMetricTileGroupComponent,
+  TalosMetricTileIconDirective
+} from '@talos-ui/angular/data-display';
 
 @Component({
   selector: 'app-overview',
@@ -22,8 +25,9 @@ import { TalosSparklineComponent } from '@talos-ui/angular/data-viz';
     TalosAlertComponent,
     TalosTooltipDirective,
     TalosStatusTagComponent,
-    TalosTrendIndicatorComponent,
-    TalosSparklineComponent
+    TalosMetricTileComponent,
+    TalosMetricTileGroupComponent,
+    TalosMetricTileIconDirective
   ],
   templateUrl: './overview.component.html',
   styleUrl: './overview.component.scss'
@@ -44,6 +48,11 @@ export class OverviewComponent implements OnInit {
   readonly usersSparkline = signal<number[]>([]);
   readonly clientsSparkline = signal<number[]>([]);
   readonly rolesSparkline = signal<number[]>([]);
+
+  // Percentage change vs the previous snapshot (null hides the trend)
+  readonly usersDelta = computed(() => this.percentChange(this.totalUsers(), this.prevUsers()));
+  readonly clientsDelta = computed(() => this.percentChange(this.totalClients(), this.prevClients()));
+  readonly rolesDelta = computed(() => this.percentChange(this.totalRoles(), this.prevRoles()));
 
   ngOnInit(): void {
     this.loadStats();
@@ -86,6 +95,11 @@ export class OverviewComponent implements OnInit {
         this.prevRoles.set(0);
       }
     });
+  }
+
+  private percentChange(current: number, previous: number): number | null {
+    if (!previous) return null;
+    return Math.round(((current - previous) / previous) * 1000) / 10;
   }
 
   /** Generate a plausible 8-point sparkline history ending at the given total. */

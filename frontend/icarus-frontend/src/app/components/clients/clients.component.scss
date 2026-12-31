@@ -15,33 +15,34 @@
 }
 
 .search-bar {
-  margin-bottom: 16px;
+  margin-bottom: var(--talos-space-4);
   flex-shrink: 0;
 }
 
 .split-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
+  position: relative;
+  display: flex;
   align-items: stretch;
   flex: 1 1 auto;
   min-height: 0;
-  transition: var(--talos-transition);
-  
-  &.has-active-panel {
-    grid-template-columns: 1.4fr 1fr;
+
+  talos-side-panel {
+    align-self: stretch;
+    height: auto;
+    min-height: 0;
   }
-  
-  @media (max-width: 1200px) {
-    grid-template-columns: 1fr !important;
-    min-height: auto;
+
+  &.has-active-panel talos-side-panel {
+    margin-left: 24px;
+    border: var(--talos-border-width) solid var(--talos-border-default);
+    border-radius: var(--talos-radius-md);
   }
 }
 
 .table-panel {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
 
@@ -57,149 +58,117 @@
 .roles-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--talos-space-1);
 }
 
-.detail-panel {
-  background: var(--talos-bg-surface);
-  border: 1px solid var(--talos-border-default);
-  padding: 24px;
-  position: sticky;
-  top: 0;
-  height: 100%;
-  max-height: 100%;
-  overflow-y: auto;
-  animation: slideIn 0.2s ease-out;
-  box-sizing: border-box;
+.empty-text {
+  color: var(--talos-text-muted);
+  font-size: var(--talos-font-size-sm);
+  font-style: italic;
+}
 
-  .panel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--talos-border-default);
-    padding-bottom: 12px;
-    margin-bottom: 20px;
-    
-    .panel-title {
-      font-size: 1.2rem;
-      font-weight: 600;
-      color: var(--talos-text-primary);
-    }
-    
-    .close-btn {
-      color: var(--talos-text-muted);
-      
-      &:hover {
-        color: var(--talos-text-primary);
-      }
-    }
-  }
+.panel-alert {
+  display: block;
+  margin-bottom: var(--talos-space-4);
+}
+
+.panel-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--talos-space-4);
+}
+
+.field-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--talos-space-2);
+}
+
+.field-title {
+  font-size: var(--talos-font-size-sm);
+  font-weight: var(--talos-font-weight-semibold);
+  color: var(--talos-text-primary);
+}
+
+.field-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--talos-space-2);
 }
 
 .assigned-roles-preview-box {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--talos-space-1-5);
   background: var(--talos-bg-canvas);
-  border: 1px solid var(--talos-border-default);
+  border: var(--talos-border-width) solid var(--talos-border-default);
   border-radius: var(--talos-radius-sm);
-  padding: 10px 12px;
+  padding: 10px var(--talos-space-3);
   min-height: 40px;
   max-height: 100px;
   overflow-y: auto;
   margin-bottom: 10px;
 }
 
-.field-header-action {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
+// Monospace PEM content; Talos input styles the control itself.
 .pem-textarea {
-  width: 100%;
-  font-family: monospace;
-  font-size: 0.8rem;
+  font-family: var(--talos-font-mono);
+  font-size: var(--talos-font-size-sm);
   line-height: 1.4;
-  padding: 10px 12px;
-  border-radius: var(--talos-radius-sm);
-  background: var(--talos-bg-canvas);
-  color: var(--talos-text-primary);
-  border: 1px solid var(--talos-border-default);
   resize: vertical;
-  transition: var(--talos-transition);
-  box-sizing: border-box;
-
-  &:focus {
-    outline: none;
-    border-color: var(--talos-primary);
-    box-shadow: 0 0 0 2px var(--talos-primary-subtle-bg);
-  }
 }
 
 .private-key-callout {
+  display: block;
   margin-top: 10px;
-  padding: 12px;
-  background: var(--talos-bg-canvas);
-  border: 1px solid var(--talos-border-default);
-  border-left: 3px solid var(--talos-warning);
-  border-radius: var(--talos-radius-sm);
 
-  .callout-header {
-    display: flex;
-    justify-content: space-between;
+  .callout-title {
+    display: inline-flex;
     align-items: center;
-    margin-bottom: 4px;
-
-    .callout-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--talos-text-primary);
-    }
-  }
-
-  .callout-text {
-    font-size: 0.75rem;
-    color: var(--talos-text-muted);
-    margin: 0 0 8px 0;
-    line-height: 1.35;
+    gap: var(--talos-space-1-5);
   }
 
   .callout-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--talos-space-2);
     align-items: center;
+  }
+
+  .copied-icon {
+    color: var(--talos-success);
   }
 }
 
 .role-checkbox-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--talos-space-2);
+  margin-top: var(--talos-space-1-5);
   max-height: 160px;
   overflow-y: auto;
   padding: 2px;
-  
+
+  .grid-empty {
+    grid-column: 1 / -1;
+    font-style: normal;
+  }
+
   .role-checkbox-item {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--talos-space-2);
     cursor: pointer;
-    padding: 8px 10px;
+    padding: var(--talos-space-2) 10px;
     background: var(--talos-bg-canvas);
-    border: 1px solid var(--talos-border-default);
+    border: var(--talos-border-width) solid var(--talos-border-default);
     border-radius: var(--talos-radius-sm);
     transition: var(--talos-transition);
     user-select: none;
-    
+
     .role-name {
-      font-size: 0.82rem;
-      font-weight: 500;
+      font-size: var(--talos-font-size-sm);
+      font-weight: var(--talos-font-weight-medium);
       color: var(--talos-text-primary);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -217,36 +186,17 @@
 
       .role-name {
         color: var(--talos-primary);
-        font-weight: 600;
+        font-weight: var(--talos-font-weight-semibold);
       }
     }
   }
 }
 
-.mb-4 {
-  margin-bottom: 16px;
-}
-
-.spin-icon {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(15px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+.panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--talos-space-3);
+  margin-top: var(--talos-space-2);
+  border-top: var(--talos-border-width) solid var(--talos-border-default);
+  padding-top: var(--talos-space-4);
 }

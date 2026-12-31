@@ -10,7 +10,7 @@ import { TalosFormFieldComponent } from '@talos-ui/angular/form';
 import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
 import { TalosInputDirective } from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosSkeletonComponent } from '@talos-ui/angular/feedback';
 import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
@@ -62,6 +62,7 @@ interface Permission {
     TalosInputDirective,
     TalosButtonDirective,
     TalosAlertComponent,
+    TalosSkeletonComponent,
     TalosCardComponent,
     TalosCardBodyComponent,
     LucideSearch,

@@ -1,4 +1,4 @@
-<section class="request-management animate-fade-in">
+<section class="request-management">
   <div class="page-header">
     <div class="header-content">
       <h1>Request Management</h1>
@@ -12,15 +12,15 @@
     @if (isAdmin) {
       <button
         talosButton
-        variant="secondary"
+        [variant]="isHousekeepingExpanded() ? 'outline' : 'secondary'"
         size="sm"
         class="housekeeping-toggle-btn"
         (click)="toggleHousekeepingPanel()"
-        [class.active]="isHousekeepingExpanded()"
+        [attr.aria-expanded]="isHousekeepingExpanded()"
       >
-        <svg lucideWrench [size]="15" style="margin-right: 6px;"></svg>
+        <svg lucideWrench [size]="15"></svg>
         <span>Housekeeping Tools</span>
-        <svg lucideChevronDown [size]="14" class="chevron-icon" [class.rotated]="isHousekeepingExpanded()" style="margin-left: 6px;"></svg>
+        <svg lucideChevronDown [size]="14" class="chevron-icon" [class.rotated]="isHousekeepingExpanded()"></svg>
       </button>
     }
   </div>
@@ -41,8 +41,13 @@
           <div class="housekeeping-form">
             <div class="housekeeping-inputs">
               <div class="housekeeping-field">
-                <label for="bulkStatus">Filter Status</label>
-                <talos-select-input [(ngModel)]="bulkStatus" size="sm" [searchable]="false" placeholder="Filter status">
+                <talos-select-input
+                  [(ngModel)]="bulkStatus"
+                  label="Filter Status"
+                  size="sm"
+                  [searchable]="false"
+                  placeholder="Filter status"
+                >
                   <talos-option value="ALL" label="All Closed Carts">All Closed Carts</talos-option>
                   <talos-option value="DRAFT" label="Drafts">Drafts</talos-option>
                   <talos-option value="COMPLETED" label="Completed">Completed</talos-option>
@@ -51,9 +56,8 @@
                 </talos-select-input>
               </div>
               
-              <div class="housekeeping-field">
-                <label for="bulkDays">Older Than</label>
-                <div class="days-input-group">
+              <div class="housekeeping-field days-field">
+                <talos-form-field label="Older Than" forId="bulkDays" size="sm" [numberStepper]="false">
                   <input
                     id="bulkDays"
                     type="number"
@@ -63,8 +67,8 @@
                     [(ngModel)]="bulkDays"
                     aria-label="Bulk selection age cutoff in days"
                   />
-                  <span class="days-suffix">days</span>
-                </div>
+                  <span talosTextSuffix>days</span>
+                </talos-form-field>
               </div>
 
               @if (bulkStatus() === 'ALL') {
@@ -87,7 +91,6 @@
                 talosButton
                 variant="primary"
                 size="sm"
-                class="btn-warning"
                 (click)="selectByDaysAndStatus()"
               >
                 Apply Selection
@@ -145,6 +148,7 @@
                 talosButton
                 variant="ghost"
                 size="sm"
+                [iconOnly]="true"
                 class="affix-interactive"
                 (click)="searchQuery.set('')"
                 aria-label="Clear search"
@@ -155,15 +159,23 @@
           </talos-form-field>
         </div>
 
-        <div class="status-tabs" role="group" aria-label="Filter by status">
-          <button class="tab-btn" [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">All</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'DRAFT'" (click)="statusFilter.set('DRAFT')">Drafts</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'SUBMITTED'" (click)="statusFilter.set('SUBMITTED')">Submitted</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'IN_PROGRESS'" (click)="statusFilter.set('IN_PROGRESS')">In Progress</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'COMPLETED'" (click)="statusFilter.set('COMPLETED')">Completed</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'CANCELLED'" (click)="statusFilter.set('CANCELLED')">Cancelled</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'ARCHIVED'" (click)="statusFilter.set('ARCHIVED')">Archived</button>
-        </div>
+        <talos-button-group
+          class="status-tabs"
+          [(value)]="statusFilter"
+          variant="segmented"
+          selectionMode="single"
+          size="sm"
+          [mouseWheelScroll]="true"
+          aria-label="Filter by status"
+        >
+          <button talosButtonGroupItem value="ALL">All</button>
+          <button talosButtonGroupItem value="DRAFT">Drafts</button>
+          <button talosButtonGroupItem value="SUBMITTED">Submitted</button>
+          <button talosButtonGroupItem value="IN_PROGRESS">In Progress</button>
+          <button talosButtonGroupItem value="COMPLETED">Completed</button>
+          <button talosButtonGroupItem value="CANCELLED">Cancelled</button>
+          <button talosButtonGroupItem value="ARCHIVED">Archived</button>
+        </talos-button-group>
       </div>
     </talos-card-body>
   </talos-card>
@@ -171,8 +183,7 @@
   <!-- Loading / Empty states -->
   @if (isLoading()) {
     <div class="loading-state" aria-busy="true" aria-live="polite">
-      <div class="loading-spinner"></div>
-      <p>Loading access requests…</p>
+      <talos-spinner size="md" label="Loading access requests…" labelPosition="bottom" />
     </div>
   } @else if (error()) {
     <div class="error-state" role="alert">
@@ -266,6 +277,10 @@
                       </a>
                       <button
                         type="button"
+                        talosButton
+                        variant="ghost"
+                        size="xs"
+                        [iconOnly]="true"
                         class="btn-copy-id-inline"
                         (click)="copyId(cart.id, $event)"
                         [attr.aria-label]="copiedCartId() === cart.id ? 'Copied ID' : 'Copy request ID'"
@@ -279,9 +294,15 @@
                       </button>
 
                       @if (cart.items && cart.items.length > 0) {
-                        <span class="item-count-badge" aria-label="{{ cart.items.length }} roles">
-                          {{ cart.items.length }} {{ cart.items.length === 1 ? 'role' : 'roles' }}
-                        </span>
+                        <span
+                          class="item-count-badge"
+                          [talosBadge]="cart.items.length + ' ' + (cart.items.length === 1 ? 'role' : 'roles')"
+                          talosBadgePosition="inline"
+                          talosBadgeShape="pill"
+                          talosBadgeVariant="neutral"
+                          talosBadgeSize="sm"
+                          [talosBadgeAriaLabel]="cart.items.length + ' roles'"
+                        ></span>
                       }
                     </div>
                   </div>
@@ -309,12 +330,18 @@
                         <span class="sub-layer-label">Roles:</span>
                         <div class="sub-id-tags">
                           @for (item of cart.items.slice(0, 3); track item.id) {
-                            <span class="sub-id-pill" [title]="item.execution_id ? 'Execution: ' + item.execution_id : item.role_name">
+                            <talos-chip
+                              size="sm"
+                              variant="subtle"
+                              color="neutral"
+                              [label]="item.role_name"
+                              [title]="item.execution_id ? 'Execution: ' + item.execution_id : item.role_name"
+                            >
                               <span class="pill-name">{{ item.role_name }}</span>
                               @if (item.execution_id) {
                                 <code class="pill-exec-id">{{ item.execution_id.slice(0, 6) }}</code>
                               }
-                            </span>
+                            </talos-chip>
                           }
                           @if (cart.items.length > 3) {
                             <span class="sub-id-more">+{{ cart.items.length - 3 }} more</span>
@@ -402,7 +429,7 @@
                                           (click)="approveStep(step.step_id)"
                                           [disabled]="actioningStepId() === step.step_id"
                                         >
-                                          <svg lucideCheck [size]="14" style="margin-right: 4px;"></svg>
+                                          <svg lucideCheck [size]="14"></svg>
                                           Override Approve
                                         </button>
                                         <button
@@ -412,7 +439,7 @@
                                           (click)="rejectStep(step.step_id)"
                                           [disabled]="actioningStepId() === step.step_id"
                                         >
-                                          <svg lucideX [size]="14" style="margin-right: 4px;"></svg>
+                                          <svg lucideX [size]="14"></svg>
                                           Override Reject
                                         </button>
                                       </div>
@@ -440,7 +467,7 @@
                         [disabled]="actioningStepId() === cart.id"
                         aria-label="Resume draft request"
                       >
-                        <svg lucideRotateCcw [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideRotateCcw [size]="14"></svg>
                         Resume Draft
                       </button>
                       <button
@@ -452,7 +479,7 @@
                         [disabled]="actioningStepId() === cart.id"
                         aria-label="Delete draft request"
                       >
-                        <svg lucideTrash2 [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideTrash2 [size]="14"></svg>
                         Delete Draft
                       </button>
                     }
@@ -462,26 +489,24 @@
                         talosButton
                         variant="secondary"
                         size="sm"
-                        class="btn-bump"
                         (click)="bumpRequest(cart.id); $event.stopPropagation()"
                         [loading]="actioningStepId() === cart.id"
                         [disabled]="actioningStepId() === cart.id"
                         aria-label="Bump approvers for this request"
                       >
-                        <svg lucideZap [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideZap [size]="14"></svg>
                         Bump Approvers
                       </button>
                       <button
                         talosButton
                         variant="outline"
                         size="sm"
-                        class="btn-withdraw"
                         (click)="withdrawRequest(cart.id); $event.stopPropagation()"
                         [loading]="actioningStepId() === cart.id"
                         [disabled]="actioningStepId() === cart.id"
                         aria-label="Withdraw this request"
                       >
-                        <svg lucideBan [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideBan [size]="14"></svg>
                         Withdraw
                       </button>
                     }
@@ -496,7 +521,7 @@
                         [disabled]="actioningStepId() === cart.id"
                         aria-label="Delete request"
                       >
-                        <svg lucideTrash2 [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideTrash2 [size]="14"></svg>
                         Delete Request
                       </button>
                     }
@@ -515,7 +540,7 @@
                       aria-label="View more details for this request"
                     >
                       <span>View More</span>
-                      <svg lucideArrowRight [size]="14" style="margin-left: 5px;"></svg>
+                      <svg lucideArrowRight [size]="14"></svg>
                     </a>
                   </div>
                 </div>
@@ -532,7 +557,14 @@
     <div class="batch-action-drawer animate-slide-up">
       <div class="drawer-content">
         <div class="drawer-info">
-          <span class="selected-badge">{{ selectedCount() }}</span>
+          <span
+            class="selected-badge"
+            [talosBadge]="selectedCount()"
+            talosBadgePosition="inline"
+            talosBadgeShape="pill"
+            talosBadgeVariant="primary"
+            talosBadgeSize="md"
+          ></span>
           <span class="selected-text">
             request(s) selected
             @if (hasDraftsSelected()) {
@@ -548,7 +580,7 @@
             (click)="runBatchArchive()"
             [loading]="isBatchActionLoading()"
           >
-            <svg lucideArchive [size]="14" style="margin-right: 4px;"></svg>
+            <svg lucideArchive [size]="14"></svg>
             Archive Selected
           </button>
           <button 
@@ -558,7 +590,7 @@
             (click)="runBatchDelete()"
             [loading]="isBatchActionLoading()"
           >
-            <svg lucideTrash2 [size]="14" style="margin-right: 4px;"></svg>
+            <svg lucideTrash2 [size]="14"></svg>
             Delete Selected
           </button>
           <button 

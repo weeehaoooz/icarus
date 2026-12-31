@@ -6,13 +6,26 @@ import { RoleAssignmentDialogComponent } from '../users/role-assignment-dialog/r
 
 // Talos UI
 import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
-import { TalosInputDirective } from '@talos-ui/angular/form';
+import {
+  TalosFormFieldComponent,
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosInputDirective,
+  TalosCheckboxDirective,
+  TalosChipComponent,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent, TalosDialogService } from '@talos-ui/angular/feedback';
-import { TalosCheckboxDirective } from '@talos-ui/angular/form';
-import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import {
+  TalosAlertComponent,
+  TalosAlertTitleDirective,
+  TalosAlertDescriptionDirective,
+  TalosAlertActionsDirective,
+  TalosDialogService
+} from '@talos-ui/angular/feedback';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
 import {
@@ -24,9 +37,7 @@ import {
   LucideDownload,
   LucideCopy,
   LucideCheck,
-  LucideRefreshCw,
   LucideShield,
-  LucideSlidersHorizontal,
   LucidePencil
 } from '@lucide/angular';
 
@@ -53,7 +64,13 @@ interface Role {
     TalosInputDirective,
     TalosButtonDirective,
     TalosAlertComponent,
+    TalosAlertTitleDirective,
+    TalosAlertDescriptionDirective,
+    TalosAlertActionsDirective,
     TalosCheckboxDirective,
+    TalosChipComponent,
+    TalosStatusTagComponent,
+    SidePanelComponent,
     SelectInputComponent,
     OptionComponent,
     LucideSearch,
@@ -64,7 +81,6 @@ interface Role {
     LucideDownload,
     LucideCopy,
     LucideCheck,
-    LucideRefreshCw,
     LucideShield,
     LucidePencil
   ],

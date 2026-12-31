@@ -1,4 +1,4 @@
-<section class="my-requests animate-fade-in">
+<section class="my-requests">
   <div class="page-header">
     <div class="header-content">
       <h1>My Requests</h1>
@@ -6,28 +6,28 @@
     </div>
     <div class="header-stats">
       @if (activeCounts().drafts > 0) {
-        <span class="stat-chip stat-chip--draft">
-          <svg lucideFileText [size]="14" aria-hidden="true"></svg>
+        <talos-chip size="sm" variant="outline" color="neutral">
+          <svg lucideFileText [size]="13" aria-hidden="true"></svg>
           {{ activeCounts().drafts }} draft{{ activeCounts().drafts === 1 ? '' : 's' }}
-        </span>
+        </talos-chip>
       }
       @if (activeCounts().active > 0) {
-        <span class="stat-chip stat-chip--active">
-          <svg lucideClock [size]="14" aria-hidden="true"></svg>
+        <talos-chip size="sm" variant="subtle" color="primary">
+          <svg lucideClock [size]="13" aria-hidden="true"></svg>
           {{ activeCounts().active }} pending approval
-        </span>
+        </talos-chip>
       }
     </div>
   </div>
 
   <!-- Status Alerts -->
   @if (actionSuccess()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="actionSuccess.set(null)" class="mb-3">
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="actionSuccess.set(null)" class="page-alert">
       {{ actionSuccess() }}
     </talos-alert>
   }
   @if (actionError()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="actionError.set(null)" class="mb-3">
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="actionError.set(null)" class="page-alert">
       {{ actionError() }}
     </talos-alert>
   }
@@ -67,14 +67,22 @@
           </talos-form-field>
         </div>
 
-        <div class="status-tabs" role="group" aria-label="Filter by status">
-          <button class="tab-btn" [class.active]="statusFilter() === 'ALL'" (click)="statusFilter.set('ALL')">All</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'DRAFT'" (click)="statusFilter.set('DRAFT')">Drafts</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'SUBMITTED'" (click)="statusFilter.set('SUBMITTED')">Submitted</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'IN_PROGRESS'" (click)="statusFilter.set('IN_PROGRESS')">In Progress</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'COMPLETED'" (click)="statusFilter.set('COMPLETED')">Completed</button>
-          <button class="tab-btn" [class.active]="statusFilter() === 'CANCELLED'" (click)="statusFilter.set('CANCELLED')">Cancelled</button>
-        </div>
+        <talos-button-group
+          class="status-tabs"
+          variant="segmented"
+          selectionMode="single"
+          size="sm"
+          [value]="statusFilter()"
+          (valueChange)="statusFilter.set($event)"
+          aria-label="Filter by status"
+        >
+          <button type="button" talosButtonGroupItem value="ALL">All</button>
+          <button type="button" talosButtonGroupItem value="DRAFT">Drafts</button>
+          <button type="button" talosButtonGroupItem value="SUBMITTED">Submitted</button>
+          <button type="button" talosButtonGroupItem value="IN_PROGRESS">In Progress</button>
+          <button type="button" talosButtonGroupItem value="COMPLETED">Completed</button>
+          <button type="button" talosButtonGroupItem value="CANCELLED">Cancelled</button>
+        </talos-button-group>
       </div>
     </talos-card-body>
   </talos-card>
@@ -82,8 +90,7 @@
   <!-- Loading / Error / Empty States -->
   @if (isLoading()) {
     <div class="loading-state" aria-busy="true" aria-live="polite">
-      <div class="loading-spinner"></div>
-      <p>Loading your requests…</p>
+      <talos-spinner size="md" label="Loading your requests…" labelPosition="bottom" />
     </div>
   } @else if (error()) {
     <div class="error-state" role="alert">
@@ -150,22 +157,30 @@
                       </a>
                       <button
                         type="button"
-                        class="btn-copy-id-inline"
+                        talosButton
+                        variant="ghost"
+                        size="xs"
+                        [iconOnly]="true"
                         (click)="copyId(cart.id, $event)"
                         [attr.aria-label]="copiedCartId() === cart.id ? 'Copied ID' : 'Copy request ID'"
                         title="Copy full Request ID"
                       >
                         @if (copiedCartId() === cart.id) {
-                          <svg lucideCheck [size]="12" class="text-success" aria-hidden="true"></svg>
+                          <svg lucideCheck [size]="12" class="icon-success" aria-hidden="true"></svg>
                         } @else {
                           <svg lucideCopy [size]="12" aria-hidden="true"></svg>
                         }
                       </button>
 
                       @if (cart.items && cart.items.length > 0) {
-                        <span class="item-count-badge" aria-label="{{ cart.items.length }} roles">
+                        <talos-chip
+                          size="sm"
+                          variant="outline"
+                          color="neutral"
+                          [attr.aria-label]="cart.items.length + ' roles'"
+                        >
                           {{ cart.items.length }} {{ cart.items.length === 1 ? 'role' : 'roles' }}
-                        </span>
+                        </talos-chip>
                       }
                     </div>
                   </div>
@@ -193,12 +208,17 @@
                         <span class="sub-layer-label">Roles:</span>
                         <div class="sub-id-tags">
                           @for (item of cart.items.slice(0, 3); track item.id) {
-                            <span class="sub-id-pill" [title]="item.execution_id ? 'Execution: ' + item.execution_id : item.role_name">
-                              <span class="pill-name">{{ item.role_name }}</span>
+                            <talos-chip
+                              size="sm"
+                              variant="subtle"
+                              color="neutral"
+                              [title]="item.execution_id ? 'Execution: ' + item.execution_id : item.role_name"
+                            >
+                              {{ item.role_name }}
                               @if (item.execution_id) {
                                 <code class="pill-exec-id">{{ item.execution_id.slice(0, 6) }}</code>
                               }
-                            </span>
+                            </talos-chip>
                           }
                           @if (cart.items.length > 3) {
                             <span class="sub-id-more">+{{ cart.items.length - 3 }} more</span>
@@ -221,7 +241,7 @@
 
             <!-- Card Details (expanded) -->
             @if (isCartExpanded(cart.id)) {
-              <div class="card-details animate-slide-down">
+              <div class="card-details">
                 <!-- Justification -->
                 <div class="detail-section">
                   <h3 class="section-title">Justification</h3>
@@ -263,7 +283,7 @@
                         [disabled]="actioningCartId() === cart.id"
                         aria-label="Resume draft request"
                       >
-                        <svg lucideRotateCcw [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideRotateCcw [size]="14" aria-hidden="true"></svg>
                         Resume Draft
                       </button>
                       <button
@@ -275,7 +295,7 @@
                         [disabled]="actioningCartId() === cart.id"
                         aria-label="Delete draft request"
                       >
-                        <svg lucideTrash2 [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideTrash2 [size]="14" aria-hidden="true"></svg>
                         Delete Draft
                       </button>
                     }
@@ -285,26 +305,24 @@
                         talosButton
                         variant="secondary"
                         size="sm"
-                        class="btn-bump"
                         (click)="bumpRequest(cart.id); $event.stopPropagation()"
                         [loading]="actioningCartId() === cart.id"
                         [disabled]="actioningCartId() === cart.id"
                         aria-label="Bump approvers for this request"
                       >
-                        <svg lucideZap [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideZap [size]="14" aria-hidden="true"></svg>
                         Bump Approvers
                       </button>
                       <button
                         talosButton
                         variant="outline"
                         size="sm"
-                        class="btn-withdraw"
                         (click)="withdrawRequest(cart.id); $event.stopPropagation()"
                         [loading]="actioningCartId() === cart.id"
                         [disabled]="actioningCartId() === cart.id"
                         aria-label="Withdraw this request"
                       >
-                        <svg lucideBan [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideBan [size]="14" aria-hidden="true"></svg>
                         Withdraw
                       </button>
                     }
@@ -319,7 +337,7 @@
                         [disabled]="actioningCartId() === cart.id"
                         aria-label="Delete request"
                       >
-                        <svg lucideTrash2 [size]="14" style="margin-right: 5px;"></svg>
+                        <svg lucideTrash2 [size]="14" aria-hidden="true"></svg>
                         Delete Request
                       </button>
                     }
@@ -333,12 +351,11 @@
                       talosButton
                       variant="primary"
                       size="sm"
-                      class="btn-view-more"
                       (click)="$event.stopPropagation()"
                       aria-label="View more details for this request"
                     >
                       <span>View More</span>
-                      <svg lucideArrowRight [size]="14" style="margin-left: 5px;"></svg>
+                      <svg lucideArrowRight [size]="14" aria-hidden="true"></svg>
                     </a>
                   </div>
                 </div>

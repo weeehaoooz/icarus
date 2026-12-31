@@ -5,7 +5,7 @@
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
-      <svg lucidePlus [size]="16" style="margin-right: 6px;"></svg>
+      <svg lucidePlus [size]="16"></svg>
       Create Role
     </button>
   }
@@ -61,49 +61,78 @@
 
     <!-- Cell Templates -->
     <ng-template #nameTmpl let-row="row">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-weight: 700; color: var(--talos-primary);">{{ row.name }}</span>
+      <div class="name-cell">
+        <span class="role-name">{{ row.name }}</span>
         @if (row.name === 'admin' && row.module_id === 'auth-ms') {
-          <span class="badge badge-primary">System Protected</span>
+          <talos-chip label="System Protected" size="sm" variant="subtle" [removable]="false" />
         }
         @if (row.is_active === false) {
-          <span class="badge" style="font-size: 0.7rem; background: var(--talos-danger-solid-bg); color: var(--talos-danger-solid-text); padding: 2px 6px;">Disabled</span>
+          <talos-status-tag
+            status="TERMINATED"
+            label="Disabled"
+            size="xs"
+            variant="solid"
+            shape="rounded"
+          />
         }
       </div>
     </ng-template>
 
     <ng-template #moduleTmpl let-row="row">
-      <span class="badge badge-secondary" style="font-family: monospace;">{{ row.module_id || 'auth-ms' }}</span>
+      <talos-chip
+        class="mono-chip"
+        [label]="row.module_id || 'auth-ms'"
+        size="sm"
+        variant="subtle"
+        color="neutral"
+        [removable]="false"
+      />
     </ng-template>
 
     <ng-template #appScopeTmpl let-row="row">
       @if (row.app_code) {
-        <span class="badge badge-primary" style="font-family: monospace; letter-spacing: 0.02em;">{{ row.app_code }}</span>
+        <talos-chip
+          class="mono-chip"
+          [label]="row.app_code"
+          size="sm"
+          variant="subtle"
+          [removable]="false"
+        />
       } @else {
-        <span style="color: var(--talos-text-muted); font-size: 0.85rem;">Global</span>
+        <span class="muted-text">Global</span>
       }
     </ng-template>
 
     <ng-template #typeTmpl let-row="row">
-      <span class="badge" [class.badge-secondary]="row.type === 'LDAP'" [class.badge-primary]="row.type === 'Custom'">
-        {{ row.type || 'Custom' }}
-      </span>
+      <talos-chip
+        [label]="row.type || 'Custom'"
+        size="sm"
+        variant="subtle"
+        [color]="row.type === 'LDAP' ? 'neutral' : 'primary'"
+        [removable]="false"
+      />
     </ng-template>
 
     <ng-template #nestedRolesTmpl let-row="row">
       @if (row.nested_roles && row.nested_roles.length > 0) {
-        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+        <div class="chip-list">
           @for (nr of row.nested_roles; track nr) {
-            <span class="badge badge-secondary" style="font-size: 0.8rem; background: var(--talos-border-default); color: var(--talos-text-primary);">{{ nr }}</span>
+            <talos-chip [label]="nr" size="sm" variant="outline" color="neutral" [removable]="false" />
           }
         </div>
       } @else {
-        <span style="color: var(--talos-text-muted); font-size: 0.85rem;">None</span>
+        <span class="muted-text">None</span>
       }
     </ng-template>
 
     <ng-template #permissionsTmpl let-row="row">
-      <span class="badge badge-secondary">{{ (row.permissions || []).length }} Permissions</span>
+      <talos-chip
+        [label]="(row.permissions || []).length + ' Permissions'"
+        size="sm"
+        variant="subtle"
+        color="neutral"
+        [removable]="false"
+      />
     </ng-template>
 
     <ng-template #actionsTmpl let-row="row">
@@ -116,6 +145,7 @@
             size="xs"
             [iconOnly]="true"
             title="Configure Approval Workflow"
+            aria-label="Configure Approval Workflow"
           >
             <svg lucideGitBranch [size]="14" style="color: var(--talos-primary);"></svg>
           </a>
@@ -127,140 +157,126 @@
             [iconOnly]="true"
             (click)="deleteRole(row, $event)"
             title="Delete Role"
+            aria-label="Delete Role"
           >
             <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
           </button>
         } @else {
-          <span style="font-size: 0.85rem; color: var(--talos-text-muted); padding-right: 8px;">-</span>
+          <span class="muted-text no-action">-</span>
         }
       </div>
     </ng-template>
   </div>
 
   <!-- Right Side: Details/Permissions Checkbox Drawer -->
-  @if (activePanel(); as panelType) {
-    <div class="detail-panel glass-panel animate-fade-in" role="region" aria-label="Role Policy Editor">
-      <header class="panel-header">
-        <h2 class="panel-title">
-          {{ panelType === 'edit' ? 'Modify Role Policy' : 'Create Access Role' }}
-        </h2>
-        <button
-          type="button"
-          talosButton
-          variant="ghost"
-          size="xs"
-          [iconOnly]="true"
-          (click)="closePanel()"
-          class="close-btn"
-          aria-label="Close policy editor"
-        >
-          <svg lucideX [size]="16"></svg>
-        </button>
-      </header>
-
+  <talos-side-panel
+    mode="inline"
+    width="480px"
+    [isOpen]="activePanel() !== null"
+    [title]="activePanel() === 'edit' ? 'Modify Role Policy' : 'Create Access Role'"
+    (close)="closePanel()"
+  >
+    @if (activePanel(); as panelType) {
       @if (panelError()) {
-        <talos-alert severity="error" [dismissible]="true" (dismiss)="panelError.set(null)" class="mb-4">
+        <talos-alert
+          severity="error"
+          [dismissible]="true"
+          (dismiss)="panelError.set(null)"
+          class="panel-alert"
+        >
           {{ panelError() }}
         </talos-alert>
       }
 
-      <form (ngSubmit)="saveRole()" #roleForm="ngForm">
-        <div class="form-group">
-          <talos-form-field label="Role Name" for="roleName" size="md">
-            <input 
-              type="text" 
-              id="roleName" 
-              [(ngModel)]="formData.name" 
-              name="name" 
-              talosInput
-              required 
-              placeholder="e.g. support-technician"
-              [disabled]="panelType === 'edit'"
-            />
-          </talos-form-field>
-        </div>
+      <form class="panel-form" (ngSubmit)="saveRole()" #roleForm="ngForm">
+        <talos-form-field label="Role Name" forId="roleName" size="md">
+          <input
+            type="text"
+            id="roleName"
+            [(ngModel)]="formData.name"
+            name="name"
+            talosInput
+            required
+            placeholder="e.g. support-technician"
+            [disabled]="panelType === 'edit'"
+          />
+        </talos-form-field>
 
-        <div class="form-group">
-          <talos-form-field label="Module" for="moduleSelect" size="md">
-            <talos-select-input
-              id="moduleSelect"
-              [(ngModel)]="formData.module_id"
-              name="module_id"
-              [disabled]="panelType === 'edit'"
-              (selectionChange)="onModuleChange($event)"
-              size="md"
-              [searchable]="true"
-              placeholder="Select module"
-            >
-              <talos-option value="auth-ms" label="System Identity (auth-ms)">System Identity (auth-ms)</talos-option>
-              @for (mod of modules(); track mod.id) {
-                <talos-option [value]="mod.code" [label]="mod.name + ' (' + mod.code + ')'">{{ mod.name }} ({{ mod.code }})</talos-option>
-              }
-            </talos-select-input>
-          </talos-form-field>
-        </div>
-
-        <div class="form-group">
-          <talos-form-field label="Application Scope" for="appScopeSelect" size="md">
-            <talos-select-input
-              id="appScopeSelect"
-              [(ngModel)]="formData.app_code"
-              name="app_code"
-              [disabled]="panelType === 'edit'"
-              size="md"
-              [searchable]="true"
-              placeholder="Global Module Role (No App Scope)"
-            >
-              <talos-option value="" label="Global Module Role (No App Scope)">Global Module Role (No App Scope)</talos-option>
-              @for (app of applications(); track app.id) {
-                <talos-option [value]="app.code" [label]="app.name + ' (' + app.code + ')'">{{ app.name }} ({{ app.code }})</talos-option>
-              }
-            </talos-select-input>
-          </talos-form-field>
-        </div>
-
-        <div class="form-group">
-          <talos-form-field label="Description" for="description" size="md">
-            <input 
-              type="text" 
-              id="description" 
-              [(ngModel)]="formData.description" 
-              name="description" 
-              talosInput
-              placeholder="Describe role scope..."
-            />
-          </talos-form-field>
-        </div>
-
-        <div class="form-group" style="margin-top: 16px; margin-bottom: 16px;">
-          <talos-slide-toggle
-            [(ngModel)]="formData.is_active"
-            name="is_active"
-            size="sm"
+        <talos-form-field label="Module" forId="moduleSelect" size="md">
+          <talos-select-input
+            id="moduleSelect"
+            [(ngModel)]="formData.module_id"
+            name="module_id"
+            [disabled]="panelType === 'edit'"
+            (selectionChange)="onModuleChange($event)"
+            size="md"
+            [searchable]="true"
+            placeholder="Select module"
           >
-            <span style="font-size: 0.85rem; font-weight: 500; color: var(--talos-text-primary);">Role is Active</span>
-          </talos-slide-toggle>
-        </div>
+            <talos-option value="auth-ms" label="System Identity (auth-ms)">
+              System Identity (auth-ms)
+            </talos-option>
+            @for (mod of modules(); track mod.id) {
+              <talos-option [value]="mod.code" [label]="mod.name + ' (' + mod.code + ')'">
+                {{ mod.name }} ({{ mod.code }})
+              </talos-option>
+            }
+          </talos-select-input>
+        </talos-form-field>
 
-        <div class="form-group">
-          <talos-form-field label="Role Type" for="roleType" size="md">
-            <talos-select-input
-              id="roleType"
-              [(ngModel)]="formData.type"
-              name="type"
-              size="md"
-              [searchable]="false"
-              placeholder="Select role type"
-            >
-              <talos-option value="Custom" label="Custom">Custom</talos-option>
-              <talos-option value="LDAP" label="LDAP">LDAP</talos-option>
-            </talos-select-input>
-          </talos-form-field>
-        </div>
+        <talos-form-field label="Application Scope" forId="appScopeSelect" size="md">
+          <talos-select-input
+            id="appScopeSelect"
+            [(ngModel)]="formData.app_code"
+            name="app_code"
+            [disabled]="panelType === 'edit'"
+            size="md"
+            [searchable]="true"
+            placeholder="Global Module Role (No App Scope)"
+          >
+            <talos-option value="" label="Global Module Role (No App Scope)">
+              Global Module Role (No App Scope)
+            </talos-option>
+            @for (app of applications(); track app.id) {
+              <talos-option [value]="app.code" [label]="app.name + ' (' + app.code + ')'">
+                {{ app.name }} ({{ app.code }})
+              </talos-option>
+            }
+          </talos-select-input>
+        </talos-form-field>
+
+        <talos-form-field label="Description" forId="description" size="md">
+          <input
+            type="text"
+            id="description"
+            [(ngModel)]="formData.description"
+            name="description"
+            talosInput
+            placeholder="Describe role scope..."
+          />
+        </talos-form-field>
+
+        <talos-slide-toggle [(ngModel)]="formData.is_active" name="is_active" size="sm">
+          Role is Active
+        </talos-slide-toggle>
+
+        <talos-form-field label="Role Type" forId="roleType" size="md">
+          <talos-select-input
+            id="roleType"
+            [(ngModel)]="formData.type"
+            name="type"
+            size="md"
+            [searchable]="false"
+            placeholder="Select role type"
+          >
+            <talos-option value="Custom" label="Custom">Custom</talos-option>
+            <talos-option value="LDAP" label="LDAP">LDAP</talos-option>
+          </talos-select-input>
+        </talos-form-field>
 
         @if (availableRolesToNest().length > 0) {
-          <div class="form-group">
-            <label class="form-label">Map Nested Roles</label>
+          <div class="selection-field">
+            <span class="field-title">Map Nested Roles</span>
             <div class="permission-selection-grid">
               @for (otherRole of availableRolesToNest(); track otherRole.name) {
                 <label class="permission-selection-item">
@@ -269,7 +285,6 @@
                     type="checkbox"
                     [checked]="isRoleNestedSelected(otherRole.name)"
                     (change)="toggleNestedRole(otherRole.name)"
-                    style="margin-top: 2px;"
                   />
                   <div>
                     <span class="perm-name">{{ otherRole.name }}</span>
@@ -281,8 +296,8 @@
           </div>
         }
 
-        <div class="form-group">
-          <label class="form-label">Map Atomic Permissions</label>
+        <div class="selection-field">
+          <span class="field-title">Map Atomic Permissions</span>
           <div class="permission-selection-grid">
             @for (perm of filteredPermissions(); track perm.id) {
               <label class="permission-selection-item">
@@ -291,7 +306,6 @@
                   type="checkbox"
                   [checked]="isPermissionSelected(perm.action)"
                   (change)="togglePermission(perm.action)"
-                  style="margin-top: 2px;"
                 />
                 <div>
                   <span class="perm-name">{{ perm.action }}</span>
@@ -299,23 +313,23 @@
                 </div>
               </label>
             } @empty {
-              <div style="grid-column: 1 / -1; text-align: center; color: var(--talos-text-muted); padding: 12px; font-size: 0.85rem;">
-                No permissions registered for this module.
-              </div>
+              <div class="grid-empty">No permissions registered for this module.</div>
             }
           </div>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
-          <button type="button" talosButton variant="secondary" (click)="closePanel()">
-            Cancel
-          </button>
-          <button type="submit" talosButton variant="primary" [disabled]="(formData.name === 'admin' && panelType === 'edit') || !roleForm.form.valid">
+        <div class="panel-actions">
+          <button type="button" talosButton variant="secondary" (click)="closePanel()">Cancel</button>
+          <button
+            type="submit"
+            talosButton
+            variant="primary"
+            [disabled]="(formData.name === 'admin' && panelType === 'edit') || !roleForm.form.valid"
+          >
             Save Policy
           </button>
         </div>
       </form>
-    </div>
-  }
+    }
+  </talos-side-panel>
 </div>
-

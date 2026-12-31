@@ -5,12 +5,16 @@ import { forkJoin } from 'rxjs';
 
 // Talos UI
 import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
-import { TalosInputDirective } from '@talos-ui/angular/form';
+import {
+  TalosFormFieldComponent,
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosInputDirective,
+  TalosCheckboxDirective
+} from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
 import { TalosAlertComponent } from '@talos-ui/angular/feedback';
-import { TalosCheckboxDirective } from '@talos-ui/angular/form';
+import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
 import { LucideSearch, LucideX, LucidePlus, LucideTrash2 } from '@lucide/angular';
@@ -35,6 +39,7 @@ interface Application {
     TalosButtonDirective,
     TalosAlertComponent,
     TalosCheckboxDirective,
+    SidePanelComponent,
     LucideSearch,
     LucideX,
     LucidePlus,

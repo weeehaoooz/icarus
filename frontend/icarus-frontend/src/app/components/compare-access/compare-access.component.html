@@ -1,4 +1,4 @@
-<section class="compare-access animate-fade-in">
+<section class="compare-access">
   <div class="page-header">
     <div class="header-content">
       <h1>Compare Access</h1>
@@ -8,28 +8,28 @@
 
   <!-- Alerts -->
   @if (submitMessage()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="submitMessage.set(null)" class="mb-4">
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="submitMessage.set(null)" class="page-alert">
       {{ submitMessage() }}
     </talos-alert>
   }
   @if (submitError()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="submitError.set(null)" class="mb-4">
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="submitError.set(null)" class="page-alert">
       {{ submitError() }}
     </talos-alert>
   }
   @if (draftMessage()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="draftMessage.set(null)" class="mb-4">
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="draftMessage.set(null)" class="page-alert">
       {{ draftMessage() }}
     </talos-alert>
   }
   @if (draftError()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="draftError.set(null)" class="mb-4">
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="draftError.set(null)" class="page-alert">
       {{ draftError() }}
     </talos-alert>
   }
 
   <!-- User Picker Card -->
-  <talos-card variant="elevated" class="user-picker-card mb-4">
+  <talos-card variant="elevated" class="user-picker-card">
     <talos-card-body>
       <div class="picker-inner">
         <div class="picker-label-row">
@@ -39,11 +39,10 @@
               talosButton
               variant="outline"
               size="xs"
-              class="btn-clear-user"
               (click)="clearSelection()"
               aria-label="Clear selection and change user"
             >
-              <svg lucideX [size]="13" style="margin-right: 4px;"></svg>
+              <svg lucideX [size]="13" aria-hidden="true"></svg>
               <span>Change user</span>
             </button>
           }
@@ -57,7 +56,7 @@
               <span class="user-username">&#64;{{ user.username }}</span>
             </div>
             @if (isLoadingTargetRoles()) {
-              <span class="loading-spinner" aria-label="Loading roles"></span>
+              <talos-spinner size="sm" ariaLabel="Loading roles" />
             } @else {
               <talos-status-tag
                 status="INFO"
@@ -86,7 +85,7 @@
                 aria-label="Search for a user to compare"
               />
               @if (isLoadingUsers()) {
-                <span talosSuffix class="loading-spinner small" aria-label="Loading users"></span>
+                <talos-spinner talosSuffix size="xs" ariaLabel="Loading users" />
               }
             </talos-form-field>
 
@@ -133,11 +132,9 @@
           <p>Search for a colleague above to see a side-by-side diff of your roles.</p>
         </div>
       } @else if (isLoadingTargetRoles()) {
-        <div class="skeleton-table">
-          <div class="skeleton-header"></div>
-          <div class="skeleton-row"></div>
-          <div class="skeleton-row"></div>
-          <div class="skeleton-row"></div>
+        <div class="skeleton-table" aria-busy="true">
+          <talos-skeleton variant="rounded" width="80%" height="32px" ariaLabel="Loading roles" />
+          <talos-skeleton variant="rounded" height="44px" [count]="3" gap="12px" lastLineWidth="100%" />
         </div>
       } @else {
         <!-- View toggle + search + legend -->
@@ -181,11 +178,11 @@
 
             <talos-button-group [(value)]="viewMode" variant="segmented" selectionMode="single" size="sm">
               <button talosButtonGroupItem value="side-by-side" aria-label="Side-by-side view">
-                <svg lucideColumns2 [size]="14" style="margin-right: 5px;"></svg>
+                <svg lucideColumns2 [size]="14" aria-hidden="true"></svg>
                 <span>Side by Side</span>
               </button>
               <button talosButtonGroupItem value="tabs" aria-label="Tabs view">
-                <svg lucideLayers [size]="14" style="margin-right: 5px;"></svg>
+                <svg lucideLayers [size]="14" aria-hidden="true"></svg>
                 <span>Tabs</span>
               </button>
             </talos-button-group>
@@ -227,12 +224,11 @@
                   talosButton
                   variant="primary"
                   size="sm"
-                  class="btn-add-all"
                   (click)="addAllMissing()"
                   [disabled]="missingRoles().every(r => isInCart(r))"
                   aria-label="Add all missing roles to cart"
                 >
-                  <svg lucidePlus [size]="14" style="margin-right: 4px;"></svg>
+                  <svg lucidePlus [size]="14" aria-hidden="true"></svg>
                   <span>Add All Missing</span>
                 </button>
               }
@@ -266,17 +262,38 @@
               <button talosButtonGroupItem value="missing" id="tab-missing">
                 <span class="tab-dot dot-missing"></span>
                 <span>Roles You're Missing</span>
-                <span class="tab-count-tag">{{ missingRoles().length }}</span>
+                <span
+                  class="tab-count"
+                  [talosBadge]="missingRoles().length"
+                  talosBadgePosition="inline"
+                  talosBadgeShape="pill"
+                  talosBadgeSize="xs"
+                  talosBadgeVariant="subtle"
+                ></span>
               </button>
               <button talosButtonGroupItem value="shared" id="tab-shared">
                 <span class="tab-dot dot-shared"></span>
                 <span>Shared Roles</span>
-                <span class="tab-count-tag">{{ sharedRoles().length }}</span>
+                <span
+                  class="tab-count"
+                  [talosBadge]="sharedRoles().length"
+                  talosBadgePosition="inline"
+                  talosBadgeShape="pill"
+                  talosBadgeSize="xs"
+                  talosBadgeVariant="subtle"
+                ></span>
               </button>
               <button talosButtonGroupItem value="mine" id="tab-mine">
                 <span class="tab-dot dot-mine"></span>
                 <span>Only You Have</span>
-                <span class="tab-count-tag">{{ onlyMyRoles().length }}</span>
+                <span
+                  class="tab-count"
+                  [talosBadge]="onlyMyRoles().length"
+                  talosBadgePosition="inline"
+                  talosBadgeShape="pill"
+                  talosBadgeSize="xs"
+                  talosBadgeVariant="subtle"
+                ></span>
               </button>
             </talos-button-group>
 
@@ -285,11 +302,10 @@
                 talosButton
                 variant="primary"
                 size="sm"
-                class="btn-add-all"
                 (click)="addAllMissing()"
                 [disabled]="missingRoles().every(r => isInCart(r))"
               >
-                <svg lucidePlus [size]="14" style="margin-right: 4px;"></svg>
+                <svg lucidePlus [size]="14" aria-hidden="true"></svg>
                 <span>Add All to Cart</span>
               </button>
             }
@@ -299,7 +315,7 @@
           @if (activeSection() === 'missing') {
             @if (missingRoles().length === 0) {
               <div class="section-empty">
-                <span class="section-empty-icon">✓</span>
+                <svg lucideCheck [size]="28" class="section-empty-icon" aria-hidden="true"></svg>
                 <p>You already have all of {{ getDisplayName(selectedUser()!) }}'s roles.</p>
               </div>
             } @else {
@@ -409,23 +425,33 @@
             [showIcon]="false"
           />
         } @else {
-          <span class="text-muted small">—</span>
+          <span class="cell-empty">—</span>
         }
       </ng-template>
 
       <ng-template #youTmpl let-row="row">
         <div class="presence-cell-wrapper">
-          <span class="presence-badge" [class.present]="row.iHave" [class.absent]="!row.iHave" [attr.aria-label]="row.iHave ? 'You have this role' : 'You do not have this role'">
-            {{ row.iHave ? '✓' : '—' }}
-          </span>
+          @if (row.iHave) {
+            <talos-status-tag status="SUCCESS" [iconOnly]="true" size="sm" shape="pill" ariaLabel="You have this role" />
+          } @else {
+            <span class="cell-empty" aria-label="You do not have this role">—</span>
+          }
         </div>
       </ng-template>
 
       <ng-template #targetTmpl let-row="row">
         <div class="presence-cell-wrapper">
-          <span class="presence-badge" [class.present]="row.targetHas" [class.absent]="!row.targetHas" [attr.aria-label]="row.targetHas ? 'Target user has this role' : 'Target user does not have this role'">
-            {{ row.targetHas ? '✓' : '—' }}
-          </span>
+          @if (row.targetHas) {
+            <talos-status-tag
+              status="SUCCESS"
+              [iconOnly]="true"
+              size="sm"
+              shape="pill"
+              ariaLabel="Target user has this role"
+            />
+          } @else {
+            <span class="cell-empty" aria-label="Target user does not have this role">—</span>
+          }
         </div>
       </ng-template>
 
@@ -441,15 +467,15 @@
               [attr.aria-label]="'Add ' + row.role.name + ' to cart'"
             >
               @if (isInCart(row.role)) {
-                <svg lucideCheck [size]="12" style="margin-right: 3px;"></svg>
+                <svg lucideCheck [size]="12" aria-hidden="true"></svg>
                 <span>Added</span>
               } @else {
-                <svg lucidePlus [size]="12" style="margin-right: 3px;"></svg>
+                <svg lucidePlus [size]="12" aria-hidden="true"></svg>
                 <span>Add</span>
               }
             </button>
           } @else {
-            <span class="text-muted small">—</span>
+            <span class="cell-empty">—</span>
           }
         </div>
       </ng-template>
@@ -481,7 +507,7 @@
             [showIcon]="false"
           />
         } @else {
-          <span class="text-muted small">—</span>
+          <span class="cell-empty">—</span>
         }
       </ng-template>
 
@@ -496,10 +522,10 @@
             [attr.aria-label]="'Add ' + row.name + ' to cart'"
           >
             @if (isInCart(row)) {
-              <svg lucideCheck [size]="12" style="margin-right: 3px;"></svg>
+              <svg lucideCheck [size]="12" aria-hidden="true"></svg>
               <span>In Cart</span>
             } @else {
-              <svg lucidePlus [size]="12" style="margin-right: 3px;"></svg>
+              <svg lucidePlus [size]="12" aria-hidden="true"></svg>
               <span>Add</span>
             }
           </button>
@@ -511,17 +537,17 @@
     <talos-card variant="elevated" class="cart-card" aria-label="Access request cart">
       <talos-card-header title="Your Cart" [bordered]="true">
         <div talosCardAvatar>
-          <svg lucideShoppingCart [size]="18" class="text-primary"></svg>
+          <svg lucideShoppingCart [size]="18" class="icon-primary" aria-hidden="true"></svg>
         </div>
-        <div class="cart-header-badge">
-          <talos-status-tag
-            status="NEW"
-            [label]="cartItemCount().toString()"
-            size="sm"
-            shape="pill"
-            [showIcon]="false"
-          />
-        </div>
+        <span
+          class="cart-header-badge"
+          role="status"
+          [talosBadge]="cartItemCount()"
+          talosBadgePosition="inline"
+          talosBadgeShape="pill"
+          talosBadgeSize="sm"
+          [talosBadgeAriaLabel]="cartItemCount() + ' roles in cart'"
+        ></span>
       </talos-card-header>
 
       <talos-card-body>
@@ -552,11 +578,10 @@
                   variant="ghost"
                   size="xs"
                   [iconOnly]="true"
-                  class="btn-remove-item"
                   (click)="removeFromCart(item)"
                   [attr.aria-label]="'Remove ' + item.role_name + ' from cart'"
                 >
-                  <svg lucideTrash2 [size]="14" class="text-danger"></svg>
+                  <svg lucideTrash2 [size]="14" class="icon-danger" aria-hidden="true"></svg>
                 </button>
               </li>
             }
@@ -571,11 +596,10 @@
                   variant="ghost"
                   size="xs"
                   [iconOnly]="true"
-                  class="btn-remove-item"
                   (click)="removePendingRole(role)"
                   [attr.aria-label]="'Remove ' + role.name + ' from cart'"
                 >
-                  <svg lucideTrash2 [size]="14" class="text-danger"></svg>
+                  <svg lucideTrash2 [size]="14" class="icon-danger" aria-hidden="true"></svg>
                 </button>
               </li>
             }
@@ -583,7 +607,7 @@
         }
 
         <div class="justification-field">
-          <talos-form-field label="Justification" for="justification" size="sm">
+          <talos-form-field label="Justification" forId="justification" size="sm">
             <textarea
               id="justification"
               rows="3"
@@ -610,7 +634,7 @@
             (click)="saveDraft()"
             aria-live="polite"
           >
-            <svg lucideSave [size]="15" style="margin-right: 6px;"></svg>
+            <svg lucideSave [size]="15" aria-hidden="true"></svg>
             @if (hasSavedDraft()) {
               <span>Draft Saved</span>
             } @else {
@@ -627,7 +651,7 @@
             (click)="submitCart()"
             aria-live="polite"
           >
-            <svg lucideSend [size]="15" style="margin-right: 6px;"></svg>
+            <svg lucideSend [size]="15" aria-hidden="true"></svg>
             <span>Submit Request ({{ cartItemCount() }})</span>
           </button>
         </div>

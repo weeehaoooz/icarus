@@ -15,81 +15,82 @@
   [dismissible]="true" class="overview-alert" />
 
 <!-- ─── Stat Cards ───────────────────────────────────────────── -->
-<div class="stats-grid">
+<talos-metric-tile-group class="stats-grid" minTileWidth="240px" gap="20px" ariaLabel="RBAC totals">
+  <talos-metric-tile
+    label="Total Users"
+    [value]="totalUsers()"
+    [delta]="usersDelta()"
+    trendLabel="vs last snapshot"
+    [sparkline]="usersSparkline()"
+    sparklineType="area"
+    sparklineColor="primary"
+    variant="outlined"
+  >
+    <svg
+      talosMetricTileIcon
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  </talos-metric-tile>
 
-  <talos-card variant="outlined" [hoverable]="true" padding="none">
-    <talos-card-body>
-      <div class="stat-card-inner">
-        <div class="stat-icon users" aria-hidden="true">
-          <svg class="lucide-icon" viewBox="0 0 24 24" style="width:24px;height:24px">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-        </div>
-        <div class="stat-info">
-          <div class="stat-value-row">
-            <span class="stat-value">{{ totalUsers() }}</span>
-            <talos-trend-indicator [current]="totalUsers()" [previous]="prevUsers()" variant="badge" size="xs"
-              talosTooltip="Growth vs last snapshot" />
-          </div>
-          <span class="stat-label">Total Users</span>
-          <talos-sparkline [data]="usersSparkline()" type="area" color="primary" size="xs" [smooth]="true"
-            [interactive]="false" class="stat-sparkline" />
-        </div>
-      </div>
-    </talos-card-body>
-  </talos-card>
+  <talos-metric-tile
+    label="Registered Clients"
+    [value]="totalClients()"
+    [delta]="clientsDelta()"
+    trendLabel="vs last snapshot"
+    [sparkline]="clientsSparkline()"
+    sparklineType="area"
+    sparklineColor="success"
+    variant="outlined"
+  >
+    <svg
+      talosMetricTileIcon
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M20 16V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12" />
+      <path d="M2 20h20" />
+      <path d="M12 20v-4" />
+    </svg>
+  </talos-metric-tile>
 
-  <talos-card variant="outlined" [hoverable]="true" padding="none">
-    <talos-card-body>
-      <div class="stat-card-inner">
-        <div class="stat-icon clients" aria-hidden="true">
-          <svg class="lucide-icon" viewBox="0 0 24 24" style="width:24px;height:24px">
-            <path d="M20 16V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12" />
-            <path d="M2 20h20" />
-            <path d="M12 20v-4" />
-          </svg>
-        </div>
-        <div class="stat-info">
-          <div class="stat-value-row">
-            <span class="stat-value">{{ totalClients() }}</span>
-            <talos-trend-indicator [current]="totalClients()" [previous]="prevClients()" variant="badge" size="xs"
-              talosTooltip="Growth vs last snapshot" />
-          </div>
-          <span class="stat-label">Registered Clients</span>
-          <talos-sparkline [data]="clientsSparkline()" type="area" color="secondary" size="xs" [smooth]="true"
-            [interactive]="false" class="stat-sparkline" />
-        </div>
-      </div>
-    </talos-card-body>
-  </talos-card>
-
-  <talos-card variant="outlined" [hoverable]="true" padding="none">
-    <talos-card-body>
-      <div class="stat-card-inner">
-        <div class="stat-icon roles" aria-hidden="true">
-          <svg class="lucide-icon" viewBox="0 0 24 24" style="width:24px;height:24px">
-            <path
-              d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" />
-          </svg>
-        </div>
-        <div class="stat-info">
-          <div class="stat-value-row">
-            <span class="stat-value">{{ totalRoles() }}</span>
-            <talos-trend-indicator [current]="totalRoles()" [previous]="prevRoles()" variant="badge" size="xs"
-              talosTooltip="Growth vs last snapshot" />
-          </div>
-          <span class="stat-label">Access Roles</span>
-          <talos-sparkline [data]="rolesSparkline()" type="area" color="warning" size="xs" [smooth]="true"
-            [interactive]="false" class="stat-sparkline" />
-        </div>
-      </div>
-    </talos-card-body>
-  </talos-card>
-
-</div>
+  <talos-metric-tile
+    label="Access Roles"
+    [value]="totalRoles()"
+    [delta]="rolesDelta()"
+    trendLabel="vs last snapshot"
+    [sparkline]="rolesSparkline()"
+    sparklineType="area"
+    sparklineColor="warning"
+    variant="outlined"
+  >
+    <svg
+      talosMetricTileIcon
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path
+        d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" />
+    </svg>
+  </talos-metric-tile>
+</talos-metric-tile-group>
 
 <!-- ─── Info Cards ───────────────────────────────────────────── -->
 <div class="info-section">

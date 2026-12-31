@@ -5,7 +5,7 @@
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
-      <svg lucidePlus [size]="16" style="margin-right: 6px;"></svg>
+      <svg lucidePlus [size]="16"></svg>
       Register Client
     </button>
   }
@@ -65,7 +65,6 @@
         <input
           talosCheckbox
           type="checkbox"
-          class="form-checkbox"
           [checked]="selectedIds().has(row.client_id)"
           (change)="toggleSelect(row.client_id, $event)"
           [attr.aria-label]="'Select client ' + row.client_id"
@@ -80,15 +79,20 @@
     <ng-template #rolesTmpl let-row="row">
       <div class="roles-container">
         @for (role of (row.roles || []).slice(0, 3); track role) {
-          <span class="badge badge-primary">{{ role }}</span>
+          <talos-chip [label]="role" size="sm" variant="subtle" [removable]="false" />
         }
         @if ((row.roles || []).length > 3) {
-          <span class="badge badge-secondary" [title]="(row.roles || []).slice(3).join(', ')">
-            +{{ (row.roles || []).length - 3 }} more
-          </span>
+          <talos-chip
+            [label]="'+' + ((row.roles || []).length - 3) + ' more'"
+            [title]="(row.roles || []).slice(3).join(', ')"
+            size="sm"
+            variant="subtle"
+            color="neutral"
+            [removable]="false"
+          />
         }
         @if ((row.roles || []).length === 0) {
-          <span style="color: var(--talos-text-muted); font-size: 0.8rem; font-style: italic;">None</span>
+          <span class="empty-text">None</span>
         }
       </div>
     </ng-template>
@@ -103,6 +107,7 @@
           [iconOnly]="true"
           (click)="openRoleModalForClient(row, $event)"
           title="Manage Client Roles"
+          aria-label="Manage Client Roles"
         >
           <svg lucideShield [size]="14" style="color: var(--talos-primary);"></svg>
         </button>
@@ -114,6 +119,7 @@
           [iconOnly]="true"
           (click)="openEditPanel(row, $event)"
           title="Edit Client Configuration"
+          aria-label="Edit Client Configuration"
         >
           <svg lucidePencil [size]="14"></svg>
         </button>
@@ -125,6 +131,7 @@
           [iconOnly]="true"
           (click)="deleteClient(row.client_id, $event)"
           title="Delete Client"
+          aria-label="Delete Client"
         >
           <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
         </button>
@@ -133,41 +140,38 @@
   </div>
 
   <!-- Right Side: Details/Edit Drawer -->
-  @if (activePanel(); as panelType) {
-  <div class="detail-panel glass-panel animate-fade-in" role="region" aria-label="Client Configuration Drawer">
-    <header class="panel-header">
-      <h2 class="panel-title">
-        {{ panelType === 'edit' ? 'Client Configuration' : 'Register New Client' }}
-      </h2>
-      <button
-        type="button"
-        talosButton
-        variant="ghost"
-        size="xs"
-        [iconOnly]="true"
-        (click)="closePanel()"
-        class="close-btn"
-        aria-label="Close client config panel"
-      >
-        <svg lucideX [size]="16"></svg>
-      </button>
-    </header>
+  <talos-side-panel
+    mode="inline"
+    width="440px"
+    [isOpen]="activePanel() !== null"
+    [title]="activePanel() === 'edit' ? 'Client Configuration' : 'Register New Client'"
+    (close)="closePanel()"
+  >
+    @if (activePanel(); as panelType) {
+      @if (panelError()) {
+        <talos-alert
+          severity="error"
+          [dismissible]="true"
+          (dismiss)="panelError.set(null)"
+          class="panel-alert"
+        >
+          {{ panelError() }}
+        </talos-alert>
+      }
 
-    @if (panelError()) {
-      <talos-alert severity="error" [dismissible]="true" (dismiss)="panelError.set(null)" class="mb-4">
-        {{ panelError() }}
-      </talos-alert>
-    }
+      @if (keyGenSuccess()) {
+        <talos-alert
+          severity="success"
+          [dismissible]="true"
+          (dismiss)="keyGenSuccess.set(null)"
+          class="panel-alert"
+        >
+          {{ keyGenSuccess() }}
+        </talos-alert>
+      }
 
-    @if (keyGenSuccess()) {
-      <talos-alert severity="success" [dismissible]="true" (dismiss)="keyGenSuccess.set(null)" class="mb-4">
-        {{ keyGenSuccess() }}
-      </talos-alert>
-    }
-
-    <form (ngSubmit)="saveClient()">
-      <div class="form-group">
-        <talos-form-field label="Client ID" for="clientId" size="md">
+      <form class="panel-form" (ngSubmit)="saveClient()">
+        <talos-form-field label="Client ID" forId="clientId" size="md">
           <input
             type="text"
             id="clientId"
@@ -179,129 +183,132 @@
             [disabled]="panelType === 'edit'"
           />
         </talos-form-field>
-      </div>
 
-      <!-- Access Roles Assignment Section -->
-      <div class="form-group">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
-          <label class="form-label" style="margin-bottom: 0;">Access Roles ({{ formData.roles.length }} assigned)</label>
-          <button type="button" talosButton variant="outline" size="xs" (click)="openRoleModal()">
-            <svg lucideShield [size]="13" style="margin-right: 4px;"></svg>
-            Manage Roles
-          </button>
-        </div>
-        <div class="assigned-roles-preview-box">
-          @for (role of formData.roles; track role) {
-            <span class="badge badge-primary">{{ role }}</span>
-          } @empty {
-            <span style="color: var(--talos-text-muted); font-size: 0.85rem; font-style: italic;">No roles assigned. Click "Manage Roles" or select below.</span>
-          }
-        </div>
-        <div class="role-checkbox-grid">
-          @for (role of availableRoles(); track role.name) {
-            <label class="role-checkbox-item" [class.is-selected]="isRoleSelected(role.name)">
-              <input
-                type="checkbox"
-                [checked]="isRoleSelected(role.name)"
-                (change)="toggleRole(role.name)"
-                class="form-checkbox"
-              />
-              <span class="role-name" [title]="role.description || role.name">{{ role.name }}</span>
-            </label>
-          } @empty {
-            <p style="color: var(--talos-text-muted); font-size: 0.85rem; grid-column: 1 / -1;">No roles available.</p>
-          }
-        </div>
-      </div>
-
-      <!-- Public Key Section -->
-      <div class="form-group" style="margin-top: 20px;">
-        <div class="field-header-action">
-          <label class="form-label" for="publicKey" style="margin-bottom: 0;">Public Key (RSA PEM format)</label>
-          <button
-            type="button"
-            talosButton
-            variant="outline"
-            size="xs"
-            (click)="generateRsaKeyPair()"
-            [disabled]="isGeneratingKeys()"
-            title="Generate a new 2048-bit RSA key pair"
-          >
-            @if (isGeneratingKeys()) {
-              <svg lucideRefreshCw [size]="13" class="spin-icon" style="margin-right: 4px;"></svg>
-              Generating...
-            } @else {
-              <svg lucideKey [size]="13" style="margin-right: 4px;"></svg>
-              Generate Key Pair
-            }
-          </button>
-        </div>
-
-        <textarea
-          id="publicKey"
-          [(ngModel)]="formData.publicKey"
-          name="publicKey"
-          class="form-input pem-textarea"
-          rows="6"
-          [required]="panelType === 'create'"
-          placeholder="-----BEGIN PUBLIC KEY-----&#10;MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...&#10;-----END PUBLIC KEY-----"
-        ></textarea>
-
-        @if (generatedPrivateKey()) {
-          <div class="private-key-callout animate-fade-in">
-            <div class="callout-header">
-              <span class="callout-title">
-                <svg lucideKey [size]="14"></svg>
-                Private Key Safe Keeping
-              </span>
-              <span class="badge badge-warning" style="font-size: 0.7rem;">Sensitive</span>
-            </div>
-            <p class="callout-text">
-              Store your private key securely. It cannot be recovered once you leave this page.
-            </p>
-            <div class="callout-actions">
-              <button
-                type="button"
-                talosButton
-                variant="secondary"
-                size="xs"
-                (click)="downloadPrivateKey()"
-              >
-                <svg lucideDownload [size]="13" style="margin-right: 4px;"></svg>
-                Download Key (.pem)
-              </button>
-              <button
-                type="button"
-                talosButton
-                variant="ghost"
-                size="xs"
-                (click)="copyPrivateKey()"
-              >
-                @if (keyCopied()) {
-                  <svg lucideCheck [size]="13" style="margin-right: 4px; color: var(--talos-success);"></svg>
-                  Copied!
-                } @else {
-                  <svg lucideCopy [size]="13" style="margin-right: 4px;"></svg>
-                  Copy Private Key
-                }
-              </button>
-            </div>
+        <!-- Access Roles Assignment Section -->
+        <div class="roles-field">
+          <div class="field-header">
+            <span class="field-title">Access Roles ({{ formData.roles.length }} assigned)</span>
+            <button type="button" talosButton variant="outline" size="xs" (click)="openRoleModal()">
+              <svg lucideShield [size]="13"></svg>
+              Manage Roles
+            </button>
           </div>
-        }
-      </div>
+          <div class="assigned-roles-preview-box">
+            @for (role of formData.roles; track role) {
+              <talos-chip [label]="role" size="sm" variant="subtle" [removable]="false" />
+            } @empty {
+              <span class="empty-text">No roles assigned. Click "Manage Roles" or select below.</span>
+            }
+          </div>
+          <div class="role-checkbox-grid">
+            @for (role of availableRoles(); track role.name) {
+              <label class="role-checkbox-item" [class.is-selected]="isRoleSelected(role.name)">
+                <input
+                  type="checkbox"
+                  talosCheckbox
+                  size="sm"
+                  [checked]="isRoleSelected(role.name)"
+                  (change)="toggleRole(role.name)"
+                />
+                <span class="role-name" [title]="role.description || role.name">{{ role.name }}</span>
+              </label>
+            } @empty {
+              <p class="empty-text grid-empty">No roles available.</p>
+            }
+          </div>
+        </div>
 
-      <div
-        style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
-        <button type="button" talosButton variant="secondary" (click)="closePanel()">
-          Cancel
-        </button>
-        <button type="submit" talosButton variant="primary">
-          {{ panelType === 'edit' ? 'Save Changes' : 'Register Client' }}
-        </button>
-      </div>
-    </form>
-  </div>
-  }
+        <!-- Public Key Section -->
+        <div class="public-key-field">
+          <talos-form-field
+            label="Public Key (RSA PEM format)"
+            forId="publicKey"
+            size="md"
+            [required]="panelType === 'create'"
+          >
+            <textarea
+              id="publicKey"
+              talosInput
+              [(ngModel)]="formData.publicKey"
+              name="publicKey"
+              class="pem-textarea"
+              rows="6"
+              [required]="panelType === 'create'"
+              placeholder="-----BEGIN PUBLIC KEY-----&#10;MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...&#10;-----END PUBLIC KEY-----"
+            ></textarea>
+          </talos-form-field>
+
+          <div class="field-actions">
+            <button
+              type="button"
+              talosButton
+              variant="outline"
+              size="xs"
+              (click)="generateRsaKeyPair()"
+              [disabled]="isGeneratingKeys()"
+              [loading]="isGeneratingKeys()"
+              loadingLabel="Generating..."
+              title="Generate a new 2048-bit RSA key pair"
+            >
+              <svg lucideKey [size]="13"></svg>
+              Generate Key Pair
+            </button>
+          </div>
+
+          @if (generatedPrivateKey()) {
+            <talos-alert
+              severity="warning"
+              appearance="left-border"
+              size="sm"
+              class="private-key-callout animate-fade-in"
+            >
+              <span talosAlertTitle class="callout-title">
+                Private Key Safe Keeping
+                <talos-status-tag
+                  status="PAUSED"
+                  label="Sensitive"
+                  size="xs"
+                  variant="subtle"
+                  [showIcon]="false"
+                />
+              </span>
+              <span talosAlertDescription>
+                Store your private key securely. It cannot be recovered once you leave this page.
+              </span>
+              <div talosAlertActions class="callout-actions">
+                <button
+                  type="button"
+                  talosButton
+                  variant="secondary"
+                  size="xs"
+                  (click)="downloadPrivateKey()"
+                >
+                  <svg lucideDownload [size]="13"></svg>
+                  Download Key (.pem)
+                </button>
+                <button type="button" talosButton variant="ghost" size="xs" (click)="copyPrivateKey()">
+                  @if (keyCopied()) {
+                    <svg lucideCheck [size]="13" class="copied-icon"></svg>
+                    Copied!
+                  } @else {
+                    <svg lucideCopy [size]="13"></svg>
+                    Copy Private Key
+                  }
+                </button>
+              </div>
+            </talos-alert>
+          }
+        </div>
+
+        <div class="panel-actions">
+          <button type="button" talosButton variant="secondary" (click)="closePanel()">Cancel</button>
+          <button type="submit" talosButton variant="primary">
+            {{ panelType === 'edit' ? 'Save Changes' : 'Register Client' }}
+          </button>
+        </div>
+      </form>
+    }
+  </talos-side-panel>
 </div>
 
 <!-- Sticky Bottom Bulk Actions Toolbar -->

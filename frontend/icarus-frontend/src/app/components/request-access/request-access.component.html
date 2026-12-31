@@ -1,26 +1,26 @@
-<section class="request-access animate-fade-in">
+<section class="request-access">
   <div class="page-header">
     <h1>Request Access</h1>
     <p class="subtitle">Browse available roles and add them to your cart for approval.</p>
   </div>
 
   @if (submitMessage()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="submitMessage.set(null)" class="mb-4">
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="submitMessage.set(null)" class="page-alert">
       {{ submitMessage() }}
     </talos-alert>
   }
   @if (submitError()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="submitError.set(null)" class="mb-4">
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="submitError.set(null)" class="page-alert">
       {{ submitError() }}
     </talos-alert>
   }
   @if (draftMessage()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="draftMessage.set(null)" class="mb-4">
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="draftMessage.set(null)" class="page-alert">
       {{ draftMessage() }}
     </talos-alert>
   }
   @if (draftError()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="draftError.set(null)" class="mb-4">
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="draftError.set(null)" class="page-alert">
       {{ draftError() }}
     </talos-alert>
   }
@@ -72,61 +72,37 @@
                 talosButton
                 [variant]="isGroupingEnabled() ? 'primary' : 'outline'"
                 size="sm"
-                class="btn-group-toggle"
-                [class.active]="isGroupingEnabled()"
+                [attr.aria-pressed]="isGroupingEnabled()"
                 (click)="toggleGrouping()"
               >
                 @if (isGroupingEnabled()) {
-                  <svg lucideCheck [size]="14" style="margin-right: 4px;"></svg>
+                  <svg lucideCheck [size]="14" aria-hidden="true"></svg>
                   <span>Grouped</span>
                 } @else {
-                  <svg lucideLayers [size]="14" style="margin-right: 4px;"></svg>
+                  <svg lucideLayers [size]="14" aria-hidden="true"></svg>
                   <span>Group Roles</span>
                 }
               </button>
             </div>
             @if (isGroupingEnabled()) {
               <div class="group-sub-options">
-                <div class="btn-group option-group">
-                  <button
-                    talosButton
-                    [variant]="groupByMode() === 'module' ? 'primary' : 'secondary'"
-                    size="xs"
-                    class="btn-toggle"
-                    [class.active]="groupByMode() === 'module'"
-                    (click)="groupByMode.set('module')"
-                  >
-                    By Module
-                  </button>
-                  <button
-                    talosButton
-                    [variant]="groupByMode() === 'app' ? 'primary' : 'secondary'"
-                    size="xs"
-                    class="btn-toggle"
-                    [class.active]="groupByMode() === 'app'"
-                    (click)="groupByMode.set('app')"
-                  >
-                    By Application
-                  </button>
-                </div>
+                <talos-button-group
+                  variant="segmented"
+                  selectionMode="single"
+                  size="xs"
+                  [value]="groupByMode()"
+                  (valueChange)="groupByMode.set($event)"
+                  aria-label="Group roles by"
+                >
+                  <button type="button" talosButtonGroupItem value="module">By Module</button>
+                  <button type="button" talosButtonGroupItem value="app">By Application</button>
+                </talos-button-group>
 
-                <div class="btn-group tree-actions">
-                  <button
-                    talosButton
-                    variant="ghost"
-                    size="xs"
-                    class="btn-toggle text-btn"
-                    (click)="expandAll()"
-                  >
+                <div class="tree-actions">
+                  <button type="button" talosButton variant="ghost" size="xs" (click)="expandAll()">
                     Expand All
                   </button>
-                  <button
-                    talosButton
-                    variant="ghost"
-                    size="xs"
-                    class="btn-toggle text-btn"
-                    (click)="collapseAll()"
-                  >
+                  <button type="button" talosButton variant="ghost" size="xs" (click)="collapseAll()">
                     Collapse All
                   </button>
                 </div>
@@ -136,18 +112,26 @@
 
           <div class="control-group">
             <span class="control-label">Module</span>
-            <div class="filter-chips">
+            <div class="filter-chips" role="group" aria-label="Filter by module">
               <button
-                class="chip"
-                [class.active]="selectedModuleFilter() === 'all'"
+                type="button"
+                talosButton
+                size="xs"
+                [pill]="true"
+                [variant]="selectedModuleFilter() === 'all' ? 'primary' : 'outline'"
+                [attr.aria-pressed]="selectedModuleFilter() === 'all'"
                 (click)="selectedModuleFilter.set('all')"
               >
                 All
               </button>
               @for (mod of modules(); track mod.code) {
                 <button
-                  class="chip"
-                  [class.active]="selectedModuleFilter() === mod.code"
+                  type="button"
+                  talosButton
+                  size="xs"
+                  [pill]="true"
+                  [variant]="selectedModuleFilter() === mod.code ? 'primary' : 'outline'"
+                  [attr.aria-pressed]="selectedModuleFilter() === mod.code"
                   (click)="selectedModuleFilter.set(mod.code)"
                 >
                   {{ mod.name }}
@@ -158,18 +142,26 @@
 
           <div class="control-group">
             <span class="control-label">Application</span>
-            <div class="filter-chips">
+            <div class="filter-chips" role="group" aria-label="Filter by application">
               <button
-                class="chip"
-                [class.active]="selectedAppFilter() === 'all'"
+                type="button"
+                talosButton
+                size="xs"
+                [pill]="true"
+                [variant]="selectedAppFilter() === 'all' ? 'primary' : 'outline'"
+                [attr.aria-pressed]="selectedAppFilter() === 'all'"
                 (click)="selectedAppFilter.set('all')"
               >
                 All
               </button>
               @for (app of applications(); track app.code) {
                 <button
-                  class="chip"
-                  [class.active]="selectedAppFilter() === app.code"
+                  type="button"
+                  talosButton
+                  size="xs"
+                  [pill]="true"
+                  [variant]="selectedAppFilter() === app.code ? 'primary' : 'outline'"
+                  [attr.aria-pressed]="selectedAppFilter() === app.code"
                   (click)="selectedAppFilter.set(app.code)"
                 >
                   {{ app.name }}
@@ -181,11 +173,9 @@
 
         <!-- Roles Grid Table -->
         @if (isLoadingRoles() && filteredRoles().length === 0) {
-          <div class="skeleton-table">
-            <div class="skeleton-header"></div>
-            <div class="skeleton-row"></div>
-            <div class="skeleton-row"></div>
-            <div class="skeleton-row"></div>
+          <div class="skeleton-table" aria-busy="true">
+            <talos-skeleton variant="rounded" height="28px" ariaLabel="Loading roles" />
+            <talos-skeleton variant="rounded" height="40px" [count]="3" gap="8px" lastLineWidth="100%" />
           </div>
         } @else if (filteredRoles().length === 0) {
           <div class="empty-state">
@@ -228,13 +218,13 @@
                       }
                       <td class="col-name font-semibold">{{ row.role?.name }}</td>
                       <td class="col-module">
-                        <span class="badge badge-module">{{ row.role?.module_id }}</span>
+                        <talos-chip size="sm" variant="subtle" color="purple">{{ row.role?.module_id }}</talos-chip>
                       </td>
                       <td class="col-app">
                         @if (row.role?.app_code) {
-                          <span class="badge badge-app">{{ row.role!.app_code }}</span>
+                          <talos-chip size="sm" variant="subtle" color="purple">{{ row.role!.app_code }}</talos-chip>
                         } @else {
-                          <span class="text-muted small">-</span>
+                          <span class="cell-empty">-</span>
                         }
                       </td>
                       <td class="col-desc">{{ row.role?.description || 'No description available.' }}</td>
@@ -244,16 +234,15 @@
                             talosButton
                             variant="primary"
                             size="xs"
-                            class="btn-add-grid"
                             [disabled]="cartRoleIds().has(row.role.id ?? '')"
                             (click)="addToCart(row.role)"
                             [attr.aria-label]="'Add ' + row.role.name + ' to cart'"
                           >
                             @if (cartRoleIds().has(row.role.id ?? '')) {
-                              <svg lucideCheck [size]="12" style="margin-right: 2px;"></svg>
+                              <svg lucideCheck [size]="12" aria-hidden="true"></svg>
                               <span>In Cart</span>
                             } @else {
-                              <svg lucidePlus [size]="12" style="margin-right: 2px;"></svg>
+                              <svg lucidePlus [size]="12" aria-hidden="true"></svg>
                               <span>Add</span>
                             }
                           </button>
@@ -273,17 +262,17 @@
     <talos-card variant="elevated" class="cart-card" aria-label="Access request cart">
       <talos-card-header title="Your Cart" [bordered]="true">
         <div talosCardAvatar>
-          <svg lucideShoppingCart [size]="18" class="text-primary"></svg>
+          <svg lucideShoppingCart [size]="18" class="icon-primary" aria-hidden="true"></svg>
         </div>
-        <div class="cart-header-badge">
-          <talos-status-tag
-            status="NEW"
-            [label]="cartItemCount().toString()"
-            size="sm"
-            shape="pill"
-            [showIcon]="false"
-          />
-        </div>
+        <span
+          class="cart-header-badge"
+          role="status"
+          [talosBadge]="cartItemCount()"
+          talosBadgePosition="inline"
+          talosBadgeShape="pill"
+          talosBadgeSize="sm"
+          [talosBadgeAriaLabel]="cartItemCount() + ' roles in cart'"
+        ></span>
       </talos-card-header>
 
       <talos-card-body>
@@ -315,11 +304,10 @@
                   variant="ghost"
                   size="xs"
                   [iconOnly]="true"
-                  class="btn-remove-item"
                   (click)="removeFromCart(item)"
                   [attr.aria-label]="'Remove ' + item.role_name + ' from cart'"
                 >
-                  <svg lucideTrash2 [size]="14" class="text-danger"></svg>
+                  <svg lucideTrash2 [size]="14" class="icon-danger" aria-hidden="true"></svg>
                 </button>
               </li>
             }
@@ -335,11 +323,10 @@
                   variant="ghost"
                   size="xs"
                   [iconOnly]="true"
-                  class="btn-remove-item"
                   (click)="removePendingRole(role)"
                   [attr.aria-label]="'Remove ' + role.name + ' from cart'"
                 >
-                  <svg lucideTrash2 [size]="14" class="text-danger"></svg>
+                  <svg lucideTrash2 [size]="14" class="icon-danger" aria-hidden="true"></svg>
                 </button>
               </li>
             }
@@ -347,7 +334,7 @@
         }
 
         <div class="justification-field">
-          <talos-form-field label="Justification" for="justification" size="sm">
+          <talos-form-field label="Justification" forId="justification" size="sm">
             <textarea
               id="justification"
               rows="3"
@@ -374,7 +361,7 @@
             (click)="saveDraft()"
             aria-live="polite"
           >
-            <svg lucideSave [size]="15" style="margin-right: 6px;"></svg>
+            <svg lucideSave [size]="15" aria-hidden="true"></svg>
             @if (hasSavedDraft()) {
               <span>Draft Saved</span>
             } @else {
@@ -392,7 +379,7 @@
             (click)="submitCart()"
             aria-live="polite"
           >
-            <svg lucideSend [size]="15" style="margin-right: 6px;"></svg>
+            <svg lucideSend [size]="15" aria-hidden="true"></svg>
             <span>Submit Request ({{ cartItemCount() }})</span>
           </button>
         </div>

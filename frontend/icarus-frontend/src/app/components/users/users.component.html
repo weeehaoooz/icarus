@@ -5,7 +5,7 @@
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
-      <svg lucidePlus [size]="16" style="margin-right: 6px;"></svg>
+      <svg lucidePlus [size]="16"></svg>
       Add User
     </button>
   }
@@ -87,15 +87,20 @@
     <ng-template #rolesTmpl let-row="row">
       <div class="roles-container">
         @for (role of (row.roles || []).slice(0, 3); track role) {
-          <span class="badge badge-primary">{{ role }}</span>
+          <talos-chip [label]="role" size="sm" variant="subtle" [removable]="false" />
         }
         @if ((row.roles || []).length > 3) {
-          <span class="badge badge-secondary" [title]="(row.roles || []).slice(3).join(', ')">
-            +{{ (row.roles || []).length - 3 }} more
-          </span>
+          <talos-chip
+            [label]="'+' + ((row.roles || []).length - 3) + ' more'"
+            [title]="(row.roles || []).slice(3).join(', ')"
+            size="sm"
+            variant="subtle"
+            color="neutral"
+            [removable]="false"
+          />
         }
         @if ((row.roles || []).length === 0) {
-          <span style="color: var(--talos-text-muted); font-size: 0.8rem; font-style: italic;">None</span>
+          <span class="empty-text">None</span>
         }
       </div>
     </ng-template>
@@ -110,6 +115,7 @@
           [iconOnly]="true"
           (click)="toggleUserStatus(row, $event)"
           [title]="row.is_active !== false ? 'Disable Operator Account' : 'Enable Operator Account'"
+          [attr.aria-label]="row.is_active !== false ? 'Disable Operator Account' : 'Enable Operator Account'"
         >
           @if (row.is_active !== false) {
             <svg lucideLock [size]="14" style="color: var(--talos-warning);"></svg>
@@ -125,6 +131,7 @@
           [iconOnly]="true"
           (click)="deleteUser(row.id, $event)"
           title="Delete Operator Account"
+          aria-label="Delete Operator Account"
         >
           <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
         </button>
@@ -133,35 +140,27 @@
   </div>
 
   <!-- Right Side: Split-screen Detail/Edit Panel -->
-  @if (activePanel(); as panelType) {
-  <div class="detail-panel glass-panel animate-fade-in" role="region" aria-label="Operator Detail Configuration">
-    <header class="panel-header">
-      <h2 class="panel-title">
-        {{ panelType === 'edit' ? 'User Configuration' : 'Create Operator Account' }}
-      </h2>
-      <button
-        type="button"
-        talosButton
-        variant="ghost"
-        size="xs"
-        [iconOnly]="true"
-        (click)="closePanel()"
-        class="close-btn"
-        aria-label="Close configuration panel"
-      >
-        <svg lucideX [size]="16"></svg>
-      </button>
-    </header>
+  <talos-side-panel
+    mode="inline"
+    width="440px"
+    [isOpen]="activePanel() !== null"
+    [title]="activePanel() === 'edit' ? 'User Configuration' : 'Create Operator Account'"
+    (close)="closePanel()"
+  >
+    @if (activePanel(); as panelType) {
+      @if (panelError()) {
+        <talos-alert
+          severity="error"
+          [dismissible]="true"
+          (dismiss)="panelError.set(null)"
+          class="panel-alert"
+        >
+          {{ panelError() }}
+        </talos-alert>
+      }
 
-    @if (panelError()) {
-      <talos-alert severity="error" [dismissible]="true" (dismiss)="panelError.set(null)" class="mb-4">
-        {{ panelError() }}
-      </talos-alert>
-    }
-
-    <form (ngSubmit)="saveUser()">
-      <div class="form-group">
-        <talos-form-field label="Username" for="username" size="md">
+      <form class="panel-form" (ngSubmit)="saveUser()">
+        <talos-form-field label="Username" forId="username" size="md">
           <input
             talosInput
             type="text"
@@ -173,10 +172,8 @@
             [disabled]="panelType === 'edit'"
           />
         </talos-form-field>
-      </div>
 
-      <div class="form-group">
-        <talos-form-field label="Email Address" for="email" size="md">
+        <talos-form-field label="Email Address" forId="email" size="md">
           <input
             talosInput
             type="email"
@@ -186,10 +183,8 @@
             placeholder="user@example.com"
           />
         </talos-form-field>
-      </div>
 
-      <div class="form-group">
-        <talos-form-field label="First Name" for="firstName" size="md">
+        <talos-form-field label="First Name" forId="firstName" size="md">
           <input
             talosInput
             type="text"
@@ -199,10 +194,8 @@
             placeholder="Enter first name"
           />
         </talos-form-field>
-      </div>
 
-      <div class="form-group">
-        <talos-form-field label="Last Name" for="lastName" size="md">
+        <talos-form-field label="Last Name" forId="lastName" size="md">
           <input
             talosInput
             type="text"
@@ -212,64 +205,50 @@
             placeholder="Enter last name"
           />
         </talos-form-field>
-      </div>
 
-      <div class="form-group">
-        <label class="form-label" for="password">
-          Password {{ panelType === 'edit' ? '(leave blank to retain current)' : '' }}
-        </label>
-        <talos-password-input
-          id="password"
-          name="password"
-          [(ngModel)]="formData.password"
-          [required]="panelType === 'create'"
-          placeholder="Enter password"
-          [allowToggleMask]="true"
-          autocomplete="new-password"
-        />
-      </div>
-
-      <div class="form-group" style="margin-top: 16px; margin-bottom: 16px;">
-        <talos-slide-toggle
-          [(ngModel)]="formData.isActive"
-          name="isActive"
-          size="sm"
+        <talos-form-field
+          [label]="panelType === 'edit' ? 'Password (leave blank to retain current)' : 'Password'"
+          forId="password"
+          size="md"
         >
-          <span style="font-size: 0.85rem; font-weight: 500; color: var(--talos-text-primary);">
-            {{ formData.isActive ? 'Active (Enabled)' : 'Disabled (Suspended)' }}
-          </span>
+          <talos-password-input
+            id="password"
+            name="password"
+            [(ngModel)]="formData.password"
+            [required]="panelType === 'create'"
+            placeholder="Enter password"
+            [allowToggleMask]="true"
+            autocomplete="new-password"
+          />
+        </talos-form-field>
+
+        <talos-slide-toggle [(ngModel)]="formData.isActive" name="isActive" size="sm">
+          {{ formData.isActive ? 'Active (Enabled)' : 'Disabled (Suspended)' }}
         </talos-slide-toggle>
-      </div>
 
-      <div class="form-group">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
-          <label class="form-label" style="margin-bottom: 0;">Access Roles ({{ formData.roles.length }})</label>
-          <button type="button" talosButton variant="outline" size="xs" (click)="openRoleModal()">
-            Manage Roles
-          </button>
+        <div class="roles-field">
+          <div class="field-header">
+            <span class="field-title">Access Roles ({{ formData.roles.length }})</span>
+            <button type="button" talosButton variant="outline" size="xs" (click)="openRoleModal()">
+              Manage Roles
+            </button>
+          </div>
+          <div class="assigned-roles-preview-box">
+            @for (role of formData.roles; track role) {
+              <talos-chip [label]="role" size="sm" variant="subtle" [removable]="false" />
+            } @empty {
+              <span class="empty-text">No roles assigned. Click "Manage Roles" to add.</span>
+            }
+          </div>
         </div>
-        <div class="assigned-roles-preview-box">
-          @for (role of formData.roles; track role) {
-          <span class="badge badge-primary">{{ role }}</span>
-          } @empty {
-          <span style="color: var(--talos-text-muted); font-size: 0.85rem; font-style: italic;">No roles assigned. Click
-            "Manage Roles" to add.</span>
-          }
-        </div>
-      </div>
 
-      <div
-        style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--talos-border-default); padding-top: 16px;">
-        <button type="button" talosButton variant="secondary" (click)="closePanel()">
-          Cancel
-        </button>
-        <button type="submit" talosButton variant="primary">
-          Save Changes
-        </button>
-      </div>
-    </form>
-  </div>
-  }
+        <div class="panel-actions">
+          <button type="button" talosButton variant="secondary" (click)="closePanel()">Cancel</button>
+          <button type="submit" talosButton variant="primary">Save Changes</button>
+        </div>
+      </form>
+    }
+  </talos-side-panel>
 </div>
 
 <!-- Sticky Bottom Bulk Actions Toolbar -->

@@ -10,6 +10,7 @@ import { TalosAlertComponent } from '@talos-ui/angular/feedback';
 import { TalosFormFieldComponent } from '@talos-ui/angular/form';
 import { TalosPasswordInputComponent } from '@talos-ui/angular/form';
 import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
 
 @Component({
   selector: 'app-ldap',
@@ -22,7 +23,8 @@ import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/la
     TalosFormFieldComponent,
     TalosPasswordInputComponent,
     TalosCardComponent,
-    TalosCardBodyComponent
+    TalosCardBodyComponent,
+    TalosStatusTagComponent
   ],
   templateUrl: './ldap.component.html',
   styleUrl: './ldap.component.scss'

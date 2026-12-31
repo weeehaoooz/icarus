@@ -8,16 +8,16 @@ import {
   TalosTimelineItem,
   TalosTimelineItemStatus
 } from '@talos-ui/angular/data-display';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosChipComponent } from '@talos-ui/angular/form';
 import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
 import {
   LucideArrowLeft,
   LucideRotateCcw,
   LucideHistory,
   LucideActivity,
-  LucideClock,
   LucideUser,
   LucideUsers,
   LucideCopy,
@@ -36,7 +36,9 @@ import {
     DatePipe,
     TalosTimelineComponent,
     TalosAlertComponent,
+    TalosSpinnerComponent,
     TalosButtonDirective,
+    TalosChipComponent,
     TalosStatusTagComponent,
     TalosCardComponent,
     TalosCardBodyComponent,
@@ -44,7 +46,6 @@ import {
     LucideRotateCcw,
     LucideHistory,
     LucideActivity,
-    LucideClock,
     LucideUser,
     LucideUsers,
     LucideCopy,

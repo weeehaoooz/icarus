@@ -15,43 +15,6 @@
   z-index: 10;
 }
 
-.theme-toggle-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background-color: var(--talos-bg-surface);
-  border: 1px solid var(--talos-border-default);
-  color: var(--talos-text-muted);
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    color: var(--talos-text-primary);
-    border-color: var(--talos-primary);
-    background-color: var(--talos-primary-subtle-bg);
-    transform: translateY(-1px);
-    box-shadow: var(--talos-shadow-sm);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--talos-primary);
-    outline-offset: 2px;
-  }
-
-  .theme-icon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-  }
-}
-
 .login-card {
   width: 100%;
   max-width: 420px;
@@ -85,32 +48,21 @@
 
   .brand-subtitle {
     color: var(--talos-text-muted);
-    font-size: 0.875rem;
+    font-size: var(--talos-font-size-base);
   }
 }
 
-.form-group {
-  margin-bottom: 16px;
-
-  .form-label {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--talos-text-muted);
-    margin-bottom: 6px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  input[talosInput] {
-    width: 100%;
-  }
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--talos-space-4);
 }
 
 .login-alert {
+  display: block;
   margin-bottom: 20px;
 }
 
 .login-btn {
-  margin-top: 8px;
+  margin-top: var(--talos-space-2);
 }

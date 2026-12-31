@@ -7,12 +7,18 @@ import { forkJoin } from 'rxjs';
 // Talos UI
 import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
-import { TalosInputDirective } from '@talos-ui/angular/form';
+import {
+  TalosFormFieldComponent,
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosInputDirective,
+  TalosCheckboxDirective,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
 import { TalosAlertComponent } from '@talos-ui/angular/feedback';
-import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
 import { LucideSearch, LucideX, LucidePlus, LucideTrash2 } from '@lucide/angular';
@@ -38,6 +44,8 @@ interface Tenant {
     TalosButtonDirective,
     TalosStatusTagComponent,
     TalosAlertComponent,
+    TalosCheckboxDirective,
+    SidePanelComponent,
     SelectInputComponent,
     OptionComponent,
     LucideSearch,

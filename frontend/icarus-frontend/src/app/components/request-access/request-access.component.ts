@@ -9,12 +9,20 @@ import { PlatformService } from '../../services/platform.service';
 
 // Talos UI
 import { TalosCardComponent, TalosCardBodyComponent, TalosCardHeaderComponent } from '@talos-ui/angular/layout';
-import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
-import { TalosInputDirective } from '@talos-ui/angular/form';
-import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosBadgeDirective, TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosAlertComponent, TalosSkeletonComponent } from '@talos-ui/angular/feedback';
+import {
+  TalosChipComponent,
+  TalosFormFieldComponent,
+  TalosInputDirective,
+  TalosPrefixDirective,
+  TalosSuffixDirective
+} from '@talos-ui/angular/form';
+import {
+  TalosButtonDirective,
+  TalosButtonGroupComponent,
+  TalosButtonGroupItemDirective
+} from '@talos-ui/angular/button';
 
 // Lucide Icons
 import {
@@ -57,12 +65,17 @@ interface TableRow {
     TalosCardBodyComponent,
     TalosCardHeaderComponent,
     TalosStatusTagComponent,
+    TalosBadgeDirective,
     TalosAlertComponent,
+    TalosSkeletonComponent,
+    TalosChipComponent,
     TalosFormFieldComponent,
     TalosPrefixDirective,
     TalosSuffixDirective,
     TalosInputDirective,
     TalosButtonDirective,
+    TalosButtonGroupComponent,
+    TalosButtonGroupItemDirective,
     LucideSearch,
     LucideX,
     LucideCheck,

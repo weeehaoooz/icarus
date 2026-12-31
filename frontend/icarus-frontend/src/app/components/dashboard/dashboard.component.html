@@ -54,33 +54,22 @@
       <!-- Left section of top nav: Space Switcher -->
       <div top-nav-left class="top-nav-left-content">
         @if (isAdmin()) {
-          <div class="space-switcher" role="radiogroup" aria-label="Workspace Space Switcher">
-            <button
-              class="switcher-btn"
-              [class.active]="currentSpace() === 'user'"
-              (click)="setSpace('user')"
-              role="radio"
-              [attr.aria-checked]="currentSpace() === 'user'"
-              aria-label="User Space">
-              <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+          <talos-button-group
+            [value]="currentSpace()"
+            (valueChange)="setSpace($event)"
+            variant="segmented"
+            selectionMode="single"
+            size="sm"
+            aria-label="Workspace Space Switcher">
+            <button type="button" talosButtonGroupItem value="user">
+              <svg lucideUser [size]="14" aria-hidden="true"></svg>
               <span>User Space</span>
             </button>
-            <button
-              class="switcher-btn"
-              [class.active]="currentSpace() === 'admin'"
-              (click)="setSpace('admin')"
-              role="radio"
-              [attr.aria-checked]="currentSpace() === 'admin'"
-              aria-label="Admin Console">
-              <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
+            <button type="button" talosButtonGroupItem value="admin">
+              <svg lucideShield [size]="14" aria-hidden="true"></svg>
               <span>Admin Console</span>
             </button>
-          </div>
+          </talos-button-group>
         } @else {
           <div class="user-space-badge">
             <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -95,50 +84,32 @@
       <!-- Right section of top nav: Profile Dropdown -->
       <div top-nav-user class="profile-dropdown-container">
         <button
+          type="button"
+          talosButton
+          variant="ghost"
           class="profile-trigger"
-          (click)="toggleProfileDropdown($event)"
-          [attr.aria-expanded]="isProfileDropdownOpen()"
+          [talosDropdownTrigger]="profileMenu"
+          placement="bottom-end"
           aria-haspopup="menu"
           aria-label="User menu">
-          <div class="avatar-circle">{{ username().charAt(0) }}</div>
-          <div class="user-meta">
+          <span class="avatar-circle">{{ username().charAt(0) }}</span>
+          <span class="user-meta">
             <span class="user-name">{{ username() }}</span>
             <span class="user-role">{{ isAdmin() ? 'Administrator' : 'Standard User' }}</span>
-          </div>
-          <svg class="lucide-icon chevron-icon" [class.rotated]="isProfileDropdownOpen()" viewBox="0 0 24 24" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
+          </span>
+          <svg lucideChevronDown [size]="14" class="chevron-icon" aria-hidden="true"></svg>
         </button>
 
-        @if (isProfileDropdownOpen()) {
-          <ul class="profile-dropdown-menu animate-fade-in" role="menu">
-            <li class="dropdown-header">
-              <span class="header-name">{{ username() }}</span>
-              <span class="header-role">{{ isAdmin() ? 'Administrator' : 'Standard User' }}</span>
-            </li>
-            <li class="dropdown-divider" role="separator"></li>
-            <li role="none">
-              <a routerLink="/dashboard/profile-settings" class="dropdown-item" role="menuitem">
-                <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span>My Profile</span>
-              </a>
-            </li>
-            <li class="dropdown-divider" role="separator"></li>
-            <li role="none">
-              <button (click)="logout()" class="dropdown-item dropdown-item--danger" role="menuitem">
-                <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-                <span>Logout</span>
-              </button>
-            </li>
-          </ul>
-        }
+        <talos-dropdown-menu #profileMenu placement="bottom-end" minWidth="220px">
+          <talos-dropdown-header>
+            <span class="header-name">{{ username() }}</span>
+            <span class="header-role">{{ isAdmin() ? 'Administrator' : 'Standard User' }}</span>
+          </talos-dropdown-header>
+          <talos-dropdown-divider />
+          <talos-dropdown-item label="My Profile" [icon]="profileIcon" (itemClick)="openProfile()" />
+          <talos-dropdown-divider />
+          <talos-dropdown-item label="Logout" [icon]="logoutIcon" [danger]="true" (itemClick)="logout()" />
+        </talos-dropdown-menu>
       </div>
 
     </talos-top-nav>

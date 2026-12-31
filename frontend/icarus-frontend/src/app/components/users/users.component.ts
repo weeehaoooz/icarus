@@ -7,15 +7,21 @@ import { RoleAssignmentDialogComponent } from './role-assignment-dialog/role-ass
 // Talos UI
 import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
-import { TalosInputDirective } from '@talos-ui/angular/form';
+import {
+  TalosFormFieldComponent,
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosInputDirective,
+  TalosCheckboxDirective,
+  TalosSlideToggleComponent,
+  TalosPasswordInputComponent,
+  TalosChipComponent,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
 import { TalosAlertComponent, TalosDialogService } from '@talos-ui/angular/feedback';
-import { TalosCheckboxDirective } from '@talos-ui/angular/form';
-import { TalosSlideToggleComponent } from '@talos-ui/angular/form';
-import { TalosPasswordInputComponent } from '@talos-ui/angular/form';
-import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
 import { LucideSearch, LucideX, LucidePlus, LucideLock, LucideUnlock, LucideTrash2 } from '@lucide/angular';
@@ -50,6 +56,8 @@ interface Role {
     TalosCheckboxDirective,
     TalosSlideToggleComponent,
     TalosPasswordInputComponent,
+    TalosChipComponent,
+    SidePanelComponent,
     SelectInputComponent,
     OptionComponent,
     LucideSearch,

@@ -8,12 +8,21 @@ import { AuthService } from '../../services/auth.service';
 
 // Talos UI
 import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
-import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosStatusTagComponent, TalosBadgeDirective } from '@talos-ui/angular/data-display';
 import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
+import {
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosTextSuffixDirective,
+  TalosChipComponent
+} from '@talos-ui/angular/form';
 import { TalosInputDirective } from '@talos-ui/angular/form';
-import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import {
+  TalosButtonDirective,
+  TalosButtonGroupComponent,
+  TalosButtonGroupItemDirective
+} from '@talos-ui/angular/button';
+import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
 import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
 import { TalosCheckboxDirective } from '@talos-ui/angular/form';
 
@@ -45,12 +54,18 @@ import {
     TalosCardComponent,
     TalosCardBodyComponent,
     TalosStatusTagComponent,
+    TalosBadgeDirective,
     TalosFormFieldComponent,
     TalosPrefixDirective,
     TalosSuffixDirective,
+    TalosTextSuffixDirective,
+    TalosChipComponent,
     TalosInputDirective,
     TalosButtonDirective,
+    TalosButtonGroupComponent,
+    TalosButtonGroupItemDirective,
     TalosAlertComponent,
+    TalosSpinnerComponent,
     SelectInputComponent,
     OptionComponent,
     TalosCheckboxDirective,

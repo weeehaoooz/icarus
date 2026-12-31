@@ -106,70 +106,6 @@ talos-main-layout,
   margin-left: auto;
 }
 
-/* ─── Space Switcher (Segmented Control) ─────────────────────── */
-.space-switcher {
-  display: inline-flex;
-  align-items: center;
-  background: color-mix(in srgb, var(--talos-neutral) 5%, transparent);
-  border: 1px solid var(--talos-border-default);
-  border-radius: 8px;
-  padding: 4px;
-  gap: 4px;
-  flex-shrink: 0;
-
-  :host-context([data-theme="light"]) & {
-    background: color-mix(in srgb, var(--talos-shadow-color) 3%, transparent);
-  }
-}
-
-.switcher-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--talos-text-muted);
-  font-family: var(--talos-font-display);
-  font-size: 0.775rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  outline: none;
-
-  .lucide-icon {
-    width: 14px;
-    height: 14px;
-    opacity: 0.7;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-  }
-
-  &:hover {
-    color: var(--talos-text-primary);
-
-    .lucide-icon {
-      opacity: 1;
-    }
-  }
-
-  &.active {
-    background: var(--talos-bg-surface);
-    color: var(--talos-primary);
-    box-shadow: 0 1px 3px color-mix(in srgb, var(--talos-shadow-color) 20%, transparent);
-
-    .lucide-icon {
-      opacity: 1;
-      color: var(--talos-primary);
-      transform: scale(1.05);
-    }
-
-    :host-context([data-theme="light"]) & {
-      box-shadow: 0 1px 3px color-mix(in srgb, var(--talos-shadow-color) 6%, transparent);
-    }
-  }
-}
-
 /* ─── User Space Badge ────────────────────────────────────────── */
 .user-space-badge {
   display: flex;
@@ -208,60 +144,34 @@ talos-main-layout,
 }
 
 .profile-trigger {
-  display: flex;
-  align-items: center;
+  /* talosButton (ghost) supplies background, hover and focus; this only lays out the content. */
+  height: auto;
   gap: 10px;
-  background: transparent;
-  border: 1px solid transparent;
   padding: 4px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-  color: var(--talos-text-primary);
-  transition: var(--talos-transition);
   text-align: left;
-  outline: none;
-
-  &:hover {
-    background: color-mix(in srgb, var(--talos-text-primary) 3%, transparent);
-    border-color: var(--talos-border-default);
-  }
 
   .user-meta {
     display: flex;
     flex-direction: column;
+  }
 
-    .user-name {
-      font-family: var(--talos-font-display);
-      font-weight: 600;
-      font-size: 0.85rem;
-      color: var(--talos-text-primary);
-      line-height: 1.2;
-    }
+  .user-name {
+    font-family: var(--talos-font-display);
+    font-weight: var(--talos-font-weight-semibold);
+    font-size: var(--talos-font-size-sm);
+    color: var(--talos-text-primary);
+    line-height: 1.2;
+  }
 
-    .user-role {
-      color: var(--talos-text-muted);
-      font-size: 0.7rem;
-      margin-top: 1px;
-      opacity: 0.85;
-      line-height: 1.2;
-    }
+  .user-role {
+    color: var(--talos-text-muted);
+    font-size: var(--talos-font-size-2xs);
+    margin-top: 1px;
+    line-height: 1.2;
   }
 
   .chevron-icon {
-    width: 14px;
-    height: 14px;
     color: var(--talos-text-muted);
-    transition: transform 0.2s ease;
-
-    &.rotated {
-      transform: rotate(180deg);
-    }
-  }
-
-  :host-context([data-theme="light"]) & {
-    &:hover {
-      background: color-mix(in srgb, var(--talos-shadow-color) 2%, transparent);
-    }
   }
 }
 
@@ -270,7 +180,7 @@ talos-main-layout,
   height: 32px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--talos-primary), var(--talos-success));
-  color: var(--talos-text-inverse);
+  color: var(--talos-primary-solid-text);
   font-weight: 700;
   font-size: 0.85rem;
   display: flex;
@@ -281,101 +191,18 @@ talos-main-layout,
   box-shadow: 0 0 6px var(--talos-primary-subtle-bg);
 }
 
-.profile-dropdown-menu {
-  list-style: none;
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 200px;
-  background: var(--talos-bg-surface);
-  border: 1px solid var(--talos-border-default);
-  border-radius: 8px;
-  padding: 6px;
-  box-shadow: var(--talos-shadow-lg);
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  backdrop-filter: blur(8px);
+/* Content projected into the Talos dropdown header */
+.header-name {
+  display: block;
+  font-weight: var(--talos-font-weight-semibold);
+  color: var(--talos-text-primary);
+}
 
-  .dropdown-header {
-    padding: 8px 12px;
-    display: flex;
-    flex-direction: column;
-
-    .header-name {
-      font-family: var(--talos-font-display);
-      font-weight: 600;
-      font-size: 0.85rem;
-      color: var(--talos-text-primary);
-    }
-
-    .header-role {
-      color: var(--talos-text-muted);
-      font-size: 0.7rem;
-      margin-top: 2px;
-    }
-  }
-
-  .dropdown-divider {
-    height: 1px;
-    background-color: var(--talos-border-default);
-    margin: 4px 6px;
-  }
-
-  .dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    width: 100%;
-    text-align: left;
-    color: var(--talos-text-muted);
-    font-family: var(--talos-font-display);
-    font-size: 0.775rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--talos-transition);
-    text-decoration: none;
-    outline: none;
-
-    .lucide-icon {
-      width: 14px;
-      height: 14px;
-      opacity: 0.7;
-    }
-
-    &:hover {
-      color: var(--talos-text-primary);
-      background: color-mix(in srgb, var(--talos-text-primary) 3%, transparent);
-
-      .lucide-icon {
-        opacity: 1;
-      }
-    }
-
-    &.dropdown-item--danger {
-      color: var(--talos-danger);
-
-      .lucide-icon {
-        color: var(--talos-danger);
-      }
-
-      &:hover {
-        background: var(--talos-danger-subtle-bg);
-        color: var(--talos-danger-hover);
-      }
-    }
-
-    :host-context([data-theme="light"]) & {
-      &:hover {
-        background: color-mix(in srgb, var(--talos-shadow-color) 2%, transparent);
-      }
-    }
-  }
+.header-role {
+  display: block;
+  color: var(--talos-text-muted);
+  font-size: var(--talos-font-size-2xs);
+  margin-top: 2px;
 }
 
 /* ─── Page Content Slot ───────────────────────────────────────── */

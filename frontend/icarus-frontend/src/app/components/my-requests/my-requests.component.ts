@@ -5,11 +5,19 @@ import { RouterLink, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { WorkflowService, AccessCart } from '../../services/workflow.service';
 import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
-import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
-import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import {
+  TalosButtonDirective,
+  TalosButtonGroupComponent,
+  TalosButtonGroupItemDirective
+} from '@talos-ui/angular/button';
+import {
+  TalosChipComponent,
+  TalosFormFieldComponent,
+  TalosInputDirective,
+  TalosPrefixDirective,
+  TalosSuffixDirective
+} from '@talos-ui/angular/form';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
 import {
   LucideSearch,
@@ -37,7 +45,11 @@ import {
     TalosCardComponent,
     TalosCardBodyComponent,
     TalosAlertComponent,
+    TalosSpinnerComponent,
     TalosButtonDirective,
+    TalosButtonGroupComponent,
+    TalosButtonGroupItemDirective,
+    TalosChipComponent,
     TalosFormFieldComponent,
     TalosPrefixDirective,
     TalosSuffixDirective,

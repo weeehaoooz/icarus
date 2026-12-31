@@ -6,14 +6,21 @@ import { PlatformService } from '../../services/platform.service';
 
 // Talos UI
 import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
-import { TalosInputDirective } from '@talos-ui/angular/form';
+import {
+  TalosFormFieldComponent,
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosInputDirective,
+  TalosCheckboxDirective,
+  TalosChipComponent,
+  TalosSlideToggleComponent,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
 import { TalosAlertComponent } from '@talos-ui/angular/feedback';
-import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
-import { TalosSlideToggleComponent } from '@talos-ui/angular/form';
-import { TalosCheckboxDirective } from '@talos-ui/angular/form';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
 import { LucideSearch, LucideX, LucidePlus, LucideGitBranch, LucideTrash2 } from '@lucide/angular';
@@ -53,6 +60,9 @@ interface Role {
     OptionComponent,
     TalosSlideToggleComponent,
     TalosCheckboxDirective,
+    TalosChipComponent,
+    TalosStatusTagComponent,
+    SidePanelComponent,
     LucideSearch,
     LucideX,
     LucidePlus,
