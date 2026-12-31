@@ -163,7 +163,7 @@
                         [iconOnly]="true"
                         (click)="copyId(cart.id, $event)"
                         [attr.aria-label]="copiedCartId() === cart.id ? 'Copied ID' : 'Copy request ID'"
-                        title="Copy full Request ID"
+                        talosTooltip="Copy full Request ID"
                       >
                         @if (copiedCartId() === cart.id) {
                           <svg lucideCheck [size]="12" class="icon-success" aria-hidden="true"></svg>

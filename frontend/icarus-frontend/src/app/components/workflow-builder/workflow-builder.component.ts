@@ -10,6 +10,7 @@ import type { FormNode } from './dag-preview/dag-preview.component';
 // Talos UI
 import { TalosButtonDirective } from '@talos-ui/angular/button';
 import {
+  TalosAutocompleteComponent,
   TalosInputDirective,
   TalosFormFieldComponent,
   TalosCheckboxDirective,
@@ -49,6 +50,7 @@ interface BuilderRole {
     RouterLink,
     DagPreviewComponent,
     TalosButtonDirective,
+    TalosAutocompleteComponent,
     TalosInputDirective,
     TalosFormFieldComponent,
     TalosCheckboxDirective,
@@ -87,7 +89,6 @@ export class WorkflowBuilderComponent implements OnInit {
 
   readonly roles = signal<BuilderRole[]>([]);
   readonly users = signal<any[]>([]);
-  readonly activeDropdownId = signal<string | null>(null);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
   readonly error = signal<string | null>(null);
@@ -167,37 +168,11 @@ export class WorkflowBuilderComponent implements OnInit {
       });
   }
 
-  setActiveDropdown(nodeIdx: number, candidateIdx: number): void {
-    this.activeDropdownId.set(`${nodeIdx}-${candidateIdx}`);
-  }
-
-  clearActiveDropdown(): void {
-    setTimeout(() => {
-      this.activeDropdownId.set(null);
-    }, 150);
-  }
-
-  isDropdownActive(nodeIdx: number, candidateIdx: number): boolean {
-    return this.activeDropdownId() === `${nodeIdx}-${candidateIdx}`;
-  }
-
-  getFilteredUsers(query: string): any[] {
-    if (!query) {
-      return this.users();
-    }
-    const q = query.toLowerCase();
-    return this.users().filter(u =>
-      (u.username || '').toLowerCase().includes(q) ||
-      (u.first_name || '').toLowerCase().includes(q) ||
-      (u.last_name || '').toLowerCase().includes(q) ||
-      (u.email || '').toLowerCase().includes(q)
-    );
-  }
-
-  selectUser(candidate: { type: 'USER' | 'ROLE'; value: string }, username: string): void {
-    candidate.value = username;
-    this.activeDropdownId.set(null);
-  }
+  /** Approver search for talos-autocomplete: matches username, name or email. */
+  readonly matchesUser = (u: any, query: string): boolean => {
+    const q = query.toLowerCase().trim();
+    return !q || [u.username, u.first_name, u.last_name, u.email].some(v => (v || '').toLowerCase().includes(q));
+  };
 
   onWorkflowSourceChange(source: 'new' | 'existing'): void {
     this.workflowSource.set(source);

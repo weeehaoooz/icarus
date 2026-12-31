@@ -422,64 +422,21 @@
   flex-wrap: wrap;
 }
 
-// ── User search (custom combobox: Talos autocomplete has no free-text mode) ──
+// ── Approver search: talos-autocomplete option row ──
 
-.user-search-container {
-  position: relative;
-  flex: 1;
+.user-option {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
 
-.user-dropdown-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  background: var(--talos-bg-surface);
-  border: var(--talos-border-width) solid var(--talos-border-default);
-  border-radius: var(--talos-radius-md);
-  margin-top: var(--talos-space-1);
-  max-height: 200px;
-  overflow-y: auto;
-  z-index: 1000;
-  box-shadow: var(--talos-shadow-dropdown);
-  padding: var(--talos-space-1) 0;
-
-  .user-dropdown-item {
-    display: flex;
-    flex-direction: column;
-    padding: var(--talos-space-2) var(--talos-space-3);
-    cursor: pointer;
-    transition: background var(--talos-transition);
-
-    &:hover {
-      background: var(--talos-primary-subtle-bg);
-
-      .user-full-name {
-        color: var(--talos-primary-text);
-      }
-    }
-
-    .user-full-name {
-      font-weight: var(--talos-font-weight-semibold);
-      font-size: var(--talos-font-size-sm);
-      color: var(--talos-text-primary);
-    }
-
-    .user-meta-info {
-      font-size: var(--talos-font-size-xs);
-      color: var(--talos-text-muted);
-      margin-top: var(--talos-space-0-5);
-    }
+  .user-full-name {
+    font-weight: var(--talos-font-weight-semibold);
+    font-size: var(--talos-font-size-sm);
+    color: var(--talos-text-primary);
   }
 
-  .no-results {
-    padding: var(--talos-space-2-5) var(--talos-space-3);
-    font-size: var(--talos-font-size-sm);
+  .user-meta-info {
+    font-size: var(--talos-font-size-xs);
     color: var(--talos-text-muted);
-    font-style: italic;
-    text-align: center;
+    margin-top: var(--talos-space-0-5);
   }
 }

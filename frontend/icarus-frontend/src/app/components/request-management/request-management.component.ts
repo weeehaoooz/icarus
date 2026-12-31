@@ -22,7 +22,7 @@ import {
   TalosButtonGroupComponent,
   TalosButtonGroupItemDirective
 } from '@talos-ui/angular/button';
-import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosSpinnerComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
 import { TalosCheckboxDirective } from '@talos-ui/angular/form';
 
@@ -48,6 +48,7 @@ import {
 @Component({
   selector: 'app-request-management',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     DatePipe,
     RouterLink,

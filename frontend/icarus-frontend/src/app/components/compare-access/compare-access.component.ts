@@ -1,7 +1,7 @@
 import { Component, signal, computed, inject, OnInit, OnDestroy, viewChild, TemplateRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subscription, Subject, forkJoin, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { Subscription, forkJoin, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import { AuthService, UserSummary } from '../../services/auth.service';
 import { AdminService } from '../../services/admin.service';
 import { WorkflowService, AccessCart, CartItem } from '../../services/workflow.service';
@@ -17,6 +17,7 @@ import {
 } from '@talos-ui/angular/button';
 import { TalosBadgeDirective, TalosStatusTagComponent } from '@talos-ui/angular/data-display';
 import {
+  TalosAutocompleteComponent,
   TalosFormFieldComponent,
   TalosInputDirective,
   TalosPrefixDirective,
@@ -70,6 +71,7 @@ interface ComparisonRow {
     TalosButtonGroupItemDirective,
     TalosStatusTagComponent,
     TalosBadgeDirective,
+    TalosAutocompleteComponent,
     TalosFormFieldComponent,
     TalosPrefixDirective,
     TalosSuffixDirective,
@@ -91,9 +93,6 @@ interface ComparisonRow {
   ],
   templateUrl: './compare-access.component.html',
   styleUrl: './compare-access.component.scss',
-  host: {
-    '(document:keydown.escape)': 'onEscapeKey()'
-  }
 })
 export class CompareAccessComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
@@ -117,24 +116,23 @@ export class CompareAccessComponent implements OnInit, OnDestroy {
   // ── User directory & search ─────────────────────────────────────────────────
   readonly allUsers = signal<UserSummary[]>([]);
   readonly isLoadingUsers = signal(false);
-  readonly userSearchQuery = signal('');
   readonly selectedUser = signal<UserSummary | null>(null);
-  readonly isDropdownOpen = signal(false);
 
   // ── Search within comparison roles ──────────────────────────────────────────
   readonly roleSearchQuery = signal('');
 
-  readonly filteredUsers = computed(() => {
-    const q = this.userSearchQuery().toLowerCase().trim();
+  /** Everyone except the signed-in user; talos-autocomplete filters and caps the list. */
+  readonly candidateUsers = computed(() => {
     const currentUsername = this.authService.currentUser()?.sub;
-    const users = this.allUsers().filter(u => u.username !== currentUsername);
-    if (!q) return users.slice(0, 20);
-    return users.filter(u =>
-      u.username.toLowerCase().includes(q) ||
-      u.first_name.toLowerCase().includes(q) ||
-      u.last_name.toLowerCase().includes(q)
-    ).slice(0, 20);
+    return this.allUsers().filter(u => u.username !== currentUsername);
   });
+
+  readonly userLabel = (u: UserSummary): string => this.getDisplayName(u);
+
+  readonly matchesUser = (u: UserSummary, query: string): boolean => {
+    const q = query.toLowerCase().trim();
+    return !q || [u.username, u.first_name, u.last_name].some(v => (v ?? '').toLowerCase().includes(q));
+  };
 
   // ── Role data ───────────────────────────────────────────────────────────────
   readonly myRoles = signal<Role[]>([]);
@@ -319,7 +317,6 @@ export class CompareAccessComponent implements OnInit, OnDestroy {
   }
 
   private subs: Subscription[] = [];
-  private readonly searchSubject = new Subject<string>();
 
   ngOnInit(): void {
     this.loadUsers();
@@ -343,12 +340,6 @@ export class CompareAccessComponent implements OnInit, OnDestroy {
       error: () => this.isLoadingUsers.set(false)
     });
     this.subs.push(sub);
-
-    const searchSub = this.searchSubject.pipe(
-      debounceTime(200),
-      distinctUntilChanged()
-    ).subscribe(q => this.userSearchQuery.set(q));
-    this.subs.push(searchSub);
   }
 
   loadMyRoles(): void {
@@ -389,27 +380,18 @@ export class CompareAccessComponent implements OnInit, OnDestroy {
 
   // ── User selection ───────────────────────────────────────────────────────────
 
-  onUserSearchInput(event: Event): void {
-    const val = (event.target as HTMLInputElement).value;
-    this.searchSubject.next(val);
-    this.isDropdownOpen.set(true);
+  onUserPicked(user: UserSummary | null): void {
+    if (user) this.selectUser(user);
   }
 
   selectUser(user: UserSummary): void {
     this.selectedUser.set(user);
-    this.isDropdownOpen.set(false);
-    this.userSearchQuery.set('');
     this.loadTargetUserRoles(user);
   }
 
   clearSelection(): void {
     this.selectedUser.set(null);
     this.targetUserRoles.set([]);
-    this.userSearchQuery.set('');
-  }
-
-  closeDropdown(): void {
-    this.isDropdownOpen.set(false);
   }
 
   getDisplayName(user: UserSummary): string {
@@ -593,11 +575,5 @@ export class CompareAccessComponent implements OnInit, OnDestroy {
   isInCart(role: Role): boolean {
     if (!role.id) return false;
     return this.cartRoleIds().has(role.id);
-  }
-
-  onEscapeKey(): void {
-    if (this.isDropdownOpen()) {
-      this.closeDropdown();
-    }
   }
 }

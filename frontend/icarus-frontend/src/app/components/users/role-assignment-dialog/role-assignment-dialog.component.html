@@ -9,8 +9,10 @@
         Operator: <strong class="username-highlight">{{ data.username }}</strong>
         <span class="subtitle-sep">·</span>
         {{ data.email }}
-      } @else {
+      } @else if (data.username) {
         Client ID: <strong class="username-highlight">{{ data.username }}</strong>
+      } @else {
+        Roles for the new account
       }
     </p>
   </talos-dialog-header>
@@ -100,7 +102,7 @@
               class="role-action-btn"
               (click)="addRole(role)"
               aria-label="Assign role"
-              title="Assign role"
+              talosTooltip="Assign role"
             >
               <svg lucidePlus [size]="13" class="add-icon"></svg>
             </button>
@@ -208,7 +210,7 @@
               class="role-action-btn"
               (click)="removeRole(roleName)"
               aria-label="Remove role"
-              title="Remove role"
+              talosTooltip="Remove role"
             >
               <svg lucideX [size]="13" class="remove-icon"></svg>
             </button>

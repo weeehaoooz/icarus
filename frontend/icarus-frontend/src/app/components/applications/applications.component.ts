@@ -13,7 +13,7 @@ import {
   TalosCheckboxDirective
 } from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
@@ -30,6 +30,7 @@ interface Application {
 @Component({
   selector: 'app-applications',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     TalosDataGridComponent,
     TalosFormFieldComponent,

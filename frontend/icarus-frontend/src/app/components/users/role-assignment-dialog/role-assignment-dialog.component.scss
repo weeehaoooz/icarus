@@ -254,7 +254,6 @@
 .cdk-drag-placeholder {
   background: color-mix(in srgb, var(--talos-primary) 6%, transparent);
   border: 2px dashed color-mix(in srgb, var(--talos-primary) 35%, transparent);
-  opacity: 1 !important;
   min-height: 46px;
 }
 

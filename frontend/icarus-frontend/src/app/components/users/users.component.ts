@@ -20,7 +20,7 @@ import {
   OptionComponent
 } from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent, TalosDialogService } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosDialogService, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
@@ -44,6 +44,7 @@ interface Role {
 @Component({
   selector: 'app-users',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     TalosDataGridComponent,
     TalosFormFieldComponent,

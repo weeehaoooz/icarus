@@ -106,7 +106,7 @@
           size="xs"
           [iconOnly]="true"
           (click)="openRoleModalForClient(row, $event)"
-          title="Manage Client Roles"
+          talosTooltip="Manage Client Roles"
           aria-label="Manage Client Roles"
         >
           <svg lucideShield [size]="14" style="color: var(--talos-primary);"></svg>
@@ -118,7 +118,7 @@
           size="xs"
           [iconOnly]="true"
           (click)="openEditPanel(row, $event)"
-          title="Edit Client Configuration"
+          talosTooltip="Edit Client Configuration"
           aria-label="Edit Client Configuration"
         >
           <svg lucidePencil [size]="14"></svg>
@@ -130,7 +130,7 @@
           size="xs"
           [iconOnly]="true"
           (click)="deleteClient(row.client_id, $event)"
-          title="Delete Client"
+          talosTooltip="Delete Client"
           aria-label="Delete Client"
         >
           <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
@@ -248,7 +248,7 @@
               [disabled]="isGeneratingKeys()"
               [loading]="isGeneratingKeys()"
               loadingLabel="Generating..."
-              title="Generate a new 2048-bit RSA key pair"
+              talosTooltip="Generate a new 2048-bit RSA key pair"
             >
               <svg lucideKey [size]="13"></svg>
               Generate Key Pair

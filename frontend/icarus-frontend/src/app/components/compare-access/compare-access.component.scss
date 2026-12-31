@@ -42,18 +42,6 @@
 .user-picker-card {
   display: block;
   margin-bottom: 24px;
-  position: relative;
-  z-index: 50;
-  overflow: visible !important;
-
-  ::ng-deep & {
-    .talos-card,
-    .talos-card-container,
-    .talos-card-body,
-    talos-card-body {
-      overflow: visible !important;
-    }
-  }
 }
 
 .picker-inner {
@@ -134,56 +122,20 @@
   color: var(--talos-text-muted);
 }
 
-/* User search typeahead (kept custom; see report) */
+/* User search: talos-autocomplete with a custom option row */
 .user-search-wrapper {
-  position: relative;
   width: 100%;
 
-  talos-form-field {
+  talos-autocomplete {
     display: block;
     width: 100%;
   }
 }
 
-.user-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  max-height: 280px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-  background: var(--talos-bg-surface);
-  border: var(--talos-border-width) solid var(--talos-border-default);
-  border-radius: var(--talos-radius-xl);
-  box-shadow: var(--talos-shadow-lg);
-  animation: fadeIn 0.15s ease-out;
-
-  &.empty-dropdown {
-    padding: 16px;
-    font-size: var(--talos-font-size-base);
-    color: var(--talos-text-muted);
-    text-align: center;
-  }
-}
-
-.user-dropdown-item {
+.user-option {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--talos-radius-lg);
-  cursor: pointer;
-  transition: var(--talos-transition);
-
-  &:hover,
-  &:focus {
-    background: var(--talos-bg-subtle);
-    outline: none;
-  }
 }
 
 /* ── Layout ───────────────────────────────────────────────────────────────── */

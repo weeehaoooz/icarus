@@ -70,50 +70,30 @@
           </div>
         } @else {
           <div class="user-search-wrapper">
-            <talos-form-field label="Search by name or username" [floating]="true" size="sm">
-              <svg talosPrefix lucideSearch [size]="16"></svg>
-              <input
-                id="user-search"
-                type="search"
-                talosInput
-                size="sm"
-                placeholder="Search by name or username…"
-                [value]="userSearchQuery()"
-                (input)="onUserSearchInput($event)"
-                (focus)="isDropdownOpen.set(true)"
-                autocomplete="off"
-                aria-label="Search for a user to compare"
-              />
-              @if (isLoadingUsers()) {
-                <talos-spinner talosSuffix size="xs" ariaLabel="Loading users" />
-              }
-            </talos-form-field>
-
-            @if (isDropdownOpen() && filteredUsers().length > 0) {
-              <ul class="user-dropdown" role="listbox" aria-label="User suggestions">
-                @for (user of filteredUsers(); track user.id) {
-                  <li
-                    class="user-dropdown-item"
-                    role="option"
-                    tabindex="0"
-                    (click)="selectUser(user)"
-                    (keydown.enter)="selectUser(user)"
-                    (keydown.space)="selectUser(user)"
-                  >
-                    <div class="user-avatar small">{{ user.username[0].toUpperCase() }}</div>
-                    <div class="dropdown-user-info">
-                      <span class="dropdown-display-name">{{ getDisplayName(user) }}</span>
-                      <span class="dropdown-username">&#64;{{ user.username }}</span>
-                    </div>
-                  </li>
-                }
-              </ul>
-            }
-            @if (isDropdownOpen() && !isLoadingUsers() && filteredUsers().length === 0 && userSearchQuery()) {
-              <div class="user-dropdown empty-dropdown" role="status">
-                No users found for "{{ userSearchQuery() }}"
+            <talos-autocomplete
+              id="user-search"
+              label="Search by name or username"
+              [floating]="true"
+              size="sm"
+              placeholder="Search by name or username…"
+              [options]="candidateUsers()"
+              [displayWith]="userLabel"
+              [filterFn]="matchesUser"
+              [loading]="isLoadingUsers()"
+              [openOnFocus]="true"
+              [itemTemplate]="userOptionTmpl"
+              noResultsText="No users found"
+              (selectionChange)="onUserPicked($event)"
+            />
+            <ng-template #userOptionTmpl let-user>
+              <div class="user-option">
+                <div class="user-avatar small" aria-hidden="true">{{ user.username[0].toUpperCase() }}</div>
+                <div class="dropdown-user-info">
+                  <span class="dropdown-display-name">{{ getDisplayName(user) }}</span>
+                  <span class="dropdown-username">&#64;{{ user.username }}</span>
+                </div>
               </div>
-            }
+            </ng-template>
           </div>
         }
       </div>

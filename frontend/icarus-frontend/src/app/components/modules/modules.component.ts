@@ -19,7 +19,7 @@ import {
   TalosCardBodyComponent,
   SidePanelComponent
 } from '@talos-ui/angular/layout';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { TalosSlideToggleComponent } from '@talos-ui/angular/form';
 import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
 import { TalosCheckboxDirective, TalosChipComponent } from '@talos-ui/angular/form';
@@ -74,6 +74,7 @@ const METHOD_CHIP_COLORS: Record<string, MethodChipColor> = {
 @Component({
   selector: 'app-modules',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     TalosDataGridComponent,
     TalosFormFieldComponent,

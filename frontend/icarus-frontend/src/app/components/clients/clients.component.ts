@@ -22,7 +22,8 @@ import {
   TalosAlertTitleDirective,
   TalosAlertDescriptionDirective,
   TalosAlertActionsDirective,
-  TalosDialogService
+  TalosDialogService,
+  TalosTooltipDirective
 } from '@talos-ui/angular/feedback';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
 import { SidePanelComponent } from '@talos-ui/angular/layout';
@@ -56,6 +57,7 @@ interface Role {
 @Component({
   selector: 'app-clients',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     TalosDataGridComponent,
     TalosFormFieldComponent,

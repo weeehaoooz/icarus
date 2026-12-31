@@ -140,7 +140,8 @@
 
           <!-- Nodes -->
           <div class="nodes-container">
-            @for (node of nodes(); track node.id; let nIdx = $index) {
+            @for (node of nodes(); track $index; let nIdx = $index) {
+              <!-- track $index: node.id is derived from the editable name, so tracking it re-creates the input on every keystroke -->
               <talos-card variant="elevated" padding="none" class="node-card">
                 <talos-card-header [bordered]="true" class="node-header">
                   <talos-chip talosCardIcon size="sm" variant="subtle" color="primary" [removable]="false" class="step-badge">
@@ -252,31 +253,20 @@
                                   }
                                 </talos-select-input>
                               } @else {
-                                <div class="user-search-container">
-                                  <input
-                                    talosInput
-                                    size="sm"
-                                    [id]="'c-val-' + nIdx + '-' + cIdx"
-                                    type="text"
-                                    placeholder="Search user by name or username..."
-                                    [(ngModel)]="c.value"
-                                    (focus)="setActiveDropdown(nIdx, cIdx)"
-                                    (blur)="clearActiveDropdown()"
-                                    autocomplete="off"
-                                  />
-                                  @if (isDropdownActive(nIdx, cIdx)) {
-                                    <div class="user-dropdown-menu">
-                                      @for (user of getFilteredUsers(c.value); track user.id) {
-                                        <div class="user-dropdown-item" (mousedown)="selectUser(c, user.username)">
-                                          <span class="user-full-name">{{ user.first_name }} {{ user.last_name }}</span>
-                                          <span class="user-meta-info">@{{ user.username }} • {{ user.email }}</span>
-                                        </div>
-                                      } @empty {
-                                        <div class="no-results">No matching users found</div>
-                                      }
-                                    </div>
-                                  }
-                                </div>
+                                <talos-autocomplete
+                                  class="c-val-input"
+                                  size="sm"
+                                  [id]="'c-val-' + nIdx + '-' + cIdx"
+                                  placeholder="Search user by name or username..."
+                                  [options]="users()"
+                                  displayWith="username"
+                                  valueWith="username"
+                                  [filterFn]="matchesUser"
+                                  [openOnFocus]="true"
+                                  [itemTemplate]="approverOptionTmpl"
+                                  noResultsText="No matching users found"
+                                  [(ngModel)]="c.value"
+                                />
                               }
                               <button talosButton variant="ghost" size="xs" [iconOnly]="true" type="button" (click)="removeCandidate(nIdx, cIdx)" [disabled]="node.candidates.length <= 1" aria-label="Remove candidate">
                                 <svg lucideX [size]="14" aria-hidden="true"></svg>
@@ -332,3 +322,10 @@
     </div>
   }
 </section>
+
+<ng-template #approverOptionTmpl let-user>
+  <span class="user-option">
+    <span class="user-full-name">{{ user.first_name }} {{ user.last_name }}</span>
+    <span class="user-meta-info">&#64;{{ user.username }} • {{ user.email }}</span>
+  </span>
+</ng-template>

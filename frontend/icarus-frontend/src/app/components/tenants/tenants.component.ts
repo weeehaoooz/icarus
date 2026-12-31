@@ -17,7 +17,7 @@ import {
   OptionComponent
 } from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
@@ -34,6 +34,7 @@ interface Tenant {
 @Component({
   selector: 'app-tenants',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     DatePipe,
     TalosDataGridComponent,

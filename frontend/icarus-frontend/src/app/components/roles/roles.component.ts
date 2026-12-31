@@ -18,7 +18,7 @@ import {
   OptionComponent
 } from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
 import { SidePanelComponent } from '@talos-ui/angular/layout';
 
@@ -47,6 +47,7 @@ interface Role {
 @Component({
   selector: 'app-roles',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     RouterLink,
     TalosDataGridComponent,

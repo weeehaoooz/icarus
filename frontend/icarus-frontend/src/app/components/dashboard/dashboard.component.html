@@ -71,13 +71,10 @@
             </button>
           </talos-button-group>
         } @else {
-          <div class="user-space-badge">
-            <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-            <span>User Space</span>
-          </div>
+          <talos-chip size="sm" variant="outline" color="neutral" [removable]="false">
+            <svg lucideUser [size]="14" aria-hidden="true"></svg>
+            User Space
+          </talos-chip>
         }
       </div>
 

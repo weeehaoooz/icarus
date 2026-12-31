@@ -44,10 +44,14 @@
   &.has-active-panel {
     grid-template-columns: 1.4fr 1fr;
   }
-  
+
   @media (max-width: 1200px) {
-    grid-template-columns: 1fr !important;
     min-height: auto;
+
+    &,
+    &.has-active-panel {
+      grid-template-columns: 1fr;
+    }
   }
 }
 
@@ -153,19 +157,19 @@
 }
 
 talos-card {
-  overflow: visible !important;
+  overflow: visible;
 
   ::ng-deep {
     .talos-card,
     .talos-card-container,
     .talos-card-body,
     talos-card-body {
-      overflow: visible !important;
+      overflow: visible;
     }
   }
 
   talos-card-body {
-    overflow: visible !important;
+    overflow: visible;
     position: relative;
   }
 }
@@ -173,7 +177,7 @@ talos-card {
 .settings-subcard {
   margin-top: var(--talos-space-1);
   margin-bottom: var(--talos-space-2);
-  overflow: visible !important;
+  overflow: visible;
   position: relative;
   z-index: 20;
 
@@ -214,14 +218,14 @@ talos-card {
   align-items: flex-end;
   position: relative;
   z-index: 30;
-  overflow: visible !important;
+  overflow: visible;
 
   talos-form-field {
-    overflow: visible !important;
+    overflow: visible;
   }
 
   talos-select-input {
-    overflow: visible !important;
+    overflow: visible;
     position: relative;
     z-index: 40;
   }
@@ -330,7 +334,7 @@ talos-card {
   border-radius: 6px;
   padding: 14px;
   margin-bottom: 16px;
-  overflow: visible !important;
+  overflow: visible;
   position: relative;
   z-index: 20;
 
@@ -343,22 +347,22 @@ talos-card {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  overflow: visible !important;
+  overflow: visible;
   position: relative;
 }
 
 .inline-form-field {
   margin-bottom: var(--talos-space-2);
-  overflow: visible !important;
+  overflow: visible;
 
   talos-form-field {
     width: 100%;
     display: block;
-    overflow: visible !important;
+    overflow: visible;
   }
 
   talos-select-input {
-    overflow: visible !important;
+    overflow: visible;
     position: relative;
     z-index: 40;
   }

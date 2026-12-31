@@ -103,7 +103,7 @@
           size="xs"
           [iconOnly]="true"
           (click)="openEditPanel(row)"
-          title="Edit Module"
+          talosTooltip="Edit Module"
           aria-label="Edit module"
         >
           <svg lucideEdit [size]="14" class="text-accent"></svg>
@@ -116,7 +116,7 @@
             size="xs"
             [iconOnly]="true"
             (click)="deleteModule(row.id, $event)"
-            title="Delete Module"
+            talosTooltip="Delete Module"
             aria-label="Delete module"
           >
             <svg lucideTrash2 [size]="14" class="icon-danger"></svg>
@@ -280,7 +280,7 @@
                   size="xs"
                   [iconOnly]="true"
                   (click)="offboardApplication(appCode)"
-                  title="Offboard Application"
+                  talosTooltip="Offboard Application"
                   aria-label="Offboard application"
                 >
                   <svg lucideX [size]="14" class="icon-danger"></svg>
@@ -403,7 +403,6 @@
                           size="sm"
                           [(ngModel)]="newPermission.action"
                           placeholder="e.g. read, create, calculate"
-                          required
                         />
                       </talos-form-field>
                     </div>
@@ -500,10 +499,10 @@
                     </div>
                     @if (panel === 'create' || isOwner(selectedModule()?.code)) {
                     <div class="entry-actions">
-                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Edit" aria-label="Edit" (click)="startEditPermission(i)">
+                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" talosTooltip="Edit" aria-label="Edit" (click)="startEditPermission(i)">
                         <svg lucideEdit [size]="14"></svg>
                       </button>
-                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Remove" aria-label="Remove" (click)="removePermission(i)">
+                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" talosTooltip="Remove" aria-label="Remove" (click)="removePermission(i)">
                         <svg lucideTrash2 [size]="14" class="icon-danger"></svg>
                       </button>
                     </div>
@@ -534,7 +533,6 @@
                           size="sm"
                           [(ngModel)]="newDefaultRole.name"
                           placeholder="e.g. Viewer, Editor, Admin"
-                          required
                         />
                       </talos-form-field>
                     </div>
@@ -621,10 +619,10 @@
                     </div>
                     @if (panel === 'create' || isOwner(selectedModule()?.code)) {
                     <div class="entry-actions">
-                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Edit" aria-label="Edit" (click)="startEditDefaultRole(i)">
+                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" talosTooltip="Edit" aria-label="Edit" (click)="startEditDefaultRole(i)">
                         <svg lucideEdit [size]="14"></svg>
                       </button>
-                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Remove" aria-label="Remove" (click)="removeDefaultRole(i)">
+                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" talosTooltip="Remove" aria-label="Remove" (click)="removeDefaultRole(i)">
                         <svg lucideTrash2 [size]="14" class="icon-danger"></svg>
                       </button>
                     </div>
@@ -655,7 +653,6 @@
                           size="sm"
                           [(ngModel)]="newAppCentricRole.name"
                           placeholder="e.g. AppViewer, AppEditor"
-                          required
                         />
                       </talos-form-field>
                     </div>
@@ -748,10 +745,10 @@
                     </div>
                     @if (panel === 'create' || isOwner(selectedModule()?.code)) {
                     <div class="entry-actions">
-                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Edit" aria-label="Edit" (click)="startEditAppRole(i)">
+                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" talosTooltip="Edit" aria-label="Edit" (click)="startEditAppRole(i)">
                         <svg lucideEdit [size]="14"></svg>
                       </button>
-                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" title="Remove" aria-label="Remove" (click)="removeAppCentricRole(i)">
+                      <button type="button" talosButton variant="ghost" size="xs" [iconOnly]="true" talosTooltip="Remove" aria-label="Remove" (click)="removeAppCentricRole(i)">
                         <svg lucideTrash2 [size]="14" class="icon-danger"></svg>
                       </button>
                     </div>

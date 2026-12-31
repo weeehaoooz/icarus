@@ -537,7 +537,7 @@ export class RequestAccessComponent implements OnInit, OnDestroy {
       this.isLoadingMore.set(true);
     }
 
-    const sub = this.adminService.listRoles(this.roleSearch(), this.limit, this.offset).subscribe({
+    const sub = this.authService.listRequestableRoles(this.roleSearch(), this.limit, this.offset).subscribe({
       next: (data: any[]) => {
         const roles = data ?? [];
         if (isInitial) {

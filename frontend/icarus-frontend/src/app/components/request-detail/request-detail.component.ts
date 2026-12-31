@@ -8,7 +8,7 @@ import {
   TalosTimelineItem,
   TalosTimelineItemStatus
 } from '@talos-ui/angular/data-display';
-import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosSpinnerComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
 import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
 import { TalosChipComponent } from '@talos-ui/angular/form';
@@ -33,6 +33,7 @@ import {
 @Component({
   selector: 'app-request-detail',
   imports: [
+    TalosTooltipDirective,
     DatePipe,
     TalosTimelineComponent,
     TalosAlertComponent,

@@ -49,9 +49,11 @@ import {
   LucideDatabase,
 } from '@lucide/angular';
 
+import { TalosChipComponent } from '@talos-ui/angular/form';
 @Component({
   selector: 'app-dashboard',
   imports: [
+    TalosChipComponent,
     RouterOutlet,
     MainLayoutComponent,
     TopNavComponent,

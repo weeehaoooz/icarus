@@ -114,6 +114,15 @@ export class AuthService {
 		return this.http.get<any[]>(`${this.apiUrl}/me/roles`);
 	}
 
+	/** Requestable role catalogue for any signed-in user (GET /roles; the /admin/roles variant is admin-only). */
+	listRequestableRoles(search?: string, limit?: number, offset?: number): Observable<any[]> {
+		const params: Record<string, string> = {};
+		if (search) params['q'] = search;
+		if (limit !== undefined) params['limit'] = String(limit);
+		if (offset !== undefined) params['offset'] = String(offset);
+		return this.http.get<any[]>(`${this.apiUrl}/roles`, { params });
+	}
+
 	getMyPermissions(): Observable<any[]> {
 		return this.http.get<any[]>(`${this.apiUrl}/me/permissions`);
 	}

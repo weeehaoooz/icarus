@@ -27,13 +27,20 @@ talos-main-layout,
   --talos-top-nav-height: 64px;
 }
 
+/* Talos 1.2.0 workaround: main-layout sets `contain: layout style` on .main-content-wrapper. `contain: layout`
+   makes it the containing block for position:fixed descendants, so talos-autocomplete's fixed panel (positioned
+   from viewport coordinates) is shifted right by the sidebar width. Remove once fixed in Talos. */
+:host ::ng-deep .talos-main-layout-host .main-content-wrapper {
+  contain: style;
+}
+
 /* Hide duplicate sidebar footer user profile card (profile is in top-nav) */
 :host ::ng-deep .talos-side-nav-host {
   height: 100vh;
 }
 
 :host ::ng-deep .talos-side-nav-host .user-profile-card {
-  display: none !important;
+  display: none;
 }
 
 /* ─── Full-Height Sidebar Brand & Right Column Layout ────────── */
@@ -107,30 +114,6 @@ talos-main-layout,
 }
 
 /* ─── User Space Badge ────────────────────────────────────────── */
-.user-space-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--talos-text-primary) 2%, transparent);
-  border: 1px solid var(--talos-border-default);
-  color: var(--talos-text-muted);
-  font-family: var(--talos-font-display);
-  font-size: 0.8rem;
-  font-weight: 600;
-
-  .lucide-icon {
-    width: 14px;
-    height: 14px;
-    color: var(--talos-primary);
-  }
-
-  :host-context([data-theme="light"]) & {
-    background: color-mix(in srgb, var(--talos-shadow-color) 2%, transparent);
-  }
-}
-
 /* ─── Nav Divider ─────────────────────────────────────────────── */
 .nav-divider {
   width: 1px;

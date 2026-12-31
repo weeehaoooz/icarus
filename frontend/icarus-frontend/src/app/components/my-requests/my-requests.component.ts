@@ -5,7 +5,7 @@ import { RouterLink, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { WorkflowService, AccessCart } from '../../services/workflow.service';
 import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
-import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import { TalosAlertComponent, TalosSpinnerComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
 import {
   TalosButtonDirective,
   TalosButtonGroupComponent,
@@ -39,6 +39,7 @@ import {
 @Component({
   selector: 'app-my-requests',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     DatePipe,
     RouterLink,
