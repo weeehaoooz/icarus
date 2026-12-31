@@ -1,4 +1,14 @@
 import { Component, input, computed } from '@angular/core';
+import {
+  TalosCardComponent,
+  TalosCardHeaderComponent,
+  TalosCardFooterComponent,
+  TalosCardTitleDirective,
+  TalosCardActionsDirective
+} from '@talos-ui/angular/layout';
+import { TalosChipComponent } from '@talos-ui/angular/form';
+import { TalosTooltipDirective } from '@talos-ui/angular/feedback';
+import { LucideCheck, LucideCog } from '@lucide/angular';
 
 export interface FormNode {
   id: string;
@@ -19,6 +29,17 @@ export interface DagLevel {
 
 @Component({
   selector: 'app-dag-preview',
+  imports: [
+    TalosCardComponent,
+    TalosCardHeaderComponent,
+    TalosCardFooterComponent,
+    TalosCardTitleDirective,
+    TalosCardActionsDirective,
+    TalosChipComponent,
+    TalosTooltipDirective,
+    LucideCheck,
+    LucideCog
+  ],
   templateUrl: './dag-preview.component.html',
   styleUrl: './dag-preview.component.scss',
 })

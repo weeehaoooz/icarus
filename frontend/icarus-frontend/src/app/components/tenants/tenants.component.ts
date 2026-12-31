@@ -5,14 +5,20 @@ import { PlatformService } from '../../services/platform.service';
 import { forkJoin } from 'rxjs';
 
 // Talos UI
-import { TalosDataGridComponent, type TalosGridColDef } from '@weeehaoooz/talos-ui/data-display/data-grid';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
+import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
+import { TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import {
+  TalosFormFieldComponent,
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosInputDirective,
+  TalosCheckboxDirective,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
+import { SidePanelComponent } from '@talos-ui/angular/layout';
 
 // Lucide Icons
 import { LucideSearch, LucideX, LucidePlus, LucideTrash2 } from '@lucide/angular';
@@ -28,6 +34,7 @@ interface Tenant {
 @Component({
   selector: 'app-tenants',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     DatePipe,
     TalosDataGridComponent,
@@ -38,6 +45,8 @@ interface Tenant {
     TalosButtonDirective,
     TalosStatusTagComponent,
     TalosAlertComponent,
+    TalosCheckboxDirective,
+    SidePanelComponent,
     SelectInputComponent,
     OptionComponent,
     LucideSearch,

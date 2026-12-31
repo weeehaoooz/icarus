@@ -6,11 +6,15 @@
     "start": "ng serve --configuration development --port 4201",
     "build": "ng build",
     "build:helm": "ng build --configuration helm",
+    "brand:css": "brand-to-css src/brand/icarus.brand.json --out src/brand/brand.css",
     "watch": "ng build --watch --configuration development",
-    "watch:talos": "npm --prefix ../../../talos run ng -- build talos-ui --watch",
-    "talos:local": "npm i --no-save ../../../talos/dist/talos-ui",
+    "watch:talos": "npm --prefix ../../../talos-ui run ng -- build talos-angular --watch",
+    "talos:local": "npm i --no-save ../../../talos-ui/dist/talos-angular",
     "talos:remote": "npm i",
-    "test": "ng test"
+    "test": "ng test",
+    "lint:styles": "stylelint \"src/**/*.{scss,css}\"",
+    "lint:templates": "node scripts/check-talos-templates.mjs",
+    "lint:talos": "npm run lint:styles && npm run lint:templates"
   },
   "prettier": {
     "printWidth": 100,
@@ -35,8 +39,9 @@
     "@angular/platform-browser": "^22.1.5",
     "@angular/router": "^22.1.5",
     "@lucide/angular": "^1.31.0",
-    "@weeehaoooz/talos-calendar": "^0.1.1",
-    "@weeehaoooz/talos-ui": "^0.1.1",
+    "@talos-ui/angular": "^1.2.0",
+    "@talos-ui/core": "^1.2.0",
+    "@talos-ui/tokens": "^1.1.0",
     "date-fns": "^4.1.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -46,7 +51,10 @@
     "@angular/cli": "^22.1.7",
     "@angular/compiler-cli": "^22.1.5",
     "jsdom": "^27.1.0",
+    "postcss-scss": "^4.0.9",
     "sass": "^1.101.0",
+    "stylelint": "^18.3.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "~6.0.3",
     "vitest": "^4.0.8"
   }

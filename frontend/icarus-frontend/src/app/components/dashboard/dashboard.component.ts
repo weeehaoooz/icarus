@@ -2,25 +2,39 @@ import { Component, inject, computed, signal, OnInit, OnDestroy, effect, viewChi
 import { Router, NavigationEnd } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
-import { RouterOutlet, RouterLink } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { WorkflowService } from '../../services/workflow.service';
 
 // Talos UI
-import { MainLayoutComponent } from '@weeehaoooz/talos-ui/layout';
+import { MainLayoutComponent } from '@talos-ui/angular/layout';
 import {
   SideNavComponent,
   TopNavComponent,
   type SideNavGroup,
   type SideNavUserProfile
-} from '@weeehaoooz/talos-ui/nav';
-import { TalosSnackbarService } from '@weeehaoooz/talos-ui/feedback/snackbar';
+} from '@talos-ui/angular/nav';
+import { TalosSnackbarService } from '@talos-ui/angular/feedback';
+import {
+  TalosButtonDirective,
+  TalosButtonGroupComponent,
+  TalosButtonGroupItemDirective,
+} from '@talos-ui/angular/button';
+import {
+  TalosDropdownMenuComponent,
+  TalosDropdownItemComponent,
+  TalosDropdownHeaderComponent,
+  TalosDropdownDividerComponent,
+  TalosDropdownTriggerDirective,
+} from '@talos-ui/angular/dropdown';
 
 // Lucide icons for nav items
 import {
   LucideGlobe,
   LucideUser,
+  LucideChevronDown,
+  LucideLogOut,
   LucideShield,
   LucideInbox,
   LucideUsers,
@@ -35,14 +49,29 @@ import {
   LucideDatabase,
 } from '@lucide/angular';
 
+import { TalosChipComponent } from '@talos-ui/angular/form';
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterOutlet, RouterLink, MainLayoutComponent, TopNavComponent, SideNavComponent],
+  imports: [
+    TalosChipComponent,
+    RouterOutlet,
+    MainLayoutComponent,
+    TopNavComponent,
+    SideNavComponent,
+    TalosButtonDirective,
+    TalosButtonGroupComponent,
+    TalosButtonGroupItemDirective,
+    TalosDropdownMenuComponent,
+    TalosDropdownItemComponent,
+    TalosDropdownHeaderComponent,
+    TalosDropdownDividerComponent,
+    TalosDropdownTriggerDirective,
+    LucideUser,
+    LucideShield,
+    LucideChevronDown,
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
-  host: {
-    '(document:click)': 'onDocumentClick($event)'
-  }
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
@@ -56,7 +85,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly isSettingsExpanded = signal(false);
   readonly inboxCount = signal(0);
   readonly currentSpace = signal<'user' | 'admin'>('user');
-  readonly isProfileDropdownOpen = signal(false);
+  readonly profileIcon = LucideUser;
+  readonly logoutIcon = LucideLogOut;
 
   private sseSub?: Subscription;
   private inboxSub?: Subscription;
@@ -391,15 +421,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  toggleProfileDropdown(event: Event): void {
-    event.stopPropagation();
-    this.isProfileDropdownOpen.update(val => !val);
-  }
-
-  onDocumentClick(event: Event): void {
-    if (this.isProfileDropdownOpen()) {
-      this.isProfileDropdownOpen.set(false);
-    }
+  openProfile(): void {
+    this.router.navigate(['/dashboard/profile-settings']);
   }
 
   logout(): void {

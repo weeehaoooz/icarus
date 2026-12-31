@@ -6,18 +6,23 @@ import { AuthService } from '../../services/auth.service';
 import { forkJoin } from 'rxjs';
 
 // Talos UI
-import { TalosDataGridComponent, type TalosGridColDef } from '@weeehaoooz/talos-ui/data-display/data-grid';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosButtonGroupComponent, TalosButtonGroupItemDirective } from '@weeehaoooz/talos-ui/button/button-group';
-import { TalosCardComponent, TalosCardHeaderComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosSlideToggleComponent } from '@weeehaoooz/talos-ui/form/slide-toggle';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
-import { TalosCheckboxDirective } from '@weeehaoooz/talos-ui/form/checkbox';
+import { TalosDataGridComponent, type TalosGridColDef } from '@talos-ui/angular/data-grid';
+import { TalosStatusTagComponent, TalosBadgeDirective } from '@talos-ui/angular/data-display';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import { TalosPrefixDirective, TalosSuffixDirective } from '@talos-ui/angular/form';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosButtonGroupComponent, TalosButtonGroupItemDirective } from '@talos-ui/angular/button';
+import {
+  TalosCardComponent,
+  TalosCardHeaderComponent,
+  TalosCardBodyComponent,
+  SidePanelComponent
+} from '@talos-ui/angular/layout';
+import { TalosAlertComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
+import { TalosSlideToggleComponent } from '@talos-ui/angular/form';
+import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import { TalosCheckboxDirective, TalosChipComponent } from '@talos-ui/angular/form';
 
 // Lucide Icons
 import {
@@ -56,9 +61,20 @@ export interface RoleEntry {
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
 
+/** talos-chip colour per HTTP method (OPTIONS/HEAD and unknown fall back to neutral). */
+type MethodChipColor = 'primary' | 'success' | 'warning' | 'purple' | 'error' | 'neutral';
+const METHOD_CHIP_COLORS: Record<string, MethodChipColor> = {
+  GET: 'primary',
+  POST: 'success',
+  PUT: 'warning',
+  PATCH: 'purple',
+  DELETE: 'error'
+};
+
 @Component({
   selector: 'app-modules',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     TalosDataGridComponent,
     TalosFormFieldComponent,
@@ -71,12 +87,15 @@ const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'
     TalosCardComponent,
     TalosCardHeaderComponent,
     TalosCardBodyComponent,
+    SidePanelComponent,
     TalosStatusTagComponent,
+    TalosBadgeDirective,
     TalosAlertComponent,
     TalosSlideToggleComponent,
     SelectInputComponent,
     OptionComponent,
     TalosCheckboxDirective,
+    TalosChipComponent,
     LucideSearch,
     LucideX,
     LucidePlus,
@@ -96,6 +115,10 @@ export class ModulesComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   readonly httpMethods = HTTP_METHODS;
+
+  methodChipColor(method: string): MethodChipColor {
+    return METHOD_CHIP_COLORS[method?.toUpperCase()] ?? 'neutral';
+  }
 
   readonly isAdmin = computed(() => this.authService.isAdmin());
 

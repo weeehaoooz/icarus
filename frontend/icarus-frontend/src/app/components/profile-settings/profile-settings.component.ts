@@ -3,12 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 
 // Talos UI
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosPasswordInputComponent } from '@weeehaoooz/talos-ui/form/password-input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
+import {
+  TalosFormFieldComponent,
+  TalosInputDirective,
+  TalosPasswordInputComponent
+} from '@talos-ui/angular/form';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
 
 interface UserProfile {
   id: number;
@@ -27,6 +29,7 @@ interface UserProfile {
     TalosPasswordInputComponent,
     TalosButtonDirective,
     TalosAlertComponent,
+    TalosSpinnerComponent,
     TalosCardComponent,
     TalosCardBodyComponent,
     TalosFormFieldComponent

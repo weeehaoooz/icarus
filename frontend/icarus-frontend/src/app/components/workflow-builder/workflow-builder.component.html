@@ -2,9 +2,15 @@
   <header class="page-header">
     <div class="header-nav">
       @if (builderMode() === 'template') {
-        <a routerLink="/dashboard/workflows" class="btn-back">← Back to Workflows</a>
+        <a talosButton variant="ghost" size="sm" routerLink="/dashboard/workflows">
+          <svg lucideArrowLeft [size]="14" aria-hidden="true"></svg>
+          Back to Workflows
+        </a>
       } @else {
-        <a routerLink="/dashboard/roles" class="btn-back">← Back to Roles</a>
+        <a talosButton variant="ghost" size="sm" routerLink="/dashboard/roles">
+          <svg lucideArrowLeft [size]="14" aria-hidden="true"></svg>
+          Back to Roles
+        </a>
       }
     </div>
     <div class="header-content">
@@ -22,119 +28,142 @@
         </p>
       </div>
       @if (builderMode() === 'template') {
-        <span class="mode-badge template-mode">Standalone Template</span>
+        <talos-chip size="md" variant="subtle" color="purple" [removable]="false" class="mode-badge">
+          Standalone Template
+        </talos-chip>
       } @else {
-        <span class="mode-badge role-mode">Role-bound</span>
+        <talos-chip size="md" variant="subtle" color="primary" [removable]="false" class="mode-badge">
+          Role-bound
+        </talos-chip>
       }
     </div>
   </header>
 
   @if (success()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="success.set(null)" class="mb-4">{{ success() }}</talos-alert>
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="success.set(null)" class="page-alert">{{ success() }}</talos-alert>
   }
   @if (error()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="error.set(null)" class="mb-4">{{ error() }}</talos-alert>
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="error.set(null)" class="page-alert">{{ error() }}</talos-alert>
   }
 
   @if (isLoading()) {
-    <div class="loading-state" aria-busy="true">Loading workflow builder…</div>
+    <talos-card variant="outlined" class="loading-state" aria-busy="true">
+      <talos-spinner size="md" label="Loading workflow builder…" labelPosition="bottom" />
+    </talos-card>
   } @else {
     <div class="builder-layout">
       <!-- ── Left panel: editor ── -->
       <div class="editor-panel">
         <!-- Source Selection -->
-        <div class="source-selector-container">
+        <talos-card variant="elevated" padding="lg" class="source-selector-container">
           <h2>Workflow Configuration Method</h2>
           <div class="source-cards">
-            <div class="source-card" [class.active]="workflowSource() === 'new'" (click)="onWorkflowSourceChange('new')" tabindex="0" (keydown.enter)="onWorkflowSourceChange('new')" role="button" [attr.aria-pressed]="workflowSource() === 'new'">
-              <div class="card-icon cyan-theme">
-                <svg viewBox="0 0 24 24" class="lucide-icon"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <talos-card
+              variant="filled"
+              padding="md"
+              [clickable]="true"
+              [selected]="workflowSource() === 'new'"
+              (cardClick)="onWorkflowSourceChange('new')"
+              [attr.aria-pressed]="workflowSource() === 'new'"
+              class="source-card"
+            >
+              <div class="card-icon primary-theme" aria-hidden="true">
+                <svg lucidePlus [size]="22"></svg>
               </div>
               <div class="card-content">
                 <h3>Create New</h3>
                 <p>Design a custom approval DAG from scratch.</p>
               </div>
-            </div>
-            <div class="source-card" [class.active]="workflowSource() === 'existing'" (click)="onWorkflowSourceChange('existing')" tabindex="0" (keydown.enter)="onWorkflowSourceChange('existing')" role="button" [attr.aria-pressed]="workflowSource() === 'existing'">
-              <div class="card-icon indigo-theme">
-                <svg viewBox="0 0 24 24" class="lucide-icon"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="9" x2="15" y1="9" y2="9"/><line x1="9" x2="15" y1="13" y2="13"/><line x1="9" x2="13" y1="17" y2="17"/></svg>
+            </talos-card>
+            <talos-card
+              variant="filled"
+              padding="md"
+              [clickable]="true"
+              [selected]="workflowSource() === 'existing'"
+              (cardClick)="onWorkflowSourceChange('existing')"
+              [attr.aria-pressed]="workflowSource() === 'existing'"
+              class="source-card"
+            >
+              <div class="card-icon purple-theme" aria-hidden="true">
+                <svg lucideClipboardList [size]="22"></svg>
               </div>
               <div class="card-content">
                 <h3>Copy Existing</h3>
                 <p>Clone the structure of an existing template.</p>
               </div>
-            </div>
+            </talos-card>
           </div>
 
           @if (workflowSource() === 'existing') {
-            <div class="existing-select-wrapper animate-fade-in">
-              <label for="existing-wf-select">Select Workflow Template to Copy</label>
-              <talos-select-input
-                id="existing-wf-select"
-                [ngModel]="selectedWorkflowId()"
-                (ngModelChange)="loadSelectedWorkflowStructure($event)"
-                placeholder="-- Choose a workflow to copy --"
-                size="sm"
-                [searchable]="true"
-              >
-                @for (wf of existingWorkflows(); track wf.id) {
-                  <talos-option [value]="wf.id" [label]="wf.name + ' (v' + wf.version + ')'">{{ wf.name }} (v{{ wf.version }})</talos-option>
-                }
-              </talos-select-input>
+            <div class="existing-select-wrapper">
+              <talos-form-field label="Select Workflow Template to Copy" forId="existing-wf-select" size="sm">
+                <talos-select-input
+                  id="existing-wf-select"
+                  [ngModel]="selectedWorkflowId()"
+                  (ngModelChange)="loadSelectedWorkflowStructure($event)"
+                  placeholder="-- Choose a workflow to copy --"
+                  size="sm"
+                  [searchable]="true"
+                >
+                  @for (wf of existingWorkflows(); track wf.id) {
+                    <talos-option [value]="wf.id" [label]="wf.name + ' (v' + wf.version + ')'">{{ wf.name }} (v{{ wf.version }})</talos-option>
+                  }
+                </talos-select-input>
+              </talos-form-field>
               @if (existingWorkflows().length === 0) {
                 <p class="no-templates-msg">No other workflow templates found in the system.</p>
               }
             </div>
           }
-        </div>
+        </talos-card>
 
         @if (workflowSource() === 'existing' && !isExistingWorkflowLoaded()) {
-          <div class="workflow-placeholder-state animate-fade-in">
-            <div class="placeholder-icon-container">
-              <svg viewBox="0 0 24 24" class="lucide-icon placeholder-icon"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <div class="workflow-placeholder-state">
+            <div class="placeholder-icon-container" aria-hidden="true">
+              <svg lucideFileText [size]="28" [strokeWidth]="1.5"></svg>
             </div>
             <h3>No Template Selected</h3>
             <p>Choose a workflow template from the dropdown above to load its graph nodes.</p>
           </div>
         } @else {
           <!-- Workflow Meta -->
-          <div class="meta-section animate-fade-in">
+          <talos-card variant="elevated" padding="lg" class="meta-section">
             <div class="meta-grid">
-              <div class="form-group">
-                <talos-form-field label="Workflow Name" for="workflow-name" size="sm">
-                  <input talosInput id="workflow-name" type="text" placeholder="e.g. Finance Double-Sign Approval" [(ngModel)]="workflowName" aria-required="true" />
-                </talos-form-field>
-              </div>
-              <div class="form-group">
-                <talos-form-field for="workflow-desc" size="sm">
-                  <label>Description <span class="optional-tag">optional</span></label>
-                  <input talosInput id="workflow-desc" type="text" placeholder="What does this workflow govern?" [(ngModel)]="workflowDescription" />
-                </talos-form-field>
-              </div>
+              <talos-form-field label="Workflow Name" forId="workflow-name" size="sm">
+                <input talosInput id="workflow-name" type="text" placeholder="e.g. Finance Double-Sign Approval" [(ngModel)]="workflowName" aria-required="true" />
+              </talos-form-field>
+              <talos-form-field label="Description" hint="Optional" forId="workflow-desc" size="sm">
+                <input talosInput id="workflow-desc" type="text" placeholder="What does this workflow govern?" [(ngModel)]="workflowDescription" />
+              </talos-form-field>
             </div>
-          </div>
+          </talos-card>
 
           <!-- Nodes -->
-          <div class="nodes-container animate-fade-in">
-            @for (node of nodes(); track node.id; let nIdx = $index) {
-              <div class="node-card">
-                <header class="node-header">
-                  <div class="step-badge">Node {{ nIdx + 1 }}</div>
+          <div class="nodes-container">
+            @for (node of nodes(); track $index; let nIdx = $index) {
+              <!-- track $index: node.id is derived from the editable name, so tracking it re-creates the input on every keystroke -->
+              <talos-card variant="elevated" padding="none" class="node-card">
+                <talos-card-header [bordered]="true" class="node-header">
+                  <talos-chip talosCardIcon size="sm" variant="subtle" color="primary" [removable]="false" class="step-badge">
+                    Node {{ nIdx + 1 }}
+                  </talos-chip>
                   <div class="node-title-inputs">
-                    <div class="form-group inline-group name-only-group">
-                      <talos-form-field label="Name" [forId]="'node-name-input-' + nIdx" size="sm">
-                        <input talosInput [id]="'node-name-input-' + nIdx" type="text" placeholder="e.g. Manager Approval"
-                          [ngModel]="node.name" (ngModelChange)="onNodeNameChange(nIdx, $event)" aria-required="true" />
-                      </talos-form-field>
-                    </div>
+                    <talos-form-field label="Name" [forId]="'node-name-input-' + nIdx" size="sm">
+                      <input talosInput [id]="'node-name-input-' + nIdx" type="text" placeholder="e.g. Manager Approval"
+                        [ngModel]="node.name" (ngModelChange)="onNodeNameChange(nIdx, $event)" aria-required="true" />
+                    </talos-form-field>
                   </div>
-                  <button talosButton variant="danger" size="xs" type="button" (click)="removeNode(nIdx)" [disabled]="nodes().length <= 1" aria-label="Remove node">✕ Remove</button>
-                </header>
+                  <div talosCardActions>
+                    <button talosButton variant="danger" size="xs" type="button" (click)="removeNode(nIdx)" [disabled]="nodes().length <= 1" aria-label="Remove node">
+                      <svg lucideX [size]="12" aria-hidden="true"></svg>
+                      Remove
+                    </button>
+                  </div>
+                </talos-card-header>
 
-                <div class="node-body">
+                <talos-card-body class="node-body">
                   <div class="node-meta-grid">
-                    <div class="form-group">
-                      <label [for]="'node-type-' + nIdx">Node Type</label>
+                    <talos-form-field label="Node Type" [forId]="'node-type-' + nIdx" size="sm">
                       <talos-select-input
                         [id]="'node-type-' + nIdx"
                         [ngModel]="node.type"
@@ -145,10 +174,10 @@
                         <talos-option value="APPROVAL" label="Human Approval">Human Approval</talos-option>
                         <talos-option value="OPERATION" label="Automated Operation">Automated Operation</talos-option>
                       </talos-select-input>
-                    </div>
+                    </talos-form-field>
 
-                    <div class="form-group">
-                      <label>Depends On (Predecessors)</label>
+                    <div class="field-group" role="group" [attr.aria-labelledby]="'deps-label-' + nIdx">
+                      <span class="group-label" [id]="'deps-label-' + nIdx">Depends On (Predecessors)</span>
                       <div class="dependencies-list">
                         @for (otherNode of nodes(); track otherNode.id) {
                           @if (otherNode.id !== node.id) {
@@ -158,6 +187,7 @@
                               <input
                                 talosCheckbox
                                 type="checkbox"
+                                size="sm"
                                 [checked]="node.depends_on.includes(otherNode.id)"
                                 [disabled]="isDependencyDisabled(nIdx, otherNode.id)"
                                 (change)="toggleDependency(nIdx, otherNode.id)" />
@@ -175,8 +205,7 @@
                   @if (node.type === 'APPROVAL') {
                     <div class="approval-config-section">
                       <div class="config-grid">
-                        <div class="form-group">
-                          <label [for]="'policy-' + nIdx">Approval Policy</label>
+                        <talos-form-field label="Approval Policy" [forId]="'policy-' + nIdx" size="sm">
                           <talos-select-input
                             [id]="'policy-' + nIdx"
                             [(ngModel)]="node.policy"
@@ -187,13 +216,11 @@
                             <talos-option value="ALL" label="ALL (All candidates approve)">ALL (All candidates approve)</talos-option>
                             <talos-option value="QUORUM" label="QUORUM (Min approvals met)">QUORUM (Min approvals met)</talos-option>
                           </talos-select-input>
-                        </div>
+                        </talos-form-field>
                         @if (node.policy === 'QUORUM') {
-                          <div class="form-group animate-fade-in">
-                            <talos-form-field label="Min Approvals" [forId]="'min-approvals-' + nIdx" size="sm">
-                              <input talosInput [id]="'min-approvals-' + nIdx" type="number" min="1" [max]="node.candidates.length" [(ngModel)]="node.min_approvals" />
-                            </talos-form-field>
-                          </div>
+                          <talos-form-field label="Min Approvals" [forId]="'min-approvals-' + nIdx" size="sm">
+                            <input talosInput [id]="'min-approvals-' + nIdx" type="number" min="1" [max]="node.candidates.length" [(ngModel)]="node.min_approvals" />
+                          </talos-form-field>
                         }
                       </div>
 
@@ -213,81 +240,71 @@
                                 <talos-option value="USER" label="Direct User">Direct User</talos-option>
                               </talos-select-input>
                               @if (c.type === 'ROLE') {
-                                <div class="select-container value-select">
-                                  <talos-select-input
-                                    [id]="'c-val-' + nIdx + '-' + cIdx"
-                                    [(ngModel)]="c.value"
-                                    class="c-val-input"
-                                    size="sm"
-                                    placeholder="-- Select Role Queue --"
-                                    [searchable]="true"
-                                  >
-                                    @for (role of roles(); track role.id || role.name) {
-                                      <talos-option [value]="role.name" [label]="role.name">{{ role.name }}</talos-option>
-                                    }
-                                  </talos-select-input>
-                                </div>
-                              } @else {
-                                <div class="user-search-container">
-                                  <input
-                                    talosInput
-                                    size="sm"
-                                    [id]="'c-val-' + nIdx + '-' + cIdx"
-                                    type="text"
-                                    placeholder="Search user by name or username..."
-                                    [(ngModel)]="c.value"
-                                    class="c-val-input"
-                                    (focus)="setActiveDropdown(nIdx, cIdx)"
-                                    (blur)="clearActiveDropdown()"
-                                    autocomplete="off"
-                                  />
-                                  @if (isDropdownActive(nIdx, cIdx)) {
-                                    <div class="user-dropdown-menu">
-                                      @for (user of getFilteredUsers(c.value); track user.id) {
-                                        <div class="user-dropdown-item" (mousedown)="selectUser(c, user.username)">
-                                          <span class="user-full-name">{{ user.first_name }} {{ user.last_name }}</span>
-                                          <span class="user-meta-info">@{{ user.username }} • {{ user.email }}</span>
-                                        </div>
-                                      } @empty {
-                                        <div class="no-results">No matching users found</div>
-                                      }
-                                    </div>
+                                <talos-select-input
+                                  [id]="'c-val-' + nIdx + '-' + cIdx"
+                                  [(ngModel)]="c.value"
+                                  class="c-val-input"
+                                  size="sm"
+                                  placeholder="-- Select Role Queue --"
+                                  [searchable]="true"
+                                >
+                                  @for (role of roles(); track role.id || role.name) {
+                                    <talos-option [value]="role.name" [label]="role.name">{{ role.name }}</talos-option>
                                   }
-                                </div>
+                                </talos-select-input>
+                              } @else {
+                                <talos-autocomplete
+                                  class="c-val-input"
+                                  size="sm"
+                                  [id]="'c-val-' + nIdx + '-' + cIdx"
+                                  placeholder="Search user by name or username..."
+                                  [options]="users()"
+                                  displayWith="username"
+                                  valueWith="username"
+                                  [filterFn]="matchesUser"
+                                  [openOnFocus]="true"
+                                  [itemTemplate]="approverOptionTmpl"
+                                  noResultsText="No matching users found"
+                                  [(ngModel)]="c.value"
+                                />
                               }
-                              <button talosButton variant="ghost" size="xs" type="button" class="btn-remove-c" (click)="removeCandidate(nIdx, cIdx)" [disabled]="node.candidates.length <= 1" aria-label="Remove candidate">✕</button>
+                              <button talosButton variant="ghost" size="xs" [iconOnly]="true" type="button" (click)="removeCandidate(nIdx, cIdx)" [disabled]="node.candidates.length <= 1" aria-label="Remove candidate">
+                                <svg lucideX [size]="14" aria-hidden="true"></svg>
+                              </button>
                             </li>
                           }
                         </ul>
-                        <button talosButton variant="outline" size="xs" type="button" (click)="addCandidate(nIdx)">+ Add Candidate</button>
+                        <button talosButton variant="outline" size="xs" type="button" class="btn-add-c" (click)="addCandidate(nIdx)">
+                          <svg lucidePlus [size]="12" aria-hidden="true"></svg>
+                          Add Candidate
+                        </button>
                       </div>
                     </div>
                   }
 
                   @if (node.type === 'OPERATION') {
-                    <div class="retry-config-section animate-fade-in">
+                    <div class="retry-config-section">
                       <h3>Resilience / Retry Options</h3>
                       <div class="retry-grid">
-                        <div class="form-group">
-                          <talos-form-field label="Max Retries" [forId]="'max-retries-' + nIdx" size="sm">
-                            <input talosInput [id]="'max-retries-' + nIdx" type="number" min="0" max="10" [(ngModel)]="node.max_retries" />
-                          </talos-form-field>
-                        </div>
-                        <div class="form-group">
-                          <talos-form-field label="Retry Interval (s)" [forId]="'retry-interval-' + nIdx" size="sm">
-                            <input talosInput [id]="'retry-interval-' + nIdx" type="number" min="0" max="3600" [(ngModel)]="node.retry_interval" />
-                          </talos-form-field>
-                        </div>
+                        <talos-form-field label="Max Retries" [forId]="'max-retries-' + nIdx" size="sm">
+                          <input talosInput [id]="'max-retries-' + nIdx" type="number" min="0" max="10" [(ngModel)]="node.max_retries" />
+                        </talos-form-field>
+                        <talos-form-field label="Retry Interval (s)" [forId]="'retry-interval-' + nIdx" size="sm">
+                          <input talosInput [id]="'retry-interval-' + nIdx" type="number" min="0" max="3600" [(ngModel)]="node.retry_interval" />
+                        </talos-form-field>
                       </div>
                     </div>
                   }
-                </div>
-              </div>
+                </talos-card-body>
+              </talos-card>
             }
           </div>
 
-          <div class="builder-actions animate-fade-in">
-            <button talosButton variant="outline" type="button" (click)="addNode()">+ Add Graph Node</button>
+          <div class="builder-actions">
+            <button talosButton variant="outline" type="button" (click)="addNode()">
+              <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+              Add Graph Node
+            </button>
             <button talosButton variant="primary" type="button" [loading]="isSaving()" [disabled]="isSaving()" (click)="saveWorkflow()">
               @if (!isSaving()) {
                 @if (builderMode() === 'template') { Save Template }
@@ -305,3 +322,10 @@
     </div>
   }
 </section>
+
+<ng-template #approverOptionTmpl let-user>
+  <span class="user-option">
+    <span class="user-full-name">{{ user.first_name }} {{ user.last_name }}</span>
+    <span class="user-meta-info">&#64;{{ user.username }} • {{ user.email }}</span>
+  </span>
+</ng-template>

@@ -1,141 +1,64 @@
+// The Talos dialog panel (TalosDialogService) provides the surface, border, radius, shadow and
+// enter animation; this component only lays out the header/content/footer inside it.
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 
 // ==============================
-// Modal Container
+// Container
 // ==============================
 .role-modal-container {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-width: 800px;
-  max-height: 85vh;
-  min-height: 700px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-  animation: modalScaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
 // ==============================
-// Header
+// Header extras (icon tile + rich subtitle)
 // ==============================
-.role-modal-header {
+.header-icon {
+  width: 40px;
+  height: 40px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid var(--border-color);
+  justify-content: center;
   flex-shrink: 0;
+  color: var(--talos-primary);
+  background: var(--talos-primary-subtle-bg);
+  border: var(--talos-border-width) solid var(--talos-primary-subtle-border);
+  border-radius: var(--talos-radius-md);
+}
 
-  .header-info {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
+.username-highlight {
+  color: var(--talos-primary);
+  font-weight: var(--talos-font-weight-semibold);
+}
 
-  .header-icon {
-    width: 40px;
-    height: 40px;
-    background: var(--primary-glow);
-    border: 1px solid rgba(20, 184, 166, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    .lucide-icon {
-      width: 18px;
-      height: 18px;
-      stroke: var(--primary);
-      stroke-width: 2;
-      fill: none;
-    }
-  }
-
-  .role-modal-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text-main);
-    margin-bottom: 3px;
-  }
-
-  .role-modal-subtitle {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-
-    .username-highlight {
-      color: var(--primary);
-      font-weight: 600;
-    }
-
-    .subtitle-sep {
-      margin: 0 6px;
-      opacity: 0.4;
-    }
-  }
-
-  .role-modal-close-btn {
-    width: 32px;
-    height: 32px;
-    background: transparent;
-    border: 1px solid var(--border-color);
-    color: var(--text-muted);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: var(--transition);
-    flex-shrink: 0;
-
-    .lucide-icon {
-      width: 14px;
-      height: 14px;
-      stroke: currentColor;
-      stroke-width: 2.5;
-      fill: none;
-    }
-
-    &:hover {
-      background: var(--danger-glow);
-      border-color: var(--danger);
-      color: var(--danger);
-    }
-  }
+.subtitle-sep {
+  margin: 0 var(--talos-space-1-5);
+  opacity: 0.4;
 }
 
 // ==============================
 // DnD Hint Banner
 // ==============================
 .dnd-hint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 24px;
-  background: var(--primary-glow);
-  border-bottom: 1px solid rgba(20, 184, 166, 0.15);
-  font-size: 0.76rem;
-  color: var(--primary);
-  font-weight: 500;
   flex-shrink: 0;
-
-  .lucide-icon {
-    stroke: currentColor;
-    stroke-width: 2.5;
-    fill: none;
-  }
 }
 
 // ==============================
-// Grid Layout
+// Grid Layout (talos-dialog-content host)
 // ==============================
 .role-modal-grid {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  gap: 0;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
@@ -145,18 +68,10 @@
   align-items: center;
   justify-content: center;
   width: 48px;
-  border-left: 1px solid var(--border-color);
-  border-right: 1px solid var(--border-color);
-  background: var(--bg-main);
-  color: var(--border-color-hover);
-
-  .divider-arrow {
-    width: 18px;
-    height: 18px;
-    stroke: currentColor;
-    stroke-width: 2;
-    fill: none;
-  }
+  border-left: var(--talos-border-width) solid var(--talos-border-default);
+  border-right: var(--talos-border-width) solid var(--talos-border-default);
+  background: var(--talos-bg-canvas);
+  color: var(--talos-border-hover);
 }
 
 .role-modal-column {
@@ -170,143 +85,47 @@
 // Column Header
 // ==============================
 .column-header {
-  padding: 16px 20px 12px;
-  border-bottom: 1px solid var(--border-color);
+  padding: var(--talos-space-4) 20px var(--talos-space-3);
+  border-bottom: var(--talos-border-width) solid var(--talos-border-default);
   flex-shrink: 0;
-  background: var(--bg-card);
+  background: var(--talos-bg-surface);
 }
 
 .column-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--talos-space-2);
+  margin-bottom: var(--talos-space-3);
 }
 
 .column-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--talos-radius-full);
   flex-shrink: 0;
 
   &.available-dot {
-    background: var(--border-color-hover);
+    background: var(--talos-border-hover);
   }
 
   &.assigned-dot {
-    background: var(--primary);
-    box-shadow: 0 0 8px rgba(20, 184, 166, 0.5);
+    background: var(--talos-primary);
   }
 }
 
 .column-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-main);
+  margin: 0;
+  font-size: var(--talos-font-size-sm);
+  font-weight: var(--talos-font-weight-bold);
+  color: var(--talos-text-primary);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  flex: 1;
 }
 
-.column-count {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
-  padding: 1px 7px;
-  border-radius: 20px;
-
-  &.accent {
-    color: var(--primary);
-    border-color: rgba(20, 184, 166, 0.3);
-    background: var(--primary-glow);
-  }
-}
-
+// Ghost button tinted as a destructive text action (Talos has no danger-ghost variant).
 .clear-all-btn {
-  background: transparent;
-  border: none;
-  color: var(--danger);
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 2px 6px;
   margin-left: auto;
-  transition: var(--transition);
-
-  &:hover {
-    text-decoration: underline;
-    color: var(--danger-hover);
-  }
-}
-
-// ==============================
-// Search Field (Redesigned)
-// ==============================
-.role-search-field {
-  position: relative;
-  display: flex;
-  align-items: center;
-
-  .search-icon-svg {
-    position: absolute;
-    left: 10px;
-    width: 14px;
-    height: 14px;
-    stroke: var(--text-muted);
-    stroke-width: 2.5;
-    fill: none;
-    pointer-events: none;
-    flex-shrink: 0;
-  }
-
-  .search-input {
-    width: 100%;
-    padding: 7px 32px 7px 32px;
-    background: var(--bg-main);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
-    font-family: var(--font-family);
-    font-size: 0.82rem;
-    outline: none;
-    transition: var(--transition);
-
-    &::placeholder {
-      color: var(--text-muted);
-    }
-
-    &:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px var(--primary-glow);
-    }
-  }
-
-  .search-clear {
-    position: absolute;
-    right: 8px;
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 2px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: var(--transition);
-
-    .lucide-icon {
-      width: 12px;
-      height: 12px;
-      stroke: currentColor;
-      stroke-width: 2.5;
-      fill: none;
-    }
-
-    &:hover {
-      color: var(--text-main);
-    }
-  }
+  color: var(--talos-danger);
 }
 
 // ==============================
@@ -315,21 +134,20 @@
 .roles-drop-zone {
   flex: 1;
   overflow-y: auto;
-  background: var(--bg-main);
+  background: var(--talos-bg-canvas);
   min-height: 0;
 
   &.assigned-zone {
-    background: rgba(20, 184, 166, 0.02);
+    background: color-mix(in srgb, var(--talos-primary) 2%, transparent);
   }
 
-  // CDK drop list active states
   &.cdk-drop-list-dragging .role-list-item:not(.cdk-drag-placeholder) {
     transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
   }
 
   &.cdk-drop-list-receiving {
-    background: rgba(20, 184, 166, 0.05);
-    outline: 2px dashed rgba(20, 184, 166, 0.4);
+    background: color-mix(in srgb, var(--talos-primary) 5%, transparent);
+    outline: 2px dashed color-mix(in srgb, var(--talos-primary) 40%, transparent);
     outline-offset: -2px;
   }
 }
@@ -341,9 +159,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border-color);
-  cursor: default;
+  padding: 10px var(--talos-space-4);
+  border-bottom: var(--talos-border-width) solid var(--talos-border-default);
   background: transparent;
   transition: background 0.15s ease;
   user-select: none;
@@ -353,7 +170,7 @@
   }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.025);
+    background: color-mix(in srgb, var(--talos-text-primary) 2.5%, transparent);
 
     .role-action-btn {
       opacity: 1;
@@ -361,28 +178,24 @@
   }
 
   &.assigned-item {
-    border-left: 2px solid var(--primary);
+    border-left: 2px solid var(--talos-primary);
   }
 
-  // CDK Drag active state
   &.cdk-drag-animating {
     transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
   }
 
   &.cdk-drag-preview {
-    box-shadow: var(--shadow-lg);
-    border: 1px solid var(--primary);
-    background: var(--bg-card);
+    box-shadow: var(--talos-shadow-lg);
+    border: var(--talos-border-width) solid var(--talos-primary);
+    background: var(--talos-bg-surface);
   }
 }
 
-// ==============================
-// Drag Handle
-// ==============================
 .drag-handle {
   display: flex;
   align-items: center;
-  color: var(--border-color-hover);
+  color: var(--talos-border-hover);
   cursor: grab;
   flex-shrink: 0;
   transition: color 0.15s ease;
@@ -393,19 +206,10 @@
   }
 
   .role-list-item:hover & {
-    color: var(--text-muted);
-  }
-
-  .handle-icon {
-    width: 14px;
-    height: 14px;
-    fill: currentColor;
+    color: var(--talos-text-muted);
   }
 }
 
-// ==============================
-// Role Item Content
-// ==============================
 .role-item-info {
   flex: 1;
   display: flex;
@@ -414,103 +218,42 @@
   min-width: 0;
 
   .role-item-name {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--text-main);
+    font-size: var(--talos-font-size-base);
+    font-weight: var(--talos-font-weight-semibold);
+    color: var(--talos-text-primary);
   }
 
   .role-item-desc {
-    font-size: 0.72rem;
-    color: var(--text-muted);
+    font-size: var(--talos-font-size-xs);
+    color: var(--talos-text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
 
-// ==============================
-// Action Buttons
-// ==============================
+// Hover-reveal for the per-row add/remove buttons (Talos button styles the control itself).
 .role-action-btn {
-  width: 26px;
-  height: 26px;
   flex-shrink: 0;
-  border: 1px solid var(--border-color);
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   opacity: 0.5;
-  transition: var(--transition);
 
-  .lucide-icon {
-    width: 13px;
-    height: 13px;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    fill: none;
+  &:focus-visible {
+    opacity: 1;
   }
 
-  &.add-btn {
-    color: var(--primary);
-    border-color: rgba(20, 184, 166, 0.3);
-
-    &:hover {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--bg-main);
-      opacity: 1;
-    }
+  .add-icon {
+    color: var(--talos-primary);
   }
 
-  &.remove-btn {
-    color: var(--danger);
-    border-color: rgba(248, 113, 113, 0.3);
-
-    &:hover {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #fff;
-      opacity: 1;
-    }
+  .remove-icon {
+    color: var(--talos-danger);
   }
 }
 
-// ==============================
-// Drag Preview Chip
-// ==============================
-.drag-preview {
-  background: var(--bg-card);
-  border: 1px solid var(--primary);
-  color: var(--primary);
-  padding: 6px 12px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  font-family: var(--font-family);
-  box-shadow: var(--shadow-lg);
-
-  &.assigned-preview {
-    border-color: var(--danger);
-    color: var(--danger);
-  }
-}
-
-// ==============================
-// Drop Placeholder
-// ==============================
-.drop-placeholder {
-  background: rgba(20, 184, 166, 0.07);
-  border: 2px dashed rgba(20, 184, 166, 0.4);
-  min-height: 50px;
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-// Override CDK placeholder with our styles
+// CDK placeholder while dragging
 .cdk-drag-placeholder {
-  background: rgba(20, 184, 166, 0.06);
-  border: 2px dashed rgba(20, 184, 166, 0.35);
-  opacity: 1 !important;
+  background: color-mix(in srgb, var(--talos-primary) 6%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--talos-primary) 35%, transparent);
   min-height: 46px;
 }
 
@@ -525,66 +268,33 @@
   justify-content: center;
   gap: 10px;
   padding: 40px 24px;
-  color: var(--text-muted);
-  font-size: 0.83rem;
+  color: var(--talos-text-muted);
+  font-size: var(--talos-font-size-sm);
   text-align: center;
 
   .empty-icon {
-    width: 28px;
-    height: 28px;
-    stroke: var(--border-color-hover);
-    stroke-width: 1.5;
-    fill: none;
+    color: var(--talos-border-hover);
   }
 
   &.drop-target-hint {
-    border: 2px dashed var(--border-color);
-    margin: 16px;
+    border: 2px dashed var(--talos-border-default);
+    border-radius: var(--talos-radius-md);
+    margin: var(--talos-space-4);
     padding: 32px;
-    transition: border-color 0.2s ease;
   }
 }
 
 // ==============================
 // Footer
 // ==============================
-.role-modal-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 24px;
-  border-top: 1px solid var(--border-color);
-  background: var(--bg-card);
-  flex-shrink: 0;
-
-  .footer-summary {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    font-weight: 500;
-
-    strong {
-      color: var(--primary);
-    }
-  }
-
-  .footer-actions {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-  }
+.footer-summary {
+  font-size: var(--talos-font-size-sm);
+  color: var(--talos-text-muted);
+  font-weight: var(--talos-font-weight-medium);
 }
 
-// ==============================
-// Animation
-// ==============================
-@keyframes modalScaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+.footer-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
 }

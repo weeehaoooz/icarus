@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "name": "Icarus",
+  "description": "Icarus IAM console: teal primary on slate surfaces. Source of truth for the Icarus theme; regenerate src/brand/brand.css with `npm run brand:css`.",
+  "seeds": {
+    "primary": { "light": "#0d9488", "dark": "#14b8a6" },
+    "canvas": { "light": "#f0f4f8", "dark": "#090d16" },
+    "surface": { "light": "#ffffff", "dark": "#131924" },
+    "success": { "light": "#059669", "dark": "#10b981" },
+    "warning": { "light": "#d97706", "dark": "#f59e0b" },
+    "danger": { "light": "#dc2626", "dark": "#ef4444" }
+  }
+}
