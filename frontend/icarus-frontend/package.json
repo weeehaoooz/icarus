@@ -11,7 +11,10 @@
     "watch:talos": "npm --prefix ../../../talos-ui run ng -- build talos-angular --watch",
     "talos:local": "npm i --no-save ../../../talos-ui/dist/talos-angular",
     "talos:remote": "npm i",
-    "test": "ng test"
+    "test": "ng test",
+    "lint:styles": "stylelint \"src/**/*.{scss,css}\"",
+    "lint:templates": "node scripts/check-talos-templates.mjs",
+    "lint:talos": "npm run lint:styles && npm run lint:templates"
   },
   "prettier": {
     "printWidth": 100,
@@ -48,7 +51,10 @@
     "@angular/cli": "^22.1.7",
     "@angular/compiler-cli": "^22.1.5",
     "jsdom": "^27.1.0",
+    "postcss-scss": "^4.0.9",
     "sass": "^1.101.0",
+    "stylelint": "^18.3.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "~6.0.3",
     "vitest": "^4.0.8"
   }
