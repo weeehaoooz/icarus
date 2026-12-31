@@ -76,7 +76,9 @@ func TestP2WP3_VerifyTokenRejectsForeignOrUntimelyTokens(t *testing.T) {
 		}}
 	}
 	sign := func(c CustomClaims) string {
-		s, err := jwt.NewWithClaims(jwt.SigningMethodRS256, c).SignedString(key)
+		jt := jwt.NewWithClaims(jwt.SigningMethodRS256, c)
+		jt.Header["kid"] = m.KeyID // right key and kid (WP2), so only the claim under test can fail
+		s, err := jt.SignedString(key)
 		if err != nil {
 			t.Fatal(err)
 		}

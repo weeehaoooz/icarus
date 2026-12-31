@@ -4,13 +4,8 @@ package crypto
 // and an nbf that has passed; principal_type replaces the old "type" claim.
 
 import (
-	"crypto/rand"
 	"crypto/rsa"
-	"crypto/x509"
 	"encoding/json"
-	"encoding/pem"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -26,18 +21,14 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+// newTestVerifier serves one key as kid "k1" over a JWKS (Phase 2 WP2), so every
+// case below has the right kid and fails only on the claim under test.
 func newTestVerifier(t *testing.T) (*TokenVerifier, *rsa.PrivateKey) {
 	t.Helper()
 	SetIssuer(testIssuer)
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
-	der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-	pubPEM := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(pubPEM) }))
-	t.Cleanup(srv.Close)
-	return NewTokenVerifier(srv.URL + "/certs?format=pem"), key
+	j := newTestJWKS(t)
+	key := j.add("k1")
+	return NewTokenVerifier(j.srv.URL + "/api/v1/certs"), key
 }
 
 func goodClaims() CustomClaims {
@@ -59,7 +50,9 @@ func goodClaims() CustomClaims {
 
 func signClaims(t *testing.T, key *rsa.PrivateKey, c CustomClaims) string {
 	t.Helper()
-	tok, err := jwt.NewWithClaims(jwt.SigningMethodRS256, c).SignedString(key)
+	jt := jwt.NewWithClaims(jwt.SigningMethodRS256, c)
+	jt.Header["kid"] = "k1"
+	tok, err := jt.SignedString(key)
 	if err != nil {
 		t.Fatal(err)
 	}

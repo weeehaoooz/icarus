@@ -34,7 +34,7 @@ func main() {
 
 	repo := repository.NewSQLRepository(dbConn)
 
-	authMsCertsURL := "http://localhost:8080/api/v1/certs?format=pem"
+	authMsCertsURL := "http://localhost:8080/api/v1/certs" // JWKS; keys selected by kid (Phase 2 WP2)
 	if envCertsURL := os.Getenv("AUTH_MS_CERTS_URL"); envCertsURL != "" {
 		authMsCertsURL = envCertsURL
 	}
