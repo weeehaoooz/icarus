@@ -2,7 +2,6 @@
   padding: 32px;
   max-width: 1200px;
   margin: 0 auto;
-  animation: fadeIn 0.3s ease-out;
 }
 
 .wt-header {
@@ -14,119 +13,69 @@
   flex-wrap: wrap;
 
   h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 4px;
+    font-size: var(--talos-font-size-4xl);
+    font-weight: var(--talos-font-weight-bold);
+    margin: 0 0 var(--talos-space-1);
     letter-spacing: -0.025em;
   }
 
   .subtitle {
     color: var(--talos-text-muted);
-    font-size: 0.9rem;
+    font-size: var(--talos-font-size-base);
     margin: 0;
   }
 }
 
-.btn-create {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--talos-primary);
-  color: var(--talos-text-inverse);
-  border: none;
-  padding: 11px 20px;
-  border-radius: 10px;
-  font-weight: 700;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-
-  .lucide-icon {
-    width: 16px;
-    height: 16px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2;
-  }
-
-  &:hover {
-    background: var(--talos-primary-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--talos-primary) 30%, transparent);
-  }
+.page-alert {
+  display: block;
+  margin-bottom: 20px;
 }
 
 .loading-state {
-  text-align: center;
+  display: flex;
+  justify-content: center;
   padding: 50px 20px;
   background: var(--talos-bg-surface);
-  border: 1px solid var(--talos-border-default);
-  border-radius: 12px;
-  color: var(--talos-text-muted);
+  border: var(--talos-border-width) solid var(--talos-border-default);
+  border-radius: var(--talos-radius-xl);
 }
 
-.alert {
-  padding: 12px 16px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  margin-bottom: 20px;
-  border: 1px solid transparent;
-
-  &.alert-success {
-    background: var(--talos-success-subtle-bg);
-    color: var(--talos-success);
-    border-color: color-mix(in srgb, var(--talos-success) 20%, transparent);
-  }
-
-  &.alert-error {
-    background: var(--talos-danger-subtle-bg);
-    color: var(--talos-danger);
-    border-color: color-mix(in srgb, var(--talos-danger) 20%, transparent);
-  }
-}
-
-// ── Empty State ───────────────────────────────────────────────────────────────
+// ── Empty State (no Talos empty-state in the published package) ────────────
 
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: var(--talos-space-4);
   padding: 80px 40px;
   background: var(--talos-bg-surface);
   border: 2px dashed var(--talos-border-default);
-  border-radius: 16px;
+  border-radius: var(--talos-radius-2xl);
   text-align: center;
 
   .empty-icon-wrap {
     width: 64px;
     height: 64px;
-    border-radius: 50%;
+    border-radius: var(--talos-radius-full);
     background: var(--talos-bg-subtle);
-    border: 1px solid var(--talos-border-default);
+    border: var(--talos-border-width) solid var(--talos-border-default);
     display: flex;
     align-items: center;
     justify-content: center;
     color: var(--talos-text-muted);
     opacity: 0.4;
-
-    svg {
-      width: 30px;
-      height: 30px;
-    }
   }
 
   h2 {
-    font-size: 1.3rem;
-    font-weight: 700;
+    font-size: var(--talos-font-size-2xl);
+    font-weight: var(--talos-font-weight-bold);
     margin: 0;
   }
 
   p {
     color: var(--talos-text-muted);
-    font-size: 0.875rem;
+    font-size: var(--talos-font-size-base);
     max-width: 420px;
     line-height: 1.6;
     margin: 0;
@@ -141,46 +90,27 @@
   gap: 20px;
 }
 
+.template-item {
+  display: flex;
+}
+
 .template-card {
-  background: var(--talos-bg-surface);
-  border: 1px solid var(--talos-border-default);
-  border-radius: 14px;
-  overflow: hidden;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  transition: all 0.25s ease;
-  box-shadow: var(--talos-shadow-md);
-
-  &:hover {
-    border-color: var(--talos-border-hover);
-    transform: translateY(-2px);
-    box-shadow: var(--talos-shadow-lg);
-  }
+  overflow: hidden;
 }
 
 .card-header {
-  padding: 20px 20px 16px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--talos-border-default);
-}
-
-.card-title-row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  flex: 1;
-  min-width: 0;
+  padding: 20px 20px var(--talos-space-4);
 }
 
 .template-icon {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--talos-primary) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--talos-primary) 20%, transparent);
+  border-radius: var(--talos-radius-xl);
+  background: var(--talos-primary-subtle-bg);
+  border: var(--talos-border-width) solid var(--talos-primary-subtle-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -194,70 +124,47 @@
 }
 
 .template-name {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--talos-font-size-lg);
+  font-weight: var(--talos-font-weight-bold);
   margin: 0 0 3px;
   color: var(--talos-text-primary);
   word-break: break-word;
 }
 
 .template-desc {
-  font-size: 0.78rem;
+  font-size: var(--talos-font-size-xs);
   color: var(--talos-text-muted);
   margin: 0;
   line-height: 1.4;
 }
 
-.status-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 3px 8px;
-  border-radius: 4px;
-  flex-shrink: 0;
-
-  &.status-active {
-    background: color-mix(in srgb, var(--talos-primary) 10%, transparent);
-    color: var(--talos-primary);
-    border: 1px solid color-mix(in srgb, var(--talos-primary) 25%, transparent);
-  }
-
-  &.status-superseded {
-    background: var(--talos-danger-subtle-bg);
-    color: var(--talos-danger);
-    border: 1px solid color-mix(in srgb, var(--talos-danger) 20%, transparent);
-  }
-
-  &.status-draft {
-    background: var(--talos-bg-subtle);
-    color: var(--talos-text-muted);
-    border: 1px solid var(--talos-border-default);
-  }
-}
-
 .card-meta {
+  margin: 0;
   padding: 14px 20px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 16px;
-  border-bottom: 1px solid var(--talos-border-default);
+  gap: var(--talos-space-2-5) var(--talos-space-4);
+  border-bottom: var(--talos-border-width) solid var(--talos-border-default);
 }
 
 .meta-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--talos-space-0-5);
   min-width: 0;
 
   &.span-2 {
     grid-column: span 2;
   }
+
+  dd {
+    margin: 0;
+  }
 }
 
 .meta-label {
-  font-size: 0.65rem;
-  font-weight: 600;
+  font-size: var(--talos-font-size-2xs);
+  font-weight: var(--talos-font-weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--talos-text-muted);
@@ -265,304 +172,103 @@
 }
 
 .meta-value {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--talos-font-size-sm);
+  font-weight: var(--talos-font-weight-semibold);
   color: var(--talos-text-primary);
   word-break: break-word;
 
   &.mono {
-    font-family: monospace;
-    font-size: 0.75rem;
+    font-family: var(--talos-font-mono);
+    font-size: var(--talos-font-size-xs);
     word-break: break-all;
     background: color-mix(in srgb, var(--talos-text-primary) 3%, transparent);
-    border: 1px solid var(--talos-border-default);
-    padding: 4px 8px;
-    border-radius: 6px;
-    display: block;
-    margin-top: 2px;
+    border: var(--talos-border-width) solid var(--talos-border-default);
+    padding: var(--talos-space-1) var(--talos-space-2);
+    border-radius: var(--talos-radius-md);
+    margin-top: var(--talos-space-0-5);
   }
 }
 
 .card-mapping {
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--talos-border-default);
+  padding: var(--talos-space-3) 20px;
+  border-bottom: var(--talos-border-width) solid var(--talos-border-default);
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.mapping-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 6px 8px 6px 10px;
-  border-radius: 6px;
-
-  .pill-icon {
-    width: 14px;
-    height: 14px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2;
-    flex-shrink: 0;
-  }
-
-  .pill-label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &.active-mapping {
-    background: color-mix(in srgb, var(--talos-primary) 8%, transparent);
-    color: var(--talos-primary);
-    border: 1px solid color-mix(in srgb, var(--talos-primary) 20%, transparent);
-
-    strong {
-      font-weight: 700;
-    }
-  }
-
-  &.unmapped {
-    background: var(--talos-bg-subtle);
-    color: var(--talos-text-muted);
-    border: 1px dashed var(--talos-border-default);
-  }
-}
-
-.pill-unmap-btn {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  background: transparent;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--talos-primary);
-  opacity: 0.5;
-  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
-  padding: 0;
-
-  svg {
-    width: 10px;
-    height: 10px;
-  }
-
-  &:hover {
-    opacity: 1;
-    background: color-mix(in srgb, var(--talos-danger) 12%, transparent);
-    color: var(--talos-danger);
-  }
+  flex-wrap: wrap;
+  gap: var(--talos-space-1-5);
 }
 
 .card-actions {
-  padding: 16px 20px;
+  padding: var(--talos-space-4) 20px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: stretch;
+  gap: var(--talos-space-2);
   margin-top: auto;
+  border-top: none;
 
   .action-row {
     display: flex;
-    gap: 8px;
-    width: 100%;
+    gap: var(--talos-space-2);
+
+    a {
+      flex: 1;
+    }
   }
 }
 
-.btn-map, .btn-edit, .btn-view {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-decoration: none;
+// ── Dialog body ──────────────────────────────────────────────────────────────
 
-  .lucide-icon {
-    width: 14px;
-    height: 14px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2;
-    flex-shrink: 0;
-  }
-}
-
-.btn-map {
-  background: var(--talos-primary);
-  color: var(--talos-text-inverse);
-  border: none;
-  width: 100%;
-
-  &:hover {
-    background: var(--talos-primary-hover);
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--talos-primary) 20%, transparent);
-  }
-}
-
-.btn-edit {
-  background: transparent;
-  border: 1px solid var(--talos-border-default);
+.modal-desc {
+  font-size: var(--talos-font-size-base);
   color: var(--talos-text-muted);
-  flex: 1;
+  margin: 0 0 var(--talos-space-4);
+  line-height: 1.5;
 
-  &:hover {
-    border-color: var(--talos-primary);
-    color: var(--talos-primary);
-    background: var(--talos-primary-subtle-bg);
-  }
-}
-
-.btn-view {
-  background: transparent;
-  border: 1px solid var(--talos-border-default);
-  color: var(--talos-text-muted);
-  flex: 1;
-
-  &:hover {
-    border-color: color-mix(in srgb, var(--talos-purple) 50%, transparent);
-    color: var(--talos-purple);
-    background: color-mix(in srgb, var(--talos-purple) 6%, transparent);
-  }
-}
-
-// ── Modal ─────────────────────────────────────────────────────────────────────
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: color-mix(in srgb, var(--talos-shadow-color) 55%, transparent);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.15s ease-out;
-}
-
-.modal-card {
-  background: var(--talos-bg-surface);
-  border: 1px solid var(--talos-border-default);
-  border-radius: 16px;
-  width: 480px;
-  max-width: calc(100vw - 48px);
-  box-shadow: 0 24px 60px color-mix(in srgb, var(--talos-shadow-color) 40%, transparent);
-  animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  overflow: hidden;
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--talos-border-default);
-
-  h2 {
-    font-size: 1.1rem;
-    font-weight: 700;
-    margin: 0;
-  }
-}
-
-.modal-close {
-  background: transparent;
-  border: none;
-  color: var(--talos-text-muted);
-  cursor: pointer;
-  font-size: 1.1rem;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: var(--talos-transition);
-
-  &:hover {
-    background: var(--talos-bg-subtle);
+  strong {
     color: var(--talos-text-primary);
   }
 }
 
-.modal-body {
-  padding: 24px;
+.roles-field {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--talos-space-1-5);
 
-  .modal-desc {
-    font-size: 0.875rem;
-    color: var(--talos-text-muted);
-    margin: 0;
-    line-height: 1.5;
-
-    strong {
-      color: var(--talos-text-primary);
-    }
-  }
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  label {
-    font-size: 0.82rem;
-    font-weight: 600;
+  .group-label {
+    font-size: var(--talos-font-size-sm);
+    font-weight: var(--talos-font-weight-semibold);
     color: var(--talos-text-muted);
   }
-}
-
-.select-container {
-  position: relative;
 }
 
 .role-checklist {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--talos-space-1);
   max-height: 220px;
   overflow-y: auto;
-  border: 1px solid var(--talos-border-default);
-  border-radius: 10px;
-  padding: 6px;
+  border: var(--talos-border-width) solid var(--talos-border-default);
+  border-radius: var(--talos-radius-xl);
+  padding: var(--talos-space-1-5);
   background: var(--talos-bg-subtle);
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb {
-    background: var(--talos-border-default);
-    border-radius: 4px;
-  }
 }
 
 .checklist-empty {
-  padding: 16px;
+  padding: var(--talos-space-4);
   text-align: center;
   color: var(--talos-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--talos-font-size-sm);
 }
 
 .role-check-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 7px;
+  gap: var(--talos-space-2-5);
+  padding: 9px var(--talos-space-3);
+  border-radius: var(--talos-radius-lg);
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-  border: 1px solid transparent;
+  transition: background var(--talos-transition), border-color var(--talos-transition);
+  border: var(--talos-border-width) solid transparent;
   user-select: none;
 
   &:hover {
@@ -571,115 +277,20 @@
   }
 
   &.selected {
-    background: color-mix(in srgb, var(--talos-primary) 10%, transparent);
-    border-color: color-mix(in srgb, var(--talos-primary) 30%, transparent);
-  }
-}
-
-.role-checkbox {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-  width: 0;
-  height: 0;
-}
-
-.check-custom {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  border: 1.5px solid var(--talos-border-default);
-  background: var(--talos-bg-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-  color: var(--talos-primary);
-
-  .role-check-row.selected & {
-    background: var(--talos-primary);
-    border-color: var(--talos-primary);
-    color: var(--talos-text-inverse);
-
-    svg {
-      stroke: var(--talos-text-inverse);
-    }
-  }
-
-  svg {
-    width: 10px;
-    height: 10px;
+    background: var(--talos-primary-subtle-bg);
+    border-color: var(--talos-primary-subtle-border);
   }
 }
 
 .role-name {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--talos-font-size-base);
+  font-weight: var(--talos-font-weight-medium);
   color: var(--talos-text-primary);
 }
 
 .selection-count {
-  font-size: 0.75rem;
+  font-size: var(--talos-font-size-xs);
   color: var(--talos-primary);
-  margin: 6px 0 0;
-  font-weight: 600;
-  opacity: 0.85;
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 16px 24px;
-  border-top: 1px solid var(--talos-border-default);
-  background: var(--talos-bg-subtle);
-}
-
-.btn-cancel {
-  background: transparent;
-  border: 1px solid var(--talos-border-default);
-  color: var(--talos-text-muted);
-  padding: 9px 18px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--talos-transition);
-
-  &:hover {
-    border-color: var(--talos-text-muted);
-    color: var(--talos-text-primary);
-  }
-}
-
-.btn-confirm {
-  background: var(--talos-primary);
-  color: var(--talos-text-inverse);
-  border: none;
-  padding: 9px 20px;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: var(--talos-transition);
-
-  &:hover:not(:disabled) {
-    background: var(--talos-primary-hover);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(24px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  margin: var(--talos-space-1-5) 0 0;
+  font-weight: var(--talos-font-weight-semibold);
 }

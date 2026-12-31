@@ -8,12 +8,30 @@ import { DagPreviewComponent } from './dag-preview/dag-preview.component';
 import type { FormNode } from './dag-preview/dag-preview.component';
 
 // Talos UI
-import { TalosInputDirective } from '@talos-ui/angular/form';
 import { TalosButtonDirective } from '@talos-ui/angular/button';
-import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
-import { TalosCheckboxDirective } from '@talos-ui/angular/form';
-import { TalosAlertComponent } from '@talos-ui/angular/feedback';
-import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import {
+  TalosInputDirective,
+  TalosFormFieldComponent,
+  TalosCheckboxDirective,
+  TalosChipComponent,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
+import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import {
+  TalosCardComponent,
+  TalosCardHeaderComponent,
+  TalosCardBodyComponent,
+  TalosCardAvatarDirective,
+  TalosCardActionsDirective
+} from '@talos-ui/angular/layout';
+import {
+  LucideArrowLeft,
+  LucideClipboardList,
+  LucideFileText,
+  LucidePlus,
+  LucideX
+} from '@lucide/angular';
 
 // Re-export so template can use the type indirectly.
 export type { FormNode };
@@ -30,13 +48,25 @@ interface BuilderRole {
     FormsModule,
     RouterLink,
     DagPreviewComponent,
-    TalosInputDirective,
     TalosButtonDirective,
+    TalosInputDirective,
+    TalosFormFieldComponent,
+    TalosCheckboxDirective,
+    TalosChipComponent,
     SelectInputComponent,
     OptionComponent,
-    TalosCheckboxDirective,
     TalosAlertComponent,
-    TalosFormFieldComponent
+    TalosSpinnerComponent,
+    TalosCardComponent,
+    TalosCardHeaderComponent,
+    TalosCardBodyComponent,
+    TalosCardAvatarDirective,
+    TalosCardActionsDirective,
+    LucideArrowLeft,
+    LucideClipboardList,
+    LucideFileText,
+    LucidePlus,
+    LucideX
   ],
   templateUrl: './workflow-builder.component.html',
   styleUrl: './workflow-builder.component.scss'
