@@ -27,7 +27,7 @@ func (s *HandlerServer) InternalSyncModuleHandler(w http.ResponseWriter, r *http
 
 	var req SyncModuleRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		s.serverError(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
 
@@ -38,7 +38,7 @@ func (s *HandlerServer) InternalSyncModuleHandler(w http.ResponseWriter, r *http
 
 	err := s.Repo.SyncModule(req.Code, req.Name, req.BaseURL, req.Permissions, req.DefaultRoles, req.AppCentricRoles, req.Creator)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to sync module: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to sync module", err)
 		return
 	}
 
@@ -71,7 +71,7 @@ func (s *HandlerServer) InternalSyncOnboardApplicationHandler(w http.ResponseWri
 	}
 
 	if err := s.Repo.OnboardApplicationToModule(moduleID, req.AppCode); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -92,7 +92,7 @@ func (s *HandlerServer) InternalSyncOffboardApplicationHandler(w http.ResponseWr
 	}
 
 	if err := s.Repo.OffboardApplicationFromModule(moduleID, appCode); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -124,7 +124,7 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 
 	claims, err := s.TokenMgr.VerifyToken(authParts[1])
 	if err != nil {
-		s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+		s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 		return
 	}
 
@@ -184,7 +184,7 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 
 	resolvedRoles, resolvedPermissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, req.TenantID, req.ModuleCode)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to resolve roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to resolve roles", err)
 		return
 	}
 
@@ -195,7 +195,7 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 
 	scopedToken, err := s.TokenMgr.GenerateScopedUserToken(user.Username, req.TenantID, req.ModuleCode, resolvedRoles, resolvedPermissions, ownedModules)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to generate scoped token: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to generate scoped token", err)
 		return
 	}
 
@@ -224,7 +224,7 @@ func (s *HandlerServer) InternalSyncTenantHandler(w http.ResponseWriter, r *http
 
 	err := s.Repo.CreateTenant(req.ID, req.Code, req.Name, req.Status)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to sync tenant: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to sync tenant", err)
 		return
 	}
 
@@ -249,7 +249,7 @@ func (s *HandlerServer) InternalDeleteTenantHandler(w http.ResponseWriter, r *ht
 
 	err := s.Repo.DeleteTenant(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete tenant: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete tenant", err)
 		return
 	}
 
@@ -274,7 +274,7 @@ func (s *HandlerServer) InternalDeleteModuleHandler(w http.ResponseWriter, r *ht
 
 	err := s.Repo.DeleteModule(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete module: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete module", err)
 		return
 	}
 
@@ -301,7 +301,7 @@ func (s *HandlerServer) InternalSyncApplicationHandler(w http.ResponseWriter, r 
 
 	err := s.Repo.CreateApplication(req.ID, req.Code, req.Name, req.Description)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to sync application: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to sync application", err)
 		return
 	}
 
@@ -326,7 +326,7 @@ func (s *HandlerServer) InternalDeleteApplicationHandler(w http.ResponseWriter, 
 
 	err := s.Repo.DeleteApplication(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delete application: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delete application", err)
 		return
 	}
 
@@ -348,13 +348,13 @@ func (s *HandlerServer) InternalGetModuleRolesAndTemplatesHandler(w http.Respons
 
 	defaultRoles, err := s.Repo.GetModuleDefaultRoles(moduleID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get default roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get default roles", err)
 		return
 	}
 
 	appCentricRoles, err := s.Repo.GetModuleAppCentricRoles(moduleID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get app centric roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get app centric roles", err)
 		return
 	}
 
@@ -384,7 +384,7 @@ func (s *HandlerServer) InternalListRoleMembersHandler(w http.ResponseWriter, r 
 	}
 	members, err := s.Repo.ListRoleMembers(roleName)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to query role members: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to query role members", err)
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, members)

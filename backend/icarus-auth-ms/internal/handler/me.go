@@ -59,7 +59,7 @@ func (s *HandlerServer) UserRequired(next http.HandlerFunc) http.HandlerFunc {
 				Status:         securitylog.StatusFailure,
 				Details:        map[string]interface{}{"reason": "invalid token: " + err.Error()},
 			})
-			s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+			s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 			return
 		}
 
@@ -176,7 +176,7 @@ func (s *HandlerServer) MeUpdateHandler(w http.ResponseWriter, r *http.Request) 
 
 	err = s.Repo.UpdateUser(user.ID, username, req.Email, req.FirstName, req.LastName, "")
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to update profile: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to update profile", err)
 		return
 	}
 
@@ -278,7 +278,7 @@ func (s *HandlerServer) MeRolesHandler(w http.ResponseWriter, r *http.Request) {
 
 	roles, err := s.Repo.GetUserRolesDetailed(user.ID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get roles", err)
 		return
 	}
 
@@ -301,7 +301,7 @@ func (s *HandlerServer) MePermissionsHandler(w http.ResponseWriter, r *http.Requ
 
 	permissions, err := s.Repo.GetUserPermissionsDetailed(user.ID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get permissions: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get permissions", err)
 		return
 	}
 
@@ -326,7 +326,7 @@ func (s *HandlerServer) UserDirectoryHandler(w http.ResponseWriter, r *http.Requ
 
 	users, err := s.Repo.ListUsers()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to list users: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to list users", err)
 		return
 	}
 
@@ -360,7 +360,7 @@ func (s *HandlerServer) UserRolesPublicHandler(w http.ResponseWriter, r *http.Re
 
 	roles, err := s.Repo.GetUserRolesDetailed(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get user roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get user roles", err)
 		return
 	}
 

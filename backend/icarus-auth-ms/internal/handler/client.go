@@ -65,7 +65,7 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 			Status:    securitylog.StatusFailure,
 			Details:   map[string]interface{}{"reason": "invalid client assertion: " + err.Error()},
 		})
-		s.respondWithError(w, http.StatusUnauthorized, "invalid client assertion: "+err.Error())
+		s.serverError(w, r, http.StatusUnauthorized, "invalid client assertion", err)
 		return
 	}
 
@@ -161,7 +161,7 @@ func (s *HandlerServer) VerifyTokenHandler(w http.ResponseWriter, r *http.Reques
 	tokenStr := parts[1]
 	claims, err := s.TokenMgr.VerifyToken(tokenStr)
 	if err != nil {
-		s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+		s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 		return
 	}
 

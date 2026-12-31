@@ -35,7 +35,7 @@ func wp2Server(t *testing.T) (*HandlerServer, func(typ string, roles ...string) 
 		tok, err := jwt.NewWithClaims(jwt.SigningMethodRS256, crypto.CustomClaims{
 			Type:             typ,
 			Roles:            roles,
-			RegisteredClaims: jwt.RegisteredClaims{Subject: "x", ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute))},
+			RegisteredClaims: jwt.RegisteredClaims{Subject: "x", Issuer: crypto.ExpectedIssuer, ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute))},
 		}).SignedString(key)
 		if err != nil {
 			t.Fatal(err)

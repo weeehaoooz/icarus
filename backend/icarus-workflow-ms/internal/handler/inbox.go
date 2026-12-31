@@ -16,7 +16,7 @@ func (s *HandlerServer) GetInboxHandler(w http.ResponseWriter, r *http.Request) 
 	claims := s.claimsFrom(r)
 	items, err := s.Repo.GetInboxItems(claims.Subject, claims.Roles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if items == nil {
@@ -89,7 +89,7 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 	newStepID := uuid.New().String()
 	newStep, err := s.Repo.DelegateStep(stepID, body.Comment, claims.Subject, *body.DelegateToUser, newStepID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delegate step: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delegate step", err)
 		return
 	}
 
@@ -150,7 +150,7 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 
 	inst, nextSteps, _, nextMsg, err := s.Repo.ActionStepAndProgress(stepID, newStatus, body.Comment, claims.Subject)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to action step: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to action step", err)
 		return
 	}
 

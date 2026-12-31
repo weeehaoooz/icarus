@@ -1,14 +1,26 @@
 package repository
 
 import (
-	"icarus-auth-ms/internal/models"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
+	"icarus-auth-ms/internal/models"
 	"time"
 )
 
+// HashRefreshToken returns the stored form of a refresh token: hex SHA-256.
+// Refresh tokens are random and high-entropy, so a plain hash is enough; the
+// plaintext is only ever returned to the client (Security WP6, F12). Every
+// function in this file takes the plaintext and hashes it, so callers don't.
+func HashRefreshToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
 // StoreRefreshToken inserts a new refresh token.
 func (r *SQLRepository) StoreRefreshToken(token string, userID int64, expiresAt time.Time) error {
+	token = HashRefreshToken(token)
 	if r.driver == "postgres" {
 		_, err := r.db.Exec(`INSERT INTO refresh_tokens (token, user_id, expires_at) VALUES ($1, $2, $3)`,
 			token, userID, expiresAt)
@@ -19,8 +31,9 @@ func (r *SQLRepository) StoreRefreshToken(token string, userID int64, expiresAt 
 	return err
 }
 
-// GetRefreshToken retrieves a refresh token.
+// GetRefreshToken retrieves a refresh token by its plaintext. The returned Token field is the hash.
 func (r *SQLRepository) GetRefreshToken(token string) (*models.RefreshToken, error) {
+	token = HashRefreshToken(token)
 	var t models.RefreshToken
 	if r.driver == "postgres" {
 		row := r.db.QueryRow(`SELECT token, user_id, expires_at, created_at FROM refresh_tokens WHERE token = $1`, token)
@@ -63,6 +76,7 @@ func (r *SQLRepository) GetRefreshToken(token string) (*models.RefreshToken, err
 
 // DeleteRefreshToken deletes a refresh token.
 func (r *SQLRepository) DeleteRefreshToken(token string) error {
+	token = HashRefreshToken(token)
 	if r.driver == "postgres" {
 		_, err := r.db.Exec(`DELETE FROM refresh_tokens WHERE token = $1`, token)
 		return err
@@ -80,4 +94,3 @@ func (r *SQLRepository) DeleteUserRefreshTokens(userID int64) error {
 	_, err := r.db.Exec(`DELETE FROM refresh_tokens WHERE user_id = ?`, userID)
 	return err
 }
-

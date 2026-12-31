@@ -9,6 +9,10 @@ global:
   # Dev mode: on an empty database auth-ms generates the admin password and prints
   # it once (scripts/k8s-local.sh logs auth-ms); it must be changed at first login.
   icarusEnv: dev
+  # Docker Desktop (kind) pod network, read from the nodes' spec.podCIDR (10.244.0.0/24,
+  # 10.244.1.0/24). nginx is the only proxy and overwrites X-Forwarded-For; trusting the
+  # whole pod range is fine locally, narrow it in shared environments.
+  trustedProxies: "10.244.0.0/16"
 
 authMs:
   image: {tag: local, pullPolicy: Always}

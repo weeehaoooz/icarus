@@ -151,7 +151,7 @@ func (m *TokenManager) VerifyToken(tokenStr string) (*CustomClaims, error) {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
 		return m.PublicKey, nil
-	})
+	}, jwt.WithIssuer(m.Issuer)) // Security WP6 (F12): reject tokens with another iss
 	if err != nil {
 		return nil, err
 	}

@@ -82,6 +82,10 @@ spec:
         env:
         - name: PORT
           value: {{ $v.service.port | quote }}
+        - name: ICARUS_TRUSTED_PROXIES
+          value: {{ $root.Values.global.trustedProxies | default "" | quote }}
+        - name: ICARUS_CORS_ORIGINS
+          value: {{ $root.Values.global.corsOrigins | default "" | quote }}
         {{- range $b.env }}
         - name: {{ .name }}
           value: {{ .value | quote }}

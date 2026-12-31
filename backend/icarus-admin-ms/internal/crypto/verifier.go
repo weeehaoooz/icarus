@@ -144,6 +144,9 @@ func (v *TokenVerifier) GetPublicKey() (*rsa.PublicKey, error) {
 	return nil, lastErr
 }
 
+// ExpectedIssuer is the iss claim auth-ms puts in every token it signs.
+const ExpectedIssuer = "icarus-auth-ms"
+
 func (v *TokenVerifier) VerifyToken(tokenStr string) (*CustomClaims, error) {
 	pubKey, err := v.GetPublicKey()
 	if err != nil {
@@ -155,7 +158,7 @@ func (v *TokenVerifier) VerifyToken(tokenStr string) (*CustomClaims, error) {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
 		return pubKey, nil
-	})
+	}, jwt.WithIssuer(ExpectedIssuer)) // Security WP6 (F12): only tokens auth-ms issued
 	if err != nil {
 		return nil, err
 	}

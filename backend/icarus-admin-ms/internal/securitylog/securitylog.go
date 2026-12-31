@@ -4,9 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"net/http"
 	"os"
-	"strings"
 	"sync"
 	"time"
 )
@@ -155,23 +153,4 @@ func (l *Logger) Close() error {
 		return l.fileWriter.Close()
 	}
 	return nil
-}
-
-// GetClientIP extracts client IP address from HTTP request headers or remote address.
-func GetClientIP(r *http.Request) string {
-	if r == nil {
-		return ""
-	}
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		parts := strings.Split(xff, ",")
-		return strings.TrimSpace(parts[0])
-	}
-	if xreal := r.Header.Get("X-Real-IP"); xreal != "" {
-		return strings.TrimSpace(xreal)
-	}
-	addr := r.RemoteAddr
-	if idx := strings.LastIndex(addr, ":"); idx != -1 {
-		return addr[:idx]
-	}
-	return addr
 }

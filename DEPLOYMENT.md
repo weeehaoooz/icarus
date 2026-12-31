@@ -41,7 +41,7 @@ scripts/k8s-local.sh down --purge-data --dry-run   # show what a full wipe would
 - Self-registration is off. Set `ICARUS_ALLOW_SELF_REGISTRATION=true` via `authMs.extraEnv` to enable it.
 
 ## 5. Shared environment (EKS, planned)
-Same chart, with: images in ECR (or GHCR), `ingress.enabled: true` with `className: alb` (AWS Load Balancer Controller) in front of the frontend Service, an EBS-backed StorageClass for the PVCs, and TLS. Do not deploy a shared environment before Security WP7 (signing key from a Secret); WP2–WP4 are done.
+Same chart, with: images in ECR (or GHCR), `ingress.enabled: true` with `className: alb` (AWS Load Balancer Controller) in front of the frontend Service, an EBS-backed StorageClass for the PVCs, and TLS. Do not deploy a shared environment before Security WP7 (signing key from a Secret); WP2–WP6 are done.
 
 First admin outside dev: leave `global.icarusEnv` empty and create the bootstrap Secret before installing, or auth-ms refuses to start:
 
@@ -49,5 +49,12 @@ First admin outside dev: leave `global.icarusEnv` empty and create the bootstrap
 kubectl --context <ctx> -n icarus create secret generic icarus-bootstrap-admin --from-literal=password='<12+ chars>'
 helm upgrade --install icarus helm/icarus --set bootstrapAdmin.existingSecret=icarus-bootstrap-admin ...
 ```
+
+WP6 settings for a shared environment:
+- `global.trustedProxies`: the frontend (nginx) pod range only. Behind an ALB, nginx's `$remote_addr` is the ALB, so also give nginx `set_real_ip_from <VPC CIDR>` and `real_ip_header X-Forwarded-For` (not done yet), or every client shows as the ALB's IP and shares one rate-limit bucket.
+- `global.corsOrigins`: leave empty while the console is same-origin; list exact origins only for other browser apps.
+- LDAP must be `ldaps://` or StartTLS-capable; `ICARUS_LDAP_INSECURE_DEV` is for local testing only.
+- Upgrading past WP6 deletes all refresh tokens once (they are now stored hashed): every user signs in again.
+- Error responses carry a `request_id`; find the detail with `grep request_id=<id>` in that service's logs.
 
 The admin must change that password at first login. auth-ms also refuses to start while `admin` still accepts `admin123`; to fix an existing database, supply the Secret and restart, which replaces the password and revokes that account's sessions.

@@ -205,7 +205,7 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 				userID, createErr := s.Repo.CreateUser(ldapUser.Username, ldapUser.Email, ldapUser.FirstName, ldapUser.LastName, string(hashedBytes))
 				if createErr != nil {
-					s.respondWithError(w, http.StatusInternalServerError, "failed to provision LDAP user: "+createErr.Error())
+					s.serverError(w, r, http.StatusInternalServerError, "failed to provision LDAP user", createErr)
 					return
 				}
 

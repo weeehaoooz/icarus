@@ -67,7 +67,7 @@ func (s *HandlerServer) AdminListModulesHandler(w http.ResponseWriter, r *http.R
 
 	modules, err := s.Repo.ListModules()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -124,7 +124,7 @@ func (s *HandlerServer) AdminCreateModuleHandler(w http.ResponseWriter, r *http.
 
 	var req AdminModuleSaveRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		s.serverError(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
 
@@ -161,7 +161,7 @@ func (s *HandlerServer) AdminCreateModuleHandler(w http.ResponseWriter, r *http.
 
 	allRoles := append(req.DefaultRoles, req.AppCentricRoles...)
 	if err := s.Repo.RegisterModule(&module, permissions, allRoles); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -198,7 +198,7 @@ func (s *HandlerServer) AdminUpdateModuleHandler(w http.ResponseWriter, r *http.
 
 	var req AdminModuleSaveRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		s.serverError(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
 
@@ -224,7 +224,7 @@ func (s *HandlerServer) AdminUpdateModuleHandler(w http.ResponseWriter, r *http.
 
 	allRoles := append(req.DefaultRoles, req.AppCentricRoles...)
 	if err := s.Repo.RegisterModule(&module, permissions, allRoles); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -260,13 +260,13 @@ func (s *HandlerServer) AdminGetModuleManifestHandler(w http.ResponseWriter, r *
 
 	module, err := s.Repo.GetModuleByCode(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusNotFound, "module not found: "+err.Error())
+		s.serverError(w, r, http.StatusNotFound, "module not found", err)
 		return
 	}
 
 	permissions, err := s.Repo.GetPermissionsByModuleID(module.ID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get permissions: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get permissions", err)
 		return
 	}
 
@@ -325,7 +325,7 @@ func (s *HandlerServer) AdminDeleteModuleHandler(w http.ResponseWriter, r *http.
 	}
 
 	if err := s.Repo.DeleteModule(id); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 

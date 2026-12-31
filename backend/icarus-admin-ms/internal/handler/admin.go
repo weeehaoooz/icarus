@@ -59,7 +59,7 @@ func (s *HandlerServer) ModuleAccessRequired(next http.HandlerFunc) http.Handler
 				Status:         securitylog.StatusFailure,
 				Details:        map[string]interface{}{"reason": "invalid token: " + err.Error()},
 			})
-			s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+			s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 			return
 		}
 

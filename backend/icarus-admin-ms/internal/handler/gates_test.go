@@ -35,6 +35,7 @@ func wp3Server(t *testing.T) (*HandlerServer, func(crypto.CustomClaims) string) 
 	s := &HandlerServer{Verifier: crypto.NewTokenVerifier(certs.URL), SecLogger: securitylog.NewLogger("test")}
 	sign := func(c crypto.CustomClaims) string {
 		c.Subject = "someone"
+		c.Issuer = crypto.ExpectedIssuer
 		c.ExpiresAt = jwt.NewNumericDate(time.Now().Add(time.Minute))
 		tok, err := jwt.NewWithClaims(jwt.SigningMethodRS256, c).SignedString(key)
 		if err != nil {

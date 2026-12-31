@@ -25,7 +25,7 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 
 	var req OnboardModuleRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+		s.serverError(w, r, http.StatusBadRequest, "invalid request body", err)
 		return
 	}
 
@@ -71,7 +71,7 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 	allRoles := append(req.DefaultRoles, req.AppCentricRoles...)
 	err := s.Repo.RegisterModule(&module, permissions, allRoles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to persist module locally: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to persist module locally", err)
 		return
 	}
 
@@ -79,13 +79,13 @@ func (s *HandlerServer) OnboardModuleHandler(w http.ResponseWriter, r *http.Requ
 	authSyncURL := fmt.Sprintf("%s/api/v1/internal/modules/sync", s.AuthMSURL)
 	syncPayload, err := json.Marshal(req)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to marshal sync request: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to marshal sync request", err)
 		return
 	}
 
 	resp, err := s.Internal.Post(authSyncURL, "application/json", bytes.NewBuffer(syncPayload))
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to synchronize with auth-ms: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to synchronize with auth-ms", err)
 		return
 	}
 	defer resp.Body.Close()

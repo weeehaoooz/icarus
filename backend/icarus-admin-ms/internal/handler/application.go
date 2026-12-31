@@ -20,7 +20,7 @@ func (s *HandlerServer) AdminListApplicationsHandler(w http.ResponseWriter, r *h
 
 	apps, err := s.Repo.ListApplications()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -55,7 +55,7 @@ func (s *HandlerServer) AdminCreateApplicationHandler(w http.ResponseWriter, r *
 			s.respondWithError(w, http.StatusConflict, "application code already exists")
 			return
 		}
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -92,7 +92,7 @@ func (s *HandlerServer) AdminUpdateApplicationHandler(w http.ResponseWriter, r *
 
 	req.ID = id
 	if err := s.Repo.UpdateApplication(&req); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -135,7 +135,7 @@ func (s *HandlerServer) AdminDeleteApplicationHandler(w http.ResponseWriter, r *
 	}
 
 	if err := s.Repo.DeleteApplication(id); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -173,7 +173,7 @@ func (s *HandlerServer) AdminListModuleApplicationsHandler(w http.ResponseWriter
 
 	apps, err := s.Repo.ListModuleApplications(moduleID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -212,7 +212,7 @@ func (s *HandlerServer) AdminOnboardApplicationHandler(w http.ResponseWriter, r 
 	}
 
 	if err := s.Repo.OnboardApplicationToModule(moduleID, req.AppCode); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -249,7 +249,7 @@ func (s *HandlerServer) AdminOffboardApplicationHandler(w http.ResponseWriter, r
 	}
 
 	if err := s.Repo.OffboardApplicationFromModule(moduleID, appCode); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 

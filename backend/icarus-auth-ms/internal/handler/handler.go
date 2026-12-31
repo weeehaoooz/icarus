@@ -97,8 +97,9 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		r, reqID := withRequestID(w, r)
 		next.ServeHTTP(w, r)
-		log.Printf("[Auth MS] %s %s %s - %s", r.Method, r.URL.Path, r.Proto, time.Since(start))
+		log.Printf("[Auth MS] %s %s %s - %s request_id=%s", r.Method, r.URL.Path, r.Proto, time.Since(start), reqID)
 	})
 }
 
@@ -112,18 +113,13 @@ func (s *HandlerServer) respondWithJSON(w http.ResponseWriter, status int, paylo
 
 // Helper to send JSON errors
 func (s *HandlerServer) respondWithError(w http.ResponseWriter, status int, message string) {
-	s.respondWithJSON(w, status, map[string]string{"error": message})
+	s.writeError(w, status, message)
 }
 
 // CORSMiddleware handles cross-origin requests from the frontend CRM.
 func (s *HandlerServer) CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusOK)
+		if applyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
 			return
 		}
 

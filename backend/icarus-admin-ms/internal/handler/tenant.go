@@ -18,7 +18,7 @@ func (s *HandlerServer) AdminListTenantsHandler(w http.ResponseWriter, r *http.R
 
 	tenants, err := s.Repo.ListTenants()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -56,7 +56,7 @@ func (s *HandlerServer) AdminCreateTenantHandler(w http.ResponseWriter, r *http.
 			s.respondWithError(w, http.StatusConflict, "tenant code already exists")
 			return
 		}
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -93,7 +93,7 @@ func (s *HandlerServer) AdminUpdateTenantHandler(w http.ResponseWriter, r *http.
 
 	req.ID = id
 	if err := s.Repo.UpdateTenant(&req); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
@@ -136,7 +136,7 @@ func (s *HandlerServer) AdminDeleteTenantHandler(w http.ResponseWriter, r *http.
 	}
 
 	if err := s.Repo.DeleteTenant(id); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 
