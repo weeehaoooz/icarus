@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Spike: drive the Authorization Code + PKCE login as a user against the icarus realm and print the decoded access token.
 Usage: login-test.py <user> <scope string>   e.g. login-test.py alice "openid organization:acme tenant-acme"
-Needs the port-forward on :8180 and the password in $TMPDIR/spike-user-pass (or the file named by SPIKE_PASS_FILE)."""
-import base64, hashlib, html, http.cookiejar, json, os, re, secrets, sys, urllib.parse, urllib.request
+Needs the port-forward on :8180 and the password in $TMPDIR/spike-user-pass (or the file named by SPIKE_PASS_FILE).
+MFA (mfa-enforce.sh): enrols TOTP on a test user's first login and keeps the secret in $TMPDIR/spike-totp-<user>."""
+import base64, hashlib, hmac, html, http.cookiejar, json, os, re, secrets, struct, sys, time, urllib.parse, urllib.request
 KC = "http://localhost:8180/realms/icarus/protocol/openid-connect"; CLIENT = "icarus-console"; REDIR = "http://localhost:4280/callback"
 user, scope = sys.argv[1], sys.argv[2]
 pw = open(os.environ.get("SPIKE_PASS_FILE") or os.path.join(os.environ.get("TMPDIR", "/tmp"), "spike-user-pass")).read().strip()
+totp_file = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"spike-totp-{user}")
+def totp(secret):  # Keycloak defaults: HMAC-SHA1, 6 digits, 30 s
+    d = hmac.new(secret.encode(), struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest(); o = d[-1] & 15
+    return f"{(struct.unpack('>I', d[o:o+4])[0] & 0x7fffffff) % 1000000:06d}"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
 op = urllib.request.build_opener(NoRedirect)
@@ -23,13 +28,30 @@ q = urllib.parse.urlencode(dict(client_id=CLIENT, response_type="code", redirect
 page = call(urllib.request.Request(f"{KC}/auth?{q}")).read().decode()
 # Username-first flow (passkeys enabled): step 1 posts the username, step 2 the password.
 resp = None
-for step in range(4):
+for step in range(6):
     m = re.search(r'action="([^"]+)"', page)
     if not m: sys.exit("no form; page said: " + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))[-300:])
-    fields = {"username": user} if 'name="password"' not in page else {"password": pw}
-    if 'name="username"' in page and 'name="password"' in page: fields = {"username": user, "password": pw}
+    secret = re.search(r'name="totpSecret" value="([^"]+)"', page)
+    if secret:  # forced enrolment
+        secret = html.unescape(secret.group(1))
+        with os.fdopen(os.open(totp_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: f.write(secret)
+        print("mfa: forced to enrol TOTP", file=sys.stderr)
+        fields = {"totp": totp(secret), "totpSecret": secret, "userLabel": "login-test"}
+    elif 'name="otp"' in page:
+        if not os.path.exists(totp_file): sys.exit("mfa: asked for a TOTP code and no stored secret for " + user)
+        print("mfa: asked for TOTP code", file=sys.stderr)
+        time.sleep(30 - time.time() % 30 + 1)  # a code cannot be reused, so take a fresh one
+        fields = {"otp": os.environ.get("SPIKE_OTP") or totp(open(totp_file).read())}
+    else:
+        fields = {"username": user} if 'name="password"' not in page else {"password": pw}
+        if 'name="username"' in page and 'name="password"' in page: fields = {"username": user, "password": pw}
     resp = call(urllib.request.Request(html.unescape(m.group(1)), urllib.parse.urlencode(fields).encode()))
     loc = resp.headers.get("Location", "")
+    if loc.startswith(REDIR): break
+    # follow Keycloak's own redirects (required actions) before reading the next form
+    while loc:
+        resp = call(urllib.request.Request(loc)); loc = resp.headers.get("Location", "")
+        if loc.startswith(REDIR): break
     if loc.startswith(REDIR): break
     page = resp.read().decode()
 else:

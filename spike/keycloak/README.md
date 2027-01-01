@@ -23,6 +23,7 @@ All commands run from `icarus/spike/keycloak/`. Versions are the ones tested: Ke
 5. **Realm, tenants, clients, test users:** `./setup-realm.sh` (idempotent; 201 = created, 409 = already there). Creates realm `icarus` (Organizations on, 300 s access tokens), tenants `acme` and `globex`, module clients `icarus-auth-ms` and `icarus-workflow-ms`, the public `icarus-console` client (PKCE S256), users `alice` and `bob`, tenant roles and scopes, and the `icarus-adapter` service account (with the `kc-admin-api` scope, required since Keycloak 26.8.2).
 6. **LDAP:** `./ldap-setup.sh` (OpenLDAP + user `carol` + federation provider `spike-ldap`).
 7. **MFA test user:** `./mfa-setup.sh` (user `dave` with TOTP and passkey enrolment pending, login events on).
+8. **Enforce MFA:** `./mfa-enforce.sh` (idempotent). Password logins must also pass TOTP, users without it are made to enrol, passkey logins skip TOTP, and the password grant on the realm's `admin-cli` is off. `login-test.py` enrols and answers TOTP for test users, keeping secrets in `$TMPDIR/spike-totp-<user>`; if those files are lost, delete the user's `otp` credential to enrol again.
 
 ## Where the secrets are
 Nothing secret is in the repo. Generated values live in `$TMPDIR` (files named `spike-*`) or in the cluster:
@@ -44,10 +45,10 @@ After a Docker Desktop restart the pods come back on their own and the realm per
 Only when the spike is finished. `kubectl --context docker-desktop delete namespace keycloak-spike` removes the workloads. The Operator's cluster-scoped objects stay behind: the four CRDs (`*.k8s.keycloak.org`) and the `keycloak*` ClusterRoles and ClusterRoleBindings.
 
 ## Checks still to do
-1. **Passkey and TOTP login (needs a browser).** Open `http://localhost:8180/realms/icarus/account`, log in as `dave`, enrol an authenticator app and a passkey, then log out and in again with each. Read the result back (admin token from the master realm):
+1. **Passkey and TOTP login (needs a browser). Passed 2027-01-02.** To repeat: Open `http://localhost:8180/realms/icarus/account`, log in as `dave`, enrol an authenticator app and a passkey, then log out and in again with each. Read the result back (admin token from the master realm):
    - credentials: `GET /admin/realms/icarus/users/<dave-id>/credentials` should list `otp` and `webauthn-passwordless` next to `password`;
    - events: `GET /admin/realms/icarus/events?user=<dave-id>` should show `UPDATE_TOTP`, `UPDATE_CREDENTIAL` and successful `LOGIN` events.
-   - Also decide whether MFA is forced for everyone (the default flow only asks for TOTP when it is configured) and what the recovery path is for a lost device.
+   - MFA is now forced for everyone (step 8). Still to decide: the recovery path for a lost device, and whether first-time enrolment may rely on the password alone.
 2. **Admin console lockdown config.** Detection is shown (admin events name the actor). Still to try: block `/admin` and the master realm from anything except a break-glass path (ingress or NetworkPolicy), replace `temp-admin` with a named break-glass account, and an alert on any admin event whose actor is not `icarus-adapter`.
 3. **LDAP user disabled or removed.** Disable `carol` in LDAP and check what Keycloak does before and after a sync or her next login, and whether her existing tokens and sessions die.
 4. **Session and token kill on disable.** `EnsureUser` sets `enabled=false` but does not end sessions; test `POST /users/<id>/logout`, and measure how long an issued access token stays usable after a revoke (300 s by design).

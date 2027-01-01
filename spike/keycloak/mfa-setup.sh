@@ -10,7 +10,7 @@ H="Authorization: Bearer $TOK"; R=$KC/admin/realms/icarus
 F=${TMPDIR:-/tmp}/spike-dave-pass; [ -s "$F" ] || openssl rand -hex 8 > "$F"
 # Realm: login events on; passkeys (passwordless WebAuthn) require user verification
 curl -sf -H "$H" $R | jq '.eventsEnabled=true|.eventsExpiration=86400|.enabledEventTypes=["LOGIN","LOGIN_ERROR","UPDATE_TOTP","UPDATE_CREDENTIAL","CUSTOM_REQUIRED_ACTION"]
-  |.webAuthnPolicyPasswordlessUserVerificationRequirement="required"|.webAuthnPolicyPasswordlessRpEntityName="Icarus"' \
+  |.webAuthnPolicyPasswordlessPasskeysEnabled=true|.webAuthnPolicyPasswordlessUserVerificationRequirement="required"|.webAuthnPolicyPasswordlessRpEntityName="Icarus"' \
   | curl -s -o /dev/null -w 'realm policy: %{http_code}\n' -X PUT -H "$H" -H 'Content-Type: application/json' -d @- $R
 body=$(jq -nc --rawfile p "$F" '{username:"dave",email:"dave@acme.example",enabled:true,emailVerified:true,firstName:"Dave",lastName:"Spike",
   credentials:[{type:"password",value:($p|rtrimstr("\n")),temporary:false}],requiredActions:["CONFIGURE_TOTP","webauthn-register-passwordless"]}')
