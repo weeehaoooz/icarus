@@ -11,6 +11,19 @@ totp_file = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"spike-totp-{user}")
 def totp(secret):  # Keycloak defaults: HMAC-SHA1, 6 digits, 30 s
     d = hmac.new(secret.encode(), struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest(); o = d[-1] & 15
     return f"{(struct.unpack('>I', d[o:o+4])[0] & 0x7fffffff) % 1000000:06d}"
+def as_form(page):
+    """A Keycloakify theme draws forms in the browser; rebuild the fields this script reads from window.kcContext."""
+    pid = re.search(r'"pageId": "([^"]+)"', page)
+    if not pid: return page
+    pid = pid.group(1); get = lambda k: (re.search(r'"%s": "((?:[^"\\]|\\.)*)"' % k, page) or [None, ""])[1].replace("\\/", "/")
+    out = f'<form action="{html.escape(get("loginAction"))}">'
+    if pid == "login-config-totp": out += f'<input name="totpSecret" value="{html.escape(get("totpSecret"))}">'
+    elif pid == "login-otp": out += '<input name="otp">'
+    elif pid == "login-password": out += '<input name="password">'
+    elif pid == "login-username": out += '<input name="username">'
+    elif pid == "login": out += '<input name="username"><input name="password">'
+    else: sys.exit("unhandled themed page: " + pid)
+    return out
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
 op = urllib.request.build_opener(NoRedirect)
@@ -29,6 +42,7 @@ page = call(urllib.request.Request(f"{KC}/auth?{q}")).read().decode()
 # Username-first flow (passkeys enabled): step 1 posts the username, step 2 the password.
 resp = None
 for step in range(6):
+    page = as_form(page)
     m = re.search(r'action="([^"]+)"', page)
     if not m: sys.exit("no form; page said: " + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))[-300:])
     secret = re.search(r'name="totpSecret" value="([^"]+)"', page)

@@ -25,6 +25,8 @@ All commands run from `icarus/spike/keycloak/`. Versions are the ones tested: Ke
 7. **MFA test user:** `./mfa-setup.sh` (user `dave` with TOTP and passkey enrolment pending, login events on).
 8. **Enforce MFA:** `./mfa-enforce.sh` (idempotent). Password logins must also pass TOTP, users without it are made to enrol, passkey logins skip TOTP, and the password grant on the realm's `admin-cli` is off. `login-test.py` enrols and answers TOTP for test users, keeping secrets in `$TMPDIR/spike-totp-<user>`; if those files are lost, delete the user's `otp` credential to enrol again.
 
+9. **Coras Labs screens:** from `icarus/themes/coras-labs/`, run `./deploy.sh` (builds a themed image, loads it into the node and rolls it out), restart the port-forward, then `./select-theme.sh`. Screens are drawn in the browser, so `login-test.py` reads `window.kcContext` for the form data.
+
 ## Where the secrets are
 Nothing secret is in the repo. Generated values live in `$TMPDIR` (files named `spike-*`) or in the cluster:
 - Keycloak admin (`temp-admin`): `kubectl --context docker-desktop -n keycloak-spike get secret icarus-keycloak-initial-admin -o jsonpath='{.data.password}' | base64 -d`
