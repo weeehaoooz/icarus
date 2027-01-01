@@ -19,9 +19,22 @@ type Assignment struct {
 
 func (a Assignment) Key() string { return a.UserID + "|" + a.Tenant + "|" + a.Module + "|" + a.Role }
 
+// User is the identity Icarus governs. ID is Icarus's immutable public_id and must equal the provider's user ID (the token `sub`).
+type User struct {
+	ID        string `json:"id"`
+	Username  string `json:"username"`
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Enabled   bool   `json:"enabled"`
+}
+
 // Provider is the narrow interface. All methods must be idempotent: applying twice equals applying once.
 type Provider interface {
 	EnsureTenant(ctx context.Context, tenant string) error
+	ListTenants(ctx context.Context) ([]string, error)
+	// EnsureUser creates the user with u.ID if missing, otherwise updates profile and enabled state. It never touches credentials.
+	EnsureUser(ctx context.Context, u User) error
 	Grant(ctx context.Context, a Assignment) error
 	Revoke(ctx context.Context, a Assignment) error
 	// ListAssignments returns every tenant-scoped role assignment on the given modules (for drift detection).

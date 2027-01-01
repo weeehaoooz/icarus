@@ -293,3 +293,60 @@ func (c *Client) ListAssignments(ctx context.Context, modules []string) ([]idp.A
 	}
 	return out, nil
 }
+
+// ListTenants returns the aliases of all organizations.
+func (c *Client) ListTenants(ctx context.Context) ([]string, error) {
+	var orgs []idName
+	if _, err := c.do(ctx, http.MethodGet, "/organizations?max=1000", nil, &orgs); err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(orgs))
+	for _, o := range orgs {
+		out = append(out, o.Alias)
+	}
+	return out, nil
+}
+
+// EnsureUser creates the user with the given ID, or updates profile and enabled state if it exists.
+// Creation goes through partialImport because POST /users ignores a supplied id, and the id must equal Icarus's public_id
+// so that the token `sub` never changes. Credentials are never touched here.
+func (c *Client) EnsureUser(ctx context.Context, u idp.User) error {
+	var cur map[string]any
+	st, err := c.do(ctx, http.MethodGet, "/users/"+url.PathEscape(u.ID), nil, &cur, http.StatusNotFound)
+	if err != nil {
+		return err
+	}
+	if st == http.StatusNotFound {
+		var res struct {
+			Added   int `json:"added"`
+			Skipped int `json:"skipped"`
+		}
+		_, err := c.do(ctx, http.MethodPost, "/partialImport", map[string]any{
+			"ifResourceExists": "SKIP",
+			"users": []map[string]any{{"id": u.ID, "username": u.Username, "email": u.Email, "firstName": u.FirstName,
+				"lastName": u.LastName, "enabled": u.Enabled, "emailVerified": true}},
+		}, &res)
+		if err != nil {
+			return err
+		}
+		if res.Added != 1 {
+			return fmt.Errorf("keycloak: user %s not created (username or email already used by another user?)", u.Username)
+		}
+		return nil
+	}
+	changed := false
+	set := func(k string, v any) {
+		if cur[k] != v {
+			cur[k], changed = v, true
+		}
+	}
+	set("email", u.Email)
+	set("firstName", u.FirstName)
+	set("lastName", u.LastName)
+	set("enabled", u.Enabled)
+	if !changed {
+		return nil
+	}
+	_, err = c.do(ctx, http.MethodPut, "/users/"+url.PathEscape(u.ID), cur, nil)
+	return err
+}

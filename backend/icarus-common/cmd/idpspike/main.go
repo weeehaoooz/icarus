@@ -2,6 +2,9 @@
 //
 //	idpspike grant|revoke <username> <tenant> <module> <role>
 //	idpspike list <module>...
+//	idpspike sync <state.json> [--apply] [--max-revokes N] [--force] <module>...
+//	    state.json: {"tenants":["acme"],"users":[{"id","username","email","first_name","last_name","enabled"}],
+//	                 "assignments":[{"user_id","tenant","module","role"}]}; dry run unless --apply
 //	idpspike drift <desired.json> <module>...     (desired.json: [{"user":"alice","tenant":"acme","module":"icarus-auth-ms","role":"admin"}])
 //
 // Env: KC_URL (default http://localhost:8180), KC_REALM (icarus), KC_CLIENT_ID (icarus-adapter), KC_CLIENT_SECRET (required).
@@ -52,6 +55,33 @@ func main() {
 		as, err := kc.ListAssignments(ctx, args)
 		check(err)
 		print(as)
+	case "sync":
+		var state idp.State
+		opts := idp.Options{}
+		var files []string
+		for i := 0; i < len(args); i++ {
+			switch args[i] {
+			case "--apply":
+				opts.Apply = true
+			case "--force":
+				opts.Force = true
+			case "--max-revokes":
+				i++
+				fmt.Sscan(args[i], &opts.MaxRevokes)
+			default:
+				files = append(files, args[i])
+			}
+		}
+		if len(files) < 2 {
+			fail("need <state.json> <module>...")
+		}
+		raw, err := os.ReadFile(files[0])
+		check(err)
+		check(json.Unmarshal(raw, &state))
+		opts.Modules = files[1:]
+		rep, err := idp.Reconcile(ctx, kc, state, opts)
+		print(rep)
+		check(err)
 	case "drift":
 		if len(args) < 2 {
 			fail("need <desired.json> <module>...")
