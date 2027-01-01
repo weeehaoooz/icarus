@@ -1,0 +1,27 @@
+# Spike only: throwaway OpenLDAP with one test user (carol) loaded by ldap-setup.sh. Admin password comes from Secret ldap-admin.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ldap, namespace: keycloak-spike}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: ldap}}
+  template:
+    metadata: {labels: {app: ldap}}
+    spec:
+      enableServiceLinks: false   # a Service named "ldap" would inject LDAP_PORT=tcp://..., which breaks slapd
+      containers:
+        - name: openldap
+          image: osixia/openldap:1.5.0
+          env:
+            - {name: LDAP_ORGANISATION, value: Icarus Spike}
+            - {name: LDAP_DOMAIN, value: icarus.local}
+            - {name: LDAP_ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: ldap-admin, key: password}}}
+          ports: [{containerPort: 389}]
+          resources: {requests: {memory: 64Mi, cpu: 50m}, limits: {memory: 256Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: ldap, namespace: keycloak-spike}
+spec:
+  selector: {app: ldap}
+  ports: [{port: 389}]

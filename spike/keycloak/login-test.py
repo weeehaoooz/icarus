@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Spike: drive the Authorization Code + PKCE login as a user against the icarus realm and print the decoded access token.
 Usage: login-test.py <user> <scope string>   e.g. login-test.py alice "openid organization:acme tenant-acme"
-Needs the port-forward on :8180 and the password in $TMPDIR/spike-user-pass."""
+Needs the port-forward on :8180 and the password in $TMPDIR/spike-user-pass (or the file named by SPIKE_PASS_FILE)."""
 import base64, hashlib, html, http.cookiejar, json, os, re, secrets, sys, urllib.parse, urllib.request
 KC = "http://localhost:8180/realms/icarus/protocol/openid-connect"; CLIENT = "icarus-console"; REDIR = "http://localhost:4280/callback"
 user, scope = sys.argv[1], sys.argv[2]
-pw = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "spike-user-pass")).read().strip()
+pw = open(os.environ.get("SPIKE_PASS_FILE") or os.path.join(os.environ.get("TMPDIR", "/tmp"), "spike-user-pass")).read().strip()
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
 op = urllib.request.build_opener(NoRedirect)
