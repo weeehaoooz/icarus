@@ -1,32 +1,27 @@
-# Build Stage
-FROM golang:1.26.3-alpine AS builder
+# syntax=docker/dockerfile:1
+# icarus-auth-ms: static Go binary on a distroless, non-root runtime image.
+# Build from backend/ (it needs ../icarus-common):  docker build -f icarus-auth-ms/Dockerfile -t icarus-auth-ms:local .
+
+FROM golang:1.26-alpine AS builder
+# go.mod has "replace icarus-common => ../icarus-common", so keep that layout.
+WORKDIR /src/icarus-auth-ms
+COPY icarus-common/go.mod icarus-common/go.sum /src/icarus-common/
+COPY icarus-auth-ms/go.mod icarus-auth-ms/go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY icarus-common /src/icarus-common
+COPY icarus-auth-ms .
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/auth-server ./cmd/auth-server
+# Writable state lives only in these directories (mount volumes over them).
+RUN mkdir -p /app/data /app/keys
+
+FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
-
-# Copy and download dependencies
-COPY go.mod go.sum ./
-RUN go mod download
-
-# Copy source code and build statically compiled binary
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o auth-server cmd/auth-server/main.go
-
-# Production Stage
-FROM alpine:3.19
-WORKDIR /app
-
-# Create required directories for keys and SQLite database
-RUN mkdir -p /app/keys /app/data
-
-# Copy the compiled binary
-COPY --from=builder /app/auth-server .
-
-# Expose the service port
+COPY --from=builder /out/auth-server /app/auth-server
+COPY --from=builder --chown=65532:65532 /app/ /app/
+USER 65532:65532
+ENV PORT=8080 \
+    KEYS_DIR=/app/keys \
+    DATABASE_PATH=/app/data/auth.db
 EXPOSE 8080
-
-# Environment defaults
-ENV PORT=8080
-ENV KEYS_DIR=/app/keys
-ENV DATABASE_PATH=/app/data/auth.db
-
-# Run the server
-CMD ["./auth-server"]
+ENTRYPOINT ["/app/auth-server"]

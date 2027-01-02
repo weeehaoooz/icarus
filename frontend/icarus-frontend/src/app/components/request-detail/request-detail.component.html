@@ -1,10 +1,13 @@
-<section class="request-detail animate-fade-in">
+<section class="request-detail">
   <!-- Clean Page Header -->
   <header class="page-header">
     <div class="header-nav">
       <button
         type="button"
-        class="btn-back-link"
+        talosButton
+        variant="ghost"
+        size="sm"
+        class="back-link"
         (click)="goBack()"
         aria-label="Back to requests"
       >
@@ -21,13 +24,15 @@
               <h1>Request <code>{{ (cart()?.id || instanceId()).slice(0, 8) }}…</code></h1>
               <button
                 type="button"
-                class="btn-copy-id"
+                talosButton
+                variant="outline"
+                size="xs"
                 (click)="copyId(cart()?.id || instanceId())"
                 [attr.aria-label]="copiedId() ? 'Copied' : 'Copy request ID'"
-                title="Copy full Request ID"
+                talosTooltip="Copy full Request ID"
               >
                 @if (copiedId()) {
-                  <svg lucideCheck [size]="13" class="text-success" aria-hidden="true"></svg>
+                  <svg lucideCheck [size]="13" class="icon-success" aria-hidden="true"></svg>
                   <span>Copied</span>
                 } @else {
                   <svg lucideCopy [size]="13" aria-hidden="true"></svg>
@@ -44,7 +49,7 @@
               @if (cart()?.submitted_at) {
                 Submitted {{ cart()?.submitted_at | date:'dd MMM yyyy, HH:mm' }}
                 @if (cart()?.requester_id) {
-                  by <strong class="text-contrast">{{ cart()!.requester_id }}</strong>
+                  by <strong class="text-contrast">{{ cart()!.requester_name || cart()!.requester_id }}</strong>
                 }
               } @else if (cart()?.created_at) {
                 Created {{ cart()?.created_at | date:'dd MMM yyyy, HH:mm' }}
@@ -62,9 +67,10 @@
               size="sm"
               (click)="refresh()"
               [disabled]="isLoading()"
+              [spinning]="isLoading()"
               aria-label="Refresh request details"
             >
-              <svg lucideRotateCcw [size]="14" [class.spin]="isLoading()" aria-hidden="true"></svg>
+              <svg lucideRotateCcw [size]="14" aria-hidden="true"></svg>
               <span>Refresh</span>
             </button>
           </div>
@@ -75,12 +81,12 @@
 
   <!-- Feedback Alerts -->
   @if (actionSuccess()) {
-    <talos-alert severity="success" [dismissible]="true" (dismiss)="actionSuccess.set(null)" class="mb-4">
+    <talos-alert severity="success" [dismissible]="true" (dismiss)="actionSuccess.set(null)" class="page-alert">
       {{ actionSuccess() }}
     </talos-alert>
   }
   @if (actionError()) {
-    <talos-alert severity="error" [dismissible]="true" (dismiss)="actionError.set(null)" class="mb-4">
+    <talos-alert severity="error" [dismissible]="true" (dismiss)="actionError.set(null)" class="page-alert">
       {{ actionError() }}
     </talos-alert>
   }
@@ -89,12 +95,11 @@
   @if (isLoading()) {
     <div class="state-card">
       <div class="loading-state" aria-busy="true">
-        <div class="spinner" aria-hidden="true"></div>
-        <p>Loading request details & audit trail…</p>
+        <talos-spinner size="md" label="Loading request details & audit trail…" labelPosition="bottom" />
       </div>
     </div>
   } @else if (error()) {
-    <talos-alert severity="error" [dismissible]="false" class="mb-4">
+    <talos-alert severity="error" [dismissible]="false" class="page-alert">
       {{ error() }}
     </talos-alert>
     <div class="state-actions">
@@ -102,7 +107,7 @@
         <svg lucideArrowLeft [size]="15" aria-hidden="true"></svg>
         <span>Back to Requests</span>
       </button>
-      <button talosButton variant="outline" size="sm" (click)="refresh()" style="margin-left: 8px;">
+      <button talosButton variant="outline" size="sm" (click)="refresh()">
         <svg lucideRotateCcw [size]="14" aria-hidden="true"></svg>
         <span>Retry</span>
       </button>
@@ -113,7 +118,7 @@
       <!-- Left Column: Consolidated Request Details & Audit Trail -->
       <div class="main-column">
         <!-- 1. Consolidated Request Information (Justification + Roles) -->
-        <talos-card variant="elevated" [padding]="'none'" class="detail-card mb-4">
+        <talos-card variant="elevated" [padding]="'none'" class="detail-card">
           <talos-card-body>
             <div class="card-inner-padded">
               <!-- Card Header -->
@@ -123,7 +128,9 @@
                   <h2>Request Overview & Permissions</h2>
                 </div>
                 @if (cart()?.items && cart()!.items.length > 0) {
-                  <span class="badge-count">{{ cart()!.items.length }} {{ cart()!.items.length === 1 ? 'Role' : 'Roles' }}</span>
+                  <talos-chip size="sm" variant="outline" color="neutral">
+                    {{ cart()!.items.length }} {{ cart()!.items.length === 1 ? 'Role' : 'Roles' }}
+                  </talos-chip>
                 }
               </div>
 
@@ -138,7 +145,7 @@
               </div>
 
               <!-- Consolidated Section: Requested Roles -->
-              <div class="consolidated-subgroup mt-4">
+              <div class="consolidated-subgroup">
                 <span class="subgroup-label">Requested Roles & Permissions</span>
                 @if (!cart()?.items || cart()!.items.length === 0) {
                   <div class="empty-roles-box">
@@ -177,7 +184,7 @@
         </talos-card>
 
         <!-- 2. Audit Trail & Workflow Execution Log -->
-        <talos-card variant="elevated" [padding]="'none'" class="detail-card mb-4">
+        <talos-card variant="elevated" [padding]="'none'" class="detail-card">
           <talos-card-body>
             <div class="card-inner-padded">
               <div class="section-header">
@@ -191,8 +198,11 @@
                     <div class="role-filter-pills" role="group" aria-label="Filter audit trail by role">
                       <button
                         type="button"
-                        class="filter-pill"
-                        [class.active]="selectedRoleFilter() === 'ALL'"
+                        talosButton
+                        size="xs"
+                        [pill]="true"
+                        [variant]="selectedRoleFilter() === 'ALL' ? 'primary' : 'ghost'"
+                        [attr.aria-pressed]="selectedRoleFilter() === 'ALL'"
                         (click)="selectedRoleFilter.set('ALL')"
                       >
                         All Events
@@ -200,8 +210,11 @@
                       @for (r of availableRoleFilters(); track r.id) {
                         <button
                           type="button"
-                          class="filter-pill"
-                          [class.active]="selectedRoleFilter() === r.execution_id"
+                          talosButton
+                          size="xs"
+                          [pill]="true"
+                          [variant]="selectedRoleFilter() === r.execution_id ? 'primary' : 'ghost'"
+                          [attr.aria-pressed]="selectedRoleFilter() === r.execution_id"
                           (click)="selectedRoleFilter.set(r.execution_id!)"
                         >
                           {{ r.role_name }}
@@ -211,7 +224,7 @@
                   }
 
                   <talos-status-tag status="NEW" variant="subtle" size="sm">
-                    <svg lucideActivity [size]="12" style="margin-right: 4px;" aria-hidden="true"></svg>
+                    <svg lucideActivity [size]="12" class="tag-icon" aria-hidden="true"></svg>
                     {{ filteredEvents().length }} {{ filteredEvents().length === 1 ? 'Event' : 'Events' }}
                   </talos-status-tag>
                 </div>
@@ -219,31 +232,32 @@
 
               <!-- Deferred / Integrated Pending Approvers Notice (if active) -->
               @if ((cart()?.status === 'SUBMITTED' || cart()?.status === 'IN_PROGRESS') && cart()?.pending_steps && cart()!.pending_steps!.length > 0) {
-                <div class="pending-approvers-banner">
-                  <svg lucideClock [size]="15" class="banner-icon" aria-hidden="true"></svg>
-                  <div class="banner-content">
-                    <span class="banner-title">Awaiting Approval:</span>
-                    <div class="banner-assignees">
-                      @for (step of cart()!.pending_steps; track step.step_id) {
-                        <span class="assignee-token">
-                          {{ step.role_name }}:
-                          @if (step.assigned_to_user_id) {
-                            <span class="token-user">
-                              <svg lucideUser [size]="12" aria-hidden="true"></svg>
-                              {{ step.assigned_to_user_id }}
-                            </span>
-                          }
-                          @if (step.assigned_to_role) {
-                            <span class="token-role">
-                              <svg lucideUsers [size]="12" aria-hidden="true"></svg>
-                              {{ step.assigned_to_role }}
-                            </span>
-                          }
-                        </span>
-                      }
-                    </div>
+                <talos-alert
+                  severity="warning"
+                  size="sm"
+                  [title]="'Awaiting Approval'"
+                  class="pending-approvers-banner"
+                >
+                  <div class="banner-assignees">
+                    @for (step of cart()!.pending_steps; track step.step_id) {
+                      <span class="assignee-token">
+                        {{ step.role_name }}:
+                        @if (step.assigned_to_user_id) {
+                          <talos-chip size="sm" variant="subtle" color="primary">
+                            <svg lucideUser [size]="12" aria-hidden="true"></svg>
+                            {{ step.assigned_to_user_name || step.assigned_to_user_id }}
+                          </talos-chip>
+                        }
+                        @if (step.assigned_to_role) {
+                          <talos-chip size="sm" variant="subtle" color="purple">
+                            <svg lucideUsers [size]="12" aria-hidden="true"></svg>
+                            {{ step.assigned_to_role }}
+                          </talos-chip>
+                        }
+                      </span>
+                    }
                   </div>
-                </div>
+                </talos-alert>
               }
 
               <!-- Timeline Events -->
@@ -278,7 +292,7 @@
       <!-- Right Column: Prioritized Actions & Request Summary Sidebar -->
       <aside class="sidebar-column">
         <!-- 1. Prioritized Actions Card (ON TOP!) -->
-        <talos-card variant="elevated" [padding]="'none'" class="sidebar-card action-card-prioritized mb-4">
+        <talos-card variant="elevated" [padding]="'none'" class="sidebar-card action-card-prioritized">
           <talos-card-body>
             <div class="card-inner-padded">
               <div class="sidebar-card-header">
@@ -292,7 +306,7 @@
                     talosButton
                     variant="secondary"
                     size="sm"
-                    class="btn-full-width btn-bump"
+                    [fullWidth]="true"
                     [loading]="isActionLoading()"
                     [disabled]="isActionLoading()"
                     (click)="bumpRequest()"
@@ -305,7 +319,7 @@
                     talosButton
                     variant="outline"
                     size="sm"
-                    class="btn-full-width btn-withdraw"
+                    [fullWidth]="true"
                     [loading]="isActionLoading()"
                     [disabled]="isActionLoading()"
                     (click)="withdrawRequest()"
@@ -320,7 +334,7 @@
                     talosButton
                     variant="primary"
                     size="sm"
-                    class="btn-full-width"
+                    [fullWidth]="true"
                     (click)="resumeDraft()"
                   >
                     <svg lucideRotateCcw [size]="14" aria-hidden="true"></svg>
@@ -331,7 +345,7 @@
                     talosButton
                     variant="danger"
                     size="sm"
-                    class="btn-full-width"
+                    [fullWidth]="true"
                     [loading]="isActionLoading()"
                     [disabled]="isActionLoading()"
                     (click)="deleteRequest()"
@@ -346,7 +360,7 @@
                     talosButton
                     variant="danger"
                     size="sm"
-                    class="btn-full-width"
+                    [fullWidth]="true"
                     [loading]="isActionLoading()"
                     [disabled]="isActionLoading()"
                     (click)="deleteRequest()"
@@ -391,7 +405,7 @@
                     <span class="meta-label">Requester</span>
                     <span class="meta-value user-val">
                       <svg lucideUser [size]="13" aria-hidden="true"></svg>
-                      {{ cart()!.requester_id }}
+                      {{ cart()!.requester_name || cart()!.requester_id }}
                     </span>
                   </div>
                 }

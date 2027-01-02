@@ -8,12 +8,31 @@ import { DagPreviewComponent } from './dag-preview/dag-preview.component';
 import type { FormNode } from './dag-preview/dag-preview.component';
 
 // Talos UI
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
-import { TalosCheckboxDirective } from '@weeehaoooz/talos-ui/form/checkbox';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import {
+  TalosAutocompleteComponent,
+  TalosInputDirective,
+  TalosFormFieldComponent,
+  TalosCheckboxDirective,
+  TalosChipComponent,
+  SelectInputComponent,
+  OptionComponent
+} from '@talos-ui/angular/form';
+import { TalosAlertComponent, TalosSpinnerComponent } from '@talos-ui/angular/feedback';
+import {
+  TalosCardComponent,
+  TalosCardHeaderComponent,
+  TalosCardBodyComponent,
+  TalosCardAvatarDirective,
+  TalosCardActionsDirective
+} from '@talos-ui/angular/layout';
+import {
+  LucideArrowLeft,
+  LucideClipboardList,
+  LucideFileText,
+  LucidePlus,
+  LucideX
+} from '@lucide/angular';
 
 // Re-export so template can use the type indirectly.
 export type { FormNode };
@@ -30,13 +49,26 @@ interface BuilderRole {
     FormsModule,
     RouterLink,
     DagPreviewComponent,
-    TalosInputDirective,
     TalosButtonDirective,
+    TalosAutocompleteComponent,
+    TalosInputDirective,
+    TalosFormFieldComponent,
+    TalosCheckboxDirective,
+    TalosChipComponent,
     SelectInputComponent,
     OptionComponent,
-    TalosCheckboxDirective,
     TalosAlertComponent,
-    TalosFormFieldComponent
+    TalosSpinnerComponent,
+    TalosCardComponent,
+    TalosCardHeaderComponent,
+    TalosCardBodyComponent,
+    TalosCardAvatarDirective,
+    TalosCardActionsDirective,
+    LucideArrowLeft,
+    LucideClipboardList,
+    LucideFileText,
+    LucidePlus,
+    LucideX
   ],
   templateUrl: './workflow-builder.component.html',
   styleUrl: './workflow-builder.component.scss'
@@ -57,7 +89,6 @@ export class WorkflowBuilderComponent implements OnInit {
 
   readonly roles = signal<BuilderRole[]>([]);
   readonly users = signal<any[]>([]);
-  readonly activeDropdownId = signal<string | null>(null);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
   readonly error = signal<string | null>(null);
@@ -137,37 +168,11 @@ export class WorkflowBuilderComponent implements OnInit {
       });
   }
 
-  setActiveDropdown(nodeIdx: number, candidateIdx: number): void {
-    this.activeDropdownId.set(`${nodeIdx}-${candidateIdx}`);
-  }
-
-  clearActiveDropdown(): void {
-    setTimeout(() => {
-      this.activeDropdownId.set(null);
-    }, 150);
-  }
-
-  isDropdownActive(nodeIdx: number, candidateIdx: number): boolean {
-    return this.activeDropdownId() === `${nodeIdx}-${candidateIdx}`;
-  }
-
-  getFilteredUsers(query: string): any[] {
-    if (!query) {
-      return this.users();
-    }
-    const q = query.toLowerCase();
-    return this.users().filter(u =>
-      (u.username || '').toLowerCase().includes(q) ||
-      (u.first_name || '').toLowerCase().includes(q) ||
-      (u.last_name || '').toLowerCase().includes(q) ||
-      (u.email || '').toLowerCase().includes(q)
-    );
-  }
-
-  selectUser(candidate: { type: 'USER' | 'ROLE'; value: string }, username: string): void {
-    candidate.value = username;
-    this.activeDropdownId.set(null);
-  }
+  /** Approver search for talos-autocomplete: matches username, name or email. */
+  readonly matchesUser = (u: any, query: string): boolean => {
+    const q = query.toLowerCase().trim();
+    return !q || [u.username, u.first_name, u.last_name, u.email].some(v => (v || '').toLowerCase().includes(q));
+  };
 
   onWorkflowSourceChange(source: 'new' | 'existing'): void {
     this.workflowSource.set(source);

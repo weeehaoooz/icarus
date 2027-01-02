@@ -53,6 +53,7 @@ func TestAuthFlowModular(t *testing.T) {
 
 	// 4. Initialize Handler Server
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -148,8 +149,9 @@ func TestAuthFlowModular(t *testing.T) {
 
 	var claims crypto.CustomClaims
 	_ = json.NewDecoder(res.Body).Decode(&claims)
-	if claims.Subject != "alice" || claims.Type != "user" {
-		t.Errorf("Token claims mismatch. Expected sub=alice, type=user. Got sub=%s, type=%s", claims.Subject, claims.Type)
+	alice, _ := repo.GetUserByUsername("alice")
+	if alice == nil || claims.Subject != alice.PublicID || claims.PreferredUsername != "alice" || claims.Type != "user" {
+		t.Errorf("Token claims mismatch. Expected sub=<alice public id>, preferred_username=alice, principal_type=user. Got %+v", claims)
 	}
 
 	// ==========================================
@@ -264,7 +266,6 @@ func TestAuthFlowModular(t *testing.T) {
 		t.Errorf("Expected tokenDev2 refresh to fail after all_devices logout, got %d", resRefDev2.StatusCode)
 	}
 
-
 	// ==========================================
 	// TEST CASE 5: Public Keys & JWKS Endpoint
 	// ==========================================
@@ -307,19 +308,10 @@ func TestAuthFlowModular(t *testing.T) {
 		Bytes: clientPubBytes,
 	})
 
-	// 6b. Register Client
-	clientReq := handler.ClientRegisterRequest{
-		ClientID:  "test-client-99",
-		PublicKey: string(clientPubPem),
-	}
-	clientBody, _ := json.Marshal(clientReq)
-
-	res, err = http.Post(ts.URL+"/api/v1/client/register", "application/json", bytes.NewBuffer(clientBody))
-	if err != nil {
-		t.Fatalf("POST /client/register failed: %v", err)
-	}
-	if res.StatusCode != http.StatusCreated {
-		t.Fatalf("Expected status 201 Created for client registration, got %d", res.StatusCode)
+	// 6b. Register Client. There is no public registration route (F1); clients are
+	// created by an admin, so the test inserts it through the repository.
+	if err := repo.CreateClient("test-client-99", string(clientPubPem)); err != nil {
+		t.Fatalf("CreateClient failed: %v", err)
 	}
 
 	// 6c. Construct and Sign Client Assertion JWT
@@ -373,8 +365,9 @@ func TestAuthFlowModular(t *testing.T) {
 
 	var clientClaims crypto.CustomClaims
 	_ = json.NewDecoder(res.Body).Decode(&clientClaims)
-	if clientClaims.Subject != "test-client-99" || clientClaims.Type != "client" {
-		t.Errorf("Client token claims mismatch. Expected sub=test-client-99, type=client. Got sub=%s, type=%s", clientClaims.Subject, clientClaims.Type)
+	cl, _ := repo.GetClientByID("test-client-99")
+	if cl == nil || clientClaims.Subject != cl.PublicID || clientClaims.PreferredUsername != "test-client-99" || clientClaims.Type != "client" {
+		t.Errorf("Client token claims mismatch. Expected sub=<client public id>, preferred_username=test-client-99, principal_type=client. Got %+v", clientClaims)
 	}
 }
 
@@ -402,6 +395,7 @@ func TestBruteForceProtection(t *testing.T) {
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -498,12 +492,13 @@ func TestAdminContextualUserRoleAssignment(t *testing.T) {
 	defer dbConn.Close()
 
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
-	if err := repo.SeedDefaultRBAC(); err != nil {
+	if err := seedTestAdmin(repo); err != nil {
 		t.Fatalf("SeedDefaultRBAC failed: %v", err)
 	}
 
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -592,5 +587,3 @@ func TestAdminContextualUserRoleAssignment(t *testing.T) {
 		}
 	}
 }
-
-

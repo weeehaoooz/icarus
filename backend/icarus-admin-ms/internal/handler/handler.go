@@ -2,9 +2,12 @@ package handler
 
 import (
 	"encoding/json"
-	"icarus-admin-ms/internal/crypto"
+	"icarus-admin-ms/internal/bff"
 	"icarus-admin-ms/internal/repository"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/crypto"
+	"icarus-common/httpx"
+	"icarus-common/securitylog"
+	"icarus-common/svcauth"
 	"log"
 	"net/http"
 	"time"
@@ -15,6 +18,10 @@ type HandlerServer struct {
 	Verifier  *crypto.TokenVerifier
 	AuthMSURL string
 	SecLogger *securitylog.Logger
+	// Internal authenticates calls to auth-ms's internal listener (nil: calls fail closed).
+	Internal *svcauth.Client
+	// BFF mounts optional /auth/* relying-party endpoints for the Icarus Console (Phase 3).
+	BFF *bff.BFF
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, authMSURL string) *HandlerServer {
@@ -28,59 +35,57 @@ func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVeri
 
 // RegisterRoutes maps all platform-ms routes to the multiplexer.
 func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
-	// Gateway route (handles reverse proxy and rate limits)
-	mux.HandleFunc("/api/v1/gateway/{site_domain}/{path...}", s.GatewayHandler)
+	// The admin-ms gateway was removed (Security WP2, F6). Gatewaying belongs in Nomos.
 
-	// Dynamic onboarding route
+	// Module self-registration: a platform admin, or a client bound to that module
+	// (role icarus:module:<code>). Checked inside the handler, which knows the code.
 	mux.HandleFunc("POST /api/v1/governance/modules/register", s.OnboardModuleHandler)
 
+	// Gates (WP3, F7): see the route table in gates.go.
 	// Admin APIs for Tenants
-	mux.HandleFunc("GET /api/v1/tenants", s.AdminRequired(s.AdminListTenantsHandler))
-	mux.HandleFunc("POST /api/v1/tenants", s.AdminRequired(s.AdminCreateTenantHandler))
-	mux.HandleFunc("PUT /api/v1/tenants/{id}", s.AdminRequired(s.AdminUpdateTenantHandler))
-	mux.HandleFunc("DELETE /api/v1/tenants/{id}", s.AdminRequired(s.AdminDeleteTenantHandler))
+	mux.HandleFunc("GET /api/v1/tenants", s.PlatformAdminRequired(s.AdminListTenantsHandler))
+	mux.HandleFunc("POST /api/v1/tenants", s.PlatformAdminRequired(s.AdminCreateTenantHandler))
+	mux.HandleFunc("PUT /api/v1/tenants/{id}", s.PlatformAdminRequired(s.AdminUpdateTenantHandler))
+	mux.HandleFunc("DELETE /api/v1/tenants/{id}", s.PlatformAdminRequired(s.AdminDeleteTenantHandler))
 
 	// Admin APIs for Modules
-	mux.HandleFunc("GET /api/v1/modules", s.AdminRequired(s.AdminListModulesHandler))
-	mux.HandleFunc("POST /api/v1/modules", s.AdminRequired(s.AdminCreateModuleHandler))
-	mux.HandleFunc("PUT /api/v1/modules/{id}", s.AdminRequired(s.AdminUpdateModuleHandler))
-	mux.HandleFunc("DELETE /api/v1/modules/{id}", s.AdminRequired(s.AdminDeleteModuleHandler))
-	mux.HandleFunc("GET /api/v1/modules/{id}/manifest", s.AdminRequired(s.AdminGetModuleManifestHandler))
+	mux.HandleFunc("GET /api/v1/modules", s.ModuleAccessRequired(s.AdminListModulesHandler))
+	mux.HandleFunc("POST /api/v1/modules", s.PlatformAdminRequired(s.AdminCreateModuleHandler))
+	mux.HandleFunc("PUT /api/v1/modules/{id}", s.ModuleAccessRequired(s.AdminUpdateModuleHandler))
+	mux.HandleFunc("DELETE /api/v1/modules/{id}", s.ModuleAccessRequired(s.AdminDeleteModuleHandler))
+	mux.HandleFunc("GET /api/v1/modules/{id}/manifest", s.ModuleAccessRequired(s.AdminGetModuleManifestHandler))
 
 	// Admin APIs for Applications
-	mux.HandleFunc("GET /api/v1/applications", s.AdminRequired(s.AdminListApplicationsHandler))
-	mux.HandleFunc("POST /api/v1/applications", s.AdminRequired(s.AdminCreateApplicationHandler))
-	mux.HandleFunc("PUT /api/v1/applications/{id}", s.AdminRequired(s.AdminUpdateApplicationHandler))
-	mux.HandleFunc("DELETE /api/v1/applications/{id}", s.AdminRequired(s.AdminDeleteApplicationHandler))
+	mux.HandleFunc("GET /api/v1/applications", s.ModuleAccessRequired(s.AdminListApplicationsHandler))
+	mux.HandleFunc("POST /api/v1/applications", s.PlatformAdminRequired(s.AdminCreateApplicationHandler))
+	mux.HandleFunc("PUT /api/v1/applications/{id}", s.PlatformAdminRequired(s.AdminUpdateApplicationHandler))
+	mux.HandleFunc("DELETE /api/v1/applications/{id}", s.PlatformAdminRequired(s.AdminDeleteApplicationHandler))
 
 	// Admin APIs for Module Application Onboarding
-	mux.HandleFunc("GET /api/v1/modules/{id}/applications", s.AdminRequired(s.AdminListModuleApplicationsHandler))
-	mux.HandleFunc("POST /api/v1/modules/{id}/applications", s.AdminRequired(s.AdminOnboardApplicationHandler))
-	mux.HandleFunc("DELETE /api/v1/modules/{id}/applications/{appCode}", s.AdminRequired(s.AdminOffboardApplicationHandler))
+	mux.HandleFunc("GET /api/v1/modules/{id}/applications", s.ModuleAccessRequired(s.AdminListModuleApplicationsHandler))
+	mux.HandleFunc("POST /api/v1/modules/{id}/applications", s.ModuleAccessRequired(s.AdminOnboardApplicationHandler))
+	mux.HandleFunc("DELETE /api/v1/modules/{id}/applications/{appCode}", s.ModuleAccessRequired(s.AdminOffboardApplicationHandler))
 
-	// Internal service-to-service routes (called by icarus-workflow-ms for approver resolution)
-	mux.HandleFunc("GET /api/v1/internal/roles", s.InternalListRolesHandler)
-	mux.HandleFunc("GET /api/v1/internal/roles/{role_name}/members", s.InternalListRoleMembersHandler)
+	// /api/v1/internal/* routes are served on the internal listener: RegisterInternalRoutes.
+	if s.BFF != nil {
+		s.BFF.RegisterRoutes(mux)
+	}
 }
 
 // LoggerMiddleware logs requests and latency.
 func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		r, reqID := httpx.WithRequestID(w, r)
 		next.ServeHTTP(w, r)
-		log.Printf("[Platform Gateway] %s %s %s - %s", r.Method, r.URL.Path, r.Proto, time.Since(start))
+		log.Printf("[Platform Gateway] %s %s %s - %s request_id=%s", r.Method, r.URL.Path, r.Proto, time.Since(start), reqID)
 	})
 }
 
 // CORSMiddleware handles CORS headers.
 func (s *HandlerServer) CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusOK)
+		if httpx.ApplyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
 			return
 		}
 
@@ -98,5 +103,5 @@ func (s *HandlerServer) respondWithJSON(w http.ResponseWriter, status int, paylo
 
 // Helper to send JSON error.
 func (s *HandlerServer) respondWithError(w http.ResponseWriter, status int, message string) {
-	s.respondWithJSON(w, status, map[string]string{"error": message})
+	s.writeError(w, status, message)
 }

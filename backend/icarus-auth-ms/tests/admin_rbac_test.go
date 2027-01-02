@@ -36,12 +36,13 @@ func TestAdminRBACFlow(t *testing.T) {
 	defer dbConn.Close()
 
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
-	if err := repo.SeedDefaultRBAC(); err != nil {
+	if err := seedTestAdmin(repo); err != nil {
 		t.Fatalf("Failed to seed default RBAC data: %v", err)
 	}
 
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -215,12 +216,13 @@ func TestModuleGovernanceRBAC(t *testing.T) {
 	defer dbConn.Close()
 
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
-	if err := repo.SeedDefaultRBAC(); err != nil {
+	if err := seedTestAdmin(repo); err != nil {
 		t.Fatalf("Failed to seed default RBAC data: %v", err)
 	}
 
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -250,7 +252,16 @@ func TestModuleGovernanceRBAC(t *testing.T) {
 		Creator: "charlie",
 	}
 	syncBody, _ := json.Marshal(syncReq)
-	res, err := http.Post(ts.URL+"/api/v1/internal/modules/sync", "application/json", bytes.NewBuffer(syncBody))
+	// Internal routes are on the internal listener and need a service token (WP2).
+	internalMux := http.NewServeMux()
+	server.RegisterInternalRoutes(internalMux)
+	its := httptest.NewServer(internalMux)
+	defer its.Close()
+	svcToken := principalToken(t, tokenMgr, repository.NewPublicID(), "svc-admin-ms", crypto.PrincipalClient, crypto.Grants{Roles: []string{handler.InternalRole}})
+	syncHTTP, _ := http.NewRequest("POST", its.URL+"/api/v1/internal/modules/sync", bytes.NewBuffer(syncBody))
+	syncHTTP.Header.Set("Content-Type", "application/json")
+	syncHTTP.Header.Set("Authorization", "Bearer "+svcToken)
+	res, err := http.DefaultClient.Do(syncHTTP)
 	if err != nil {
 		t.Fatalf("Failed to sync module: %v", err)
 	}
@@ -276,7 +287,9 @@ func TestModuleGovernanceRBAC(t *testing.T) {
 	}
 
 	// Verify endpoint returns owners
-	endpointRes, err := http.Get(ts.URL + "/api/v1/internal/modules/test-module/roles-and-templates")
+	rolesReq, _ := http.NewRequest("GET", its.URL+"/api/v1/internal/modules/test-module/roles-and-templates", nil)
+	rolesReq.Header.Set("Authorization", "Bearer "+svcToken)
+	endpointRes, err := http.DefaultClient.Do(rolesReq)
 	if err != nil {
 		t.Fatalf("Failed to call roles-and-templates endpoint: %v", err)
 	}
@@ -336,12 +349,13 @@ func TestAdminClientMultipleRoles(t *testing.T) {
 	defer dbConn.Close()
 
 	repo := repository.NewSQLRepository(dbConn, "sqlite")
-	if err := repo.SeedDefaultRBAC(); err != nil {
+	if err := seedTestAdmin(repo); err != nil {
 		t.Fatalf("Failed to seed default RBAC data: %v", err)
 	}
 
 	tokenMgr := crypto.NewTokenManager(privKey, pubKey, "icarus-auth-ms")
 	server := handler.NewHandlerServer(repo, tokenMgr)
+	server.AllowSelfRegistration = true // these tests create users via /register
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)
@@ -364,9 +378,11 @@ func TestAdminClientMultipleRoles(t *testing.T) {
 	adminToken := loginRes["access_token"]
 
 	// Create client with multiple roles
+	// The admin endpoint validates the key, so use a real one.
+	_, clientPub := newClientKey(t)
 	createClientReq := handler.AdminCreateClientRequest{
 		ClientID:  "test-client-1",
-		PublicKey: "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0...\n-----END PUBLIC KEY-----",
+		PublicKey: clientPub,
 		Roles:     []string{"admin", "user"},
 	}
 	body, _ := json.Marshal(createClientReq)
@@ -402,4 +418,3 @@ func TestAdminClientMultipleRoles(t *testing.T) {
 		t.Errorf("Expected 2 roles for client, got %d (%v)", len(clientData.Roles), clientData.Roles)
 	}
 }
-

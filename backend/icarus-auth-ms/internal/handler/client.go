@@ -1,21 +1,17 @@
 package handler
 
 import (
+	"crypto/rsa"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"icarus-auth-ms/internal/securitylog"
-	"math/big"
+	"icarus-auth-ms/internal/crypto"
+	commoncrypto "icarus-common/crypto"
+	"icarus-common/securitylog"
 	"net/http"
 	"strings"
 )
-
-type ClientRegisterRequest struct {
-	ClientID  string `json:"client_id"`
-	PublicKey string `json:"public_key"` // PEM format RSA public key
-}
 
 type ClientTokenRequest struct {
 	ClientAssertion string `json:"client_assertion"` // JWT signed by client private key
@@ -23,50 +19,21 @@ type ClientTokenRequest struct {
 
 // Note: Admin client management handlers (List, Create, Get, Update, Delete) are located in admin_rbac.go
 
-// ClientRegisterHandler registers a client's public key.
-func (s *HandlerServer) ClientRegisterHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		s.respondWithError(w, http.StatusMethodNotAllowed, "method not allowed")
-		return
-	}
-
-	var req ClientRegisterRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		s.respondWithError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-
-	if req.ClientID == "" || req.PublicKey == "" {
-		s.respondWithError(w, http.StatusBadRequest, "client_id and public_key are required")
-		return
-	}
-
-	block, _ := pem.Decode([]byte(req.PublicKey))
+// validatePublicKeyPEM checks that the value is a PEM-encoded RSA public key.
+func validatePublicKeyPEM(publicKey string) bool {
+	block, _ := pem.Decode([]byte(publicKey))
 	if block == nil || !strings.Contains(block.Type, "PUBLIC KEY") {
-		s.respondWithError(w, http.StatusBadRequest, "invalid public key PEM format")
-		return
+		return false
 	}
-
-	if err := s.Repo.CreateClient(req.ClientID, req.PublicKey); err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to register client: "+err.Error())
-		return
+	if _, err := x509.ParsePKCS1PublicKey(block.Bytes); err == nil {
+		return true
 	}
-
-	s.SecLogger.LogEvent(r.Context(), securitylog.Event{
-		EventType:      securitylog.DomainClientMgmt,
-		Action:         "CLIENT_REGISTER",
-		Severity:       securitylog.SeverityInfo,
-		Actor:          req.ClientID,
-		ActorIP:        securitylog.GetClientIP(r),
-		UserAgent:      r.UserAgent(),
-		TargetResource: fmt.Sprintf("client:%s", req.ClientID),
-		Status:         securitylog.StatusSuccess,
-	})
-
-	s.respondWithJSON(w, http.StatusCreated, map[string]string{
-		"message":   "client registered successfully",
-		"client_id": req.ClientID,
-	})
+	pub, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return false
+	}
+	_, ok := pub.(*rsa.PublicKey)
+	return ok
 }
 
 // ClientTokenHandler validates client assertions and issues client access tokens.
@@ -98,11 +65,11 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 			Status:    securitylog.StatusFailure,
 			Details:   map[string]interface{}{"reason": "invalid client assertion: " + err.Error()},
 		})
-		s.respondWithError(w, http.StatusUnauthorized, "invalid client assertion: "+err.Error())
+		s.serverError(w, r, http.StatusUnauthorized, "invalid client assertion", err)
 		return
 	}
 
-	roles, err := s.Repo.GetClientRoles(clientID)
+	roles, err := s.Repo.GetClientRoleIDs(clientID) // role IDs in tokens (Phase 2 WP4)
 	if err != nil {
 		roles = []string{}
 	}
@@ -110,7 +77,12 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		permissions = []string{}
 	}
-	accessToken, err := s.TokenMgr.GenerateClientTokenWithRoles(clientID, roles, permissions)
+	client, err := s.Repo.GetClientByID(clientID)
+	if err != nil || client.PublicID == "" {
+		s.serverError(w, r, http.StatusInternalServerError, "failed to generate client token", err)
+		return
+	}
+	accessToken, err := s.TokenMgr.Issue(crypto.Principal{ID: client.PublicID, Name: client.ClientID, Type: crypto.PrincipalClient}, crypto.Grants{Roles: roles, Permissions: permissions})
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate client token")
 		return
@@ -134,29 +106,22 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-// CertsHandler returns the Auth Server's JWKS and raw PEM keys.
+// JWKSCacheControl lets caches keep the JWKS for 5 minutes. Rotation publishes
+// a new key at least this long (plus the verifiers' own 10-minute cache)
+// before it signs anything, and verifiers refetch early on an unknown kid.
+const JWKSCacheControl = "public, max-age=300"
+
+// CertsHandler serves the JWKS: every key in the signing ring, each with its
+// kid (Phase 2 WP2).
+//
+// Deprecated form: ?format=pem returns only the active key as a PEM, for
+// pre-WP2 verifiers; it can't express rotation, so use the JWKS.
 func (s *HandlerServer) CertsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		s.respondWithError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-
-	nStr := base64.RawURLEncoding.EncodeToString(s.TokenMgr.PublicKey.N.Bytes())
-	eBytes := big.NewInt(int64(s.TokenMgr.PublicKey.E)).Bytes()
-	eStr := base64.RawURLEncoding.EncodeToString(eBytes)
-
-	jwk := map[string]interface{}{
-		"kty": "RSA",
-		"alg": "RS256",
-		"use": "sig",
-		"kid": "auth-ms-key-default",
-		"n":   nStr,
-		"e":   eStr,
-	}
-
-	jwks := map[string]interface{}{
-		"keys": []interface{}{jwk},
-	}
+	w.Header().Set("Cache-Control", JWKSCacheControl)
 
 	if r.URL.Query().Get("format") == "pem" {
 		pubBytes, err := x509.MarshalPKIXPublicKey(s.TokenMgr.PublicKey)
@@ -174,6 +139,10 @@ func (s *HandlerServer) CertsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	jwks := commoncrypto.JWKS{Keys: []commoncrypto.JWK{}}
+	for _, k := range s.TokenMgr.Ring.Keys {
+		jwks.Keys = append(jwks.Keys, commoncrypto.RSAPublicJWK(&k.Private.PublicKey, k.Kid))
+	}
 	s.respondWithJSON(w, http.StatusOK, jwks)
 }
 
@@ -194,7 +163,7 @@ func (s *HandlerServer) VerifyTokenHandler(w http.ResponseWriter, r *http.Reques
 	tokenStr := parts[1]
 	claims, err := s.TokenMgr.VerifyToken(tokenStr)
 	if err != nil {
-		s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+		s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 		return
 	}
 

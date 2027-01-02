@@ -3,7 +3,8 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-auth-ms/internal/crypto"
+	"icarus-common/securitylog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -59,12 +60,46 @@ func (s *HandlerServer) UserRequired(next http.HandlerFunc) http.HandlerFunc {
 				Status:         securitylog.StatusFailure,
 				Details:        map[string]interface{}{"reason": "invalid token: " + err.Error()},
 			})
-			s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+			s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 			return
 		}
 
-		user, err := s.Repo.GetUserByUsername(claims.Subject)
-		if err == nil && !user.IsActive {
+		// Only user tokens may act as a user (F2): a client token's sub is a client_id,
+		// and must never be resolved as a username.
+		if claims.Type != crypto.PrincipalUser {
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user token required", "token_type": claims.Type},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user token required")
+			return
+		}
+
+		user, err := s.Repo.GetUserByPublicID(claims.Subject) // sub is the public UUID (Phase 2 WP3)
+		if err != nil {
+			// Fail closed: a token for a user we cannot load is not accepted.
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user not found"},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user not found")
+			return
+		}
+		if !user.IsActive {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -81,7 +116,7 @@ func (s *HandlerServer) UserRequired(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		// Inject username into request headers for downstream handler consumption
-		r.Header.Set("X-Username", claims.Subject)
+		r.Header.Set("X-Username", user.Username)
 		next(w, r)
 	}
 }
@@ -142,7 +177,7 @@ func (s *HandlerServer) MeUpdateHandler(w http.ResponseWriter, r *http.Request) 
 
 	err = s.Repo.UpdateUser(user.ID, username, req.Email, req.FirstName, req.LastName, "")
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to update profile: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to update profile", err)
 		return
 	}
 
@@ -196,6 +231,11 @@ func (s *HandlerServer) MeChangePasswordHandler(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	if user.MustChangePassword && (req.NewPassword == req.OldPassword || len(req.NewPassword) < 12) {
+		s.respondWithError(w, http.StatusBadRequest, "new password must differ from the current one and be at least 12 characters")
+		return
+	}
+
 	// Hash new password
 	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
 	if err != nil {
@@ -203,9 +243,9 @@ func (s *HandlerServer) MeChangePasswordHandler(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	err = s.Repo.UpdateUser(user.ID, username, user.Email, user.FirstName, user.LastName, string(hashedBytes))
-	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to change password: "+err.Error())
+	// Also clears must_change_password (Security WP4, F8).
+	if err := s.Repo.SetUserPassword(user.ID, string(hashedBytes), false); err != nil {
+		s.respondWithError(w, http.StatusInternalServerError, "failed to change password")
 		return
 	}
 
@@ -239,7 +279,7 @@ func (s *HandlerServer) MeRolesHandler(w http.ResponseWriter, r *http.Request) {
 
 	roles, err := s.Repo.GetUserRolesDetailed(user.ID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get roles", err)
 		return
 	}
 
@@ -262,7 +302,7 @@ func (s *HandlerServer) MePermissionsHandler(w http.ResponseWriter, r *http.Requ
 
 	permissions, err := s.Repo.GetUserPermissionsDetailed(user.ID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get permissions: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get permissions", err)
 		return
 	}
 
@@ -287,7 +327,7 @@ func (s *HandlerServer) UserDirectoryHandler(w http.ResponseWriter, r *http.Requ
 
 	users, err := s.Repo.ListUsers()
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to list users: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to list users", err)
 		return
 	}
 
@@ -321,10 +361,9 @@ func (s *HandlerServer) UserRolesPublicHandler(w http.ResponseWriter, r *http.Re
 
 	roles, err := s.Repo.GetUserRolesDetailed(id)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to get user roles: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to get user roles", err)
 		return
 	}
 
 	s.respondWithJSON(w, http.StatusOK, roles)
 }
-

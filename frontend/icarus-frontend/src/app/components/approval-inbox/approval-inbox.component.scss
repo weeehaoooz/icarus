@@ -1,243 +1,148 @@
 .approval-inbox {
-  padding: 0;
   max-width: 1000px;
   margin: 0 auto;
-  animation: fadeIn 0.3s ease-out;
 }
 
 .page-header {
-  margin-bottom: 16px;
-  
+  margin-bottom: var(--talos-space-4);
+
   h1 {
-    font-size: 1.6rem;
-    font-weight: 700;
-    margin-bottom: 2px;
+    font-size: var(--talos-font-size-3xl);
+    font-weight: var(--talos-font-weight-bold);
+    margin: 0 0 var(--talos-space-0-5);
     letter-spacing: -0.025em;
   }
-  
+
   .subtitle {
-    font-size: 0.825rem;
-    color: var(--text-muted);
+    font-size: var(--talos-font-size-sm);
+    color: var(--talos-text-muted);
+    margin: 0;
   }
 }
 
-.mb-3 {
-  margin-bottom: 12px;
+.page-alert {
+  display: block;
+  margin-bottom: var(--talos-space-3);
 }
 
 .inbox-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--talos-space-2-5);
 }
 
 .inbox-card {
   display: block;
-  overflow: hidden;
-  transition: var(--transition);
-
-  talos-card-body {
-    padding: 0;
-  }
-
-  &:hover {
-    border-color: var(--border-color-hover);
-    box-shadow: var(--shadow-md);
-  }
 }
 
-.card-header {
-  background: var(--bg-panel);
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+.inbox-card-header {
+  padding: var(--talos-space-2-5) var(--talos-space-3);
+  background: var(--talos-bg-subtle);
 }
 
 .card-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: var(--talos-space-2);
 }
 
-.role-badge {
-  font-family: var(--font-heading);
-  font-size: 0.925rem;
-  font-weight: 600;
-  color: var(--primary);
+.role-name {
+  font-family: var(--talos-font-display);
+  font-size: var(--talos-font-size-base);
+  font-weight: var(--talos-font-weight-semibold);
+  color: var(--talos-primary);
 }
 
-.assignment-type {
-  font-size: 0.675rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 10px;
-  text-transform: uppercase;
-  background: var(--primary-glow);
-  color: var(--primary);
-  border: 1px solid rgba(20, 184, 166, 0.2);
-
-  &.role-queue {
-    background: var(--warning-glow);
-    color: var(--warning);
-    border-color: rgba(251, 191, 36, 0.2);
-  }
-}
-
-.stage-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.card-body {
-  padding: 12px 14px;
+.inbox-card-body {
+  padding: var(--talos-space-3);
 }
 
 .card-meta {
   display: grid;
   grid-template-columns: 120px 1fr;
-  row-gap: 6px;
-  column-gap: 12px;
-  font-size: 0.825rem;
-  margin-bottom: 12px;
+  row-gap: var(--talos-space-1-5);
+  column-gap: var(--talos-space-3);
+  font-size: var(--talos-font-size-sm);
+  margin: 0 0 var(--talos-space-3);
 
   dt {
-    font-weight: 600;
-    color: var(--text-muted);
+    font-weight: var(--talos-font-weight-semibold);
+    color: var(--talos-text-muted);
   }
 
   dd {
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     margin: 0;
   }
 }
 
 .action-area {
-  border-top: 1px solid var(--border-color);
-  padding-top: 10px;
+  border-top: var(--talos-border-width) solid var(--talos-border-default);
+  padding-top: var(--talos-space-2-5);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-
-  label {
-    font-size: 0.725rem;
-    font-weight: 600;
-    color: var(--text-main);
-  }
-
-  textarea {
-    width: 100%;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
-    padding: 6px 10px;
-    border-radius: 6px;
-    font-family: var(--font-family);
-    font-size: 0.8rem;
-    resize: vertical;
-    transition: var(--transition);
-
-    &:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px var(--primary-glow);
-    }
-  }
+  gap: var(--talos-space-2);
 }
 
 .action-buttons {
   display: flex;
-  gap: 12px;
-  margin-top: 4px;
-  margin-bottom: 8px;
-
-  button {
-    flex: 1;
-    height: 38px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-    transition: var(--transition);
-  }
+  gap: var(--talos-space-3);
 }
 
 .delegate-section {
-  margin-top: 6px;
-  font-size: 0.8rem;
+  border-top: var(--talos-border-width) solid var(--talos-border-subtle);
+  padding-top: var(--talos-space-3);
+}
 
-  summary {
-    color: var(--text-muted);
-    cursor: pointer;
-    user-select: none;
-    font-weight: 500;
-    outline: none;
-    transition: var(--transition);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+.delegate-summary {
+  cursor: pointer;
+  font-size: var(--talos-font-size-sm);
+  font-weight: var(--talos-font-weight-medium);
+  color: var(--talos-text-secondary);
 
-    &:hover {
-      color: var(--text-main);
-    }
+  &:hover {
+    color: var(--talos-text-primary);
   }
 
-  &[open] summary {
-    margin-bottom: 8px;
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--talos-focus-ring);
+    border-radius: var(--talos-radius-sm);
   }
 }
 
 .delegate-form {
+  margin-top: var(--talos-space-3);
   display: flex;
-  gap: 10px;
+  gap: var(--talos-space-2-5);
   align-items: flex-end;
 
   .delegate-field {
     flex: 1;
   }
-
-  .btn-delegate {
-    height: 2rem;
-    padding: 0 14px;
-    font-size: 0.8rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    white-space: nowrap;
-    flex-shrink: 0;
-    border-radius: 6px;
-  }
 }
 
-.loading-state, .error-state, .empty-inbox {
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 40px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  color: var(--text-muted);
-  box-shadow: var(--shadow-sm);
-  font-size: 0.875rem;
+  padding: 40px var(--talos-space-4);
+  background: var(--talos-bg-surface);
+  border: var(--talos-border-width) solid var(--talos-border-default);
+  border-radius: var(--talos-radius-lg);
+  color: var(--talos-text-muted);
+  box-shadow: var(--talos-shadow-sm);
+  font-size: var(--talos-font-size-base);
+
+  p {
+    margin: 0;
+  }
 
   .empty-icon {
-    margin: 0 auto 8px;
-    display: block;
-    color: var(--text-muted);
+    margin-bottom: var(--talos-space-2);
     opacity: 0.6;
   }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
 }

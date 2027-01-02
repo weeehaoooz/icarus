@@ -1,7 +1,36 @@
 import { Component, signal, computed, inject, ChangeDetectorRef } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+
+// Talos UI
+import { TalosButtonDirective } from '@talos-ui/angular/button';
+import {
+  TalosFormFieldComponent,
+  TalosInputDirective,
+  TalosPrefixDirective,
+  TalosSuffixDirective
+} from '@talos-ui/angular/form';
+import {
+  TalosBannerComponent,
+  TalosDialogHeaderComponent,
+  TalosDialogContentComponent,
+  TalosDialogFooterComponent,
+  TalosDialogDescriptionDirective,
+  TALOS_DIALOG_DATA,
+  TalosDialogRef,
+  TalosTooltipDirective
+} from '@talos-ui/angular/feedback';
+import { TalosBadgeDirective } from '@talos-ui/angular/data-display';
+
+// Lucide Icons
+import {
+  LucideArrowRight,
+  LucideCheck,
+  LucideGripVertical,
+  LucidePlus,
+  LucideSearch,
+  LucideShield,
+  LucideX
+} from '@lucide/angular';
 
 interface Role {
   name: string;
@@ -17,14 +46,35 @@ interface DialogData {
 
 @Component({
   selector: 'app-role-assignment-dialog',
-  imports: [FormsModule, DragDropModule],
+  imports: [
+    TalosTooltipDirective,
+    DragDropModule,
+    TalosButtonDirective,
+    TalosFormFieldComponent,
+    TalosInputDirective,
+    TalosPrefixDirective,
+    TalosSuffixDirective,
+    TalosBannerComponent,
+    TalosDialogHeaderComponent,
+    TalosDialogContentComponent,
+    TalosDialogFooterComponent,
+    TalosDialogDescriptionDirective,
+    TalosBadgeDirective,
+    LucideArrowRight,
+    LucideCheck,
+    LucideGripVertical,
+    LucidePlus,
+    LucideSearch,
+    LucideShield,
+    LucideX
+  ],
   templateUrl: './role-assignment-dialog.component.html',
   styleUrl: './role-assignment-dialog.component.scss'
 })
 export class RoleAssignmentDialogComponent {
-  private readonly dialogRef = inject<DialogRef<string[]>>(DialogRef);
+  private readonly dialogRef = inject<TalosDialogRef<string[] | undefined>>(TalosDialogRef);
   private readonly cdr = inject(ChangeDetectorRef);
-  protected readonly data = inject<DialogData>(DIALOG_DATA);
+  protected readonly data = inject<DialogData>(TALOS_DIALOG_DATA);
 
   // Signals-based approach: use signals for both lists so computed derives cleanly
   protected readonly availableListSig = signal<Role[]>([]);

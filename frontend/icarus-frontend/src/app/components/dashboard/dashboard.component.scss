@@ -19,12 +19,19 @@ talos-main-layout,
   --main-padding: 0px;
   --talos-sidebar-width: 260px;
   --talos-sidebar-collapsed-width: 68px;
-  --talos-sidenav-active-bg: var(--primary-glow);
-  --talos-sidenav-active-color: var(--primary);
-  --talos-sidenav-active-border: var(--primary);
-  --talos-sidenav-bg: var(--bg-sidebar);
-  --talos-sidenav-border: var(--border-color);
+  --talos-sidenav-active-bg: var(--talos-primary-subtle-bg);
+  --talos-sidenav-active-color: var(--talos-primary);
+  --talos-sidenav-active-border: var(--talos-primary);
+  --talos-sidenav-bg: var(--talos-bg-surface);
+  --talos-sidenav-border: var(--talos-border-default);
   --talos-top-nav-height: 64px;
+}
+
+/* Talos 1.2.0 workaround: main-layout sets `contain: layout style` on .main-content-wrapper. `contain: layout`
+   makes it the containing block for position:fixed descendants, so talos-autocomplete's fixed panel (positioned
+   from viewport coordinates) is shifted right by the sidebar width. Remove once fixed in Talos. */
+:host ::ng-deep .talos-main-layout-host .main-content-wrapper {
+  contain: style;
 }
 
 /* Hide duplicate sidebar footer user profile card (profile is in top-nav) */
@@ -33,7 +40,7 @@ talos-main-layout,
 }
 
 :host ::ng-deep .talos-side-nav-host .user-profile-card {
-  display: none !important;
+  display: none;
 }
 
 /* ─── Full-Height Sidebar Brand & Right Column Layout ────────── */
@@ -45,17 +52,17 @@ talos-main-layout,
   white-space: nowrap;
 
   .brand-name {
-    font-family: var(--font-heading);
+    font-family: var(--talos-font-display);
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--text-main);
+    color: var(--talos-text-primary);
     letter-spacing: -0.02em;
     line-height: 1;
     display: inline-flex;
     align-items: center;
 
     span {
-      color: var(--primary);
+      color: var(--talos-primary);
       font-weight: 800;
       margin-left: 3px;
     }
@@ -106,100 +113,12 @@ talos-main-layout,
   margin-left: auto;
 }
 
-/* ─── Space Switcher (Segmented Control) ─────────────────────── */
-.space-switcher {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(148, 163, 184, 0.05);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 4px;
-  gap: 4px;
-  flex-shrink: 0;
-
-  :host-context([data-theme="light"]) & {
-    background: rgba(0, 0, 0, 0.03);
-  }
-}
-
-.switcher-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-heading);
-  font-size: 0.775rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  outline: none;
-
-  .lucide-icon {
-    width: 14px;
-    height: 14px;
-    opacity: 0.7;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-  }
-
-  &:hover {
-    color: var(--text-main);
-
-    .lucide-icon {
-      opacity: 1;
-    }
-  }
-
-  &.active {
-    background: var(--bg-card);
-    color: var(--primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-
-    .lucide-icon {
-      opacity: 1;
-      color: var(--primary);
-      transform: scale(1.05);
-    }
-
-    :host-context([data-theme="light"]) & {
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-    }
-  }
-}
-
 /* ─── User Space Badge ────────────────────────────────────────── */
-.user-space-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-color);
-  color: var(--text-muted);
-  font-family: var(--font-heading);
-  font-size: 0.8rem;
-  font-weight: 600;
-
-  .lucide-icon {
-    width: 14px;
-    height: 14px;
-    color: var(--primary);
-  }
-
-  :host-context([data-theme="light"]) & {
-    background: rgba(0, 0, 0, 0.02);
-  }
-}
-
 /* ─── Nav Divider ─────────────────────────────────────────────── */
 .nav-divider {
   width: 1px;
   height: 24px;
-  background-color: var(--border-color);
+  background-color: var(--talos-border-default);
 }
 
 /* ─── Profile Dropdown ────────────────────────────────────────── */
@@ -208,60 +127,34 @@ talos-main-layout,
 }
 
 .profile-trigger {
-  display: flex;
-  align-items: center;
+  /* talosButton (ghost) supplies background, hover and focus; this only lays out the content. */
+  height: auto;
   gap: 10px;
-  background: transparent;
-  border: 1px solid transparent;
   padding: 4px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-  color: var(--text-main);
-  transition: var(--transition);
   text-align: left;
-  outline: none;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--border-color);
-  }
 
   .user-meta {
     display: flex;
     flex-direction: column;
+  }
 
-    .user-name {
-      font-family: var(--font-heading);
-      font-weight: 600;
-      font-size: 0.85rem;
-      color: var(--text-main);
-      line-height: 1.2;
-    }
+  .user-name {
+    font-family: var(--talos-font-display);
+    font-weight: var(--talos-font-weight-semibold);
+    font-size: var(--talos-font-size-sm);
+    color: var(--talos-text-primary);
+    line-height: 1.2;
+  }
 
-    .user-role {
-      color: var(--text-muted);
-      font-size: 0.7rem;
-      margin-top: 1px;
-      opacity: 0.85;
-      line-height: 1.2;
-    }
+  .user-role {
+    color: var(--talos-text-muted);
+    font-size: var(--talos-font-size-2xs);
+    margin-top: 1px;
+    line-height: 1.2;
   }
 
   .chevron-icon {
-    width: 14px;
-    height: 14px;
-    color: var(--text-muted);
-    transition: transform 0.2s ease;
-
-    &.rotated {
-      transform: rotate(180deg);
-    }
-  }
-
-  :host-context([data-theme="light"]) & {
-    &:hover {
-      background: rgba(0, 0, 0, 0.02);
-    }
+    color: var(--talos-text-muted);
   }
 }
 
@@ -269,113 +162,30 @@ talos-main-layout,
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  color: var(--text-inverse);
+  background: linear-gradient(135deg, var(--talos-primary), var(--talos-success));
+  color: var(--talos-primary-solid-text);
   font-weight: 700;
   font-size: 0.85rem;
   display: flex;
   align-items: center;
   justify-content: center;
   text-transform: uppercase;
-  font-family: var(--font-heading);
-  box-shadow: 0 0 6px var(--primary-glow);
+  font-family: var(--talos-font-display);
+  box-shadow: 0 0 6px var(--talos-primary-subtle-bg);
 }
 
-.profile-dropdown-menu {
-  list-style: none;
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 200px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 6px;
-  box-shadow: var(--shadow-lg);
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  backdrop-filter: blur(8px);
+/* Content projected into the Talos dropdown header */
+.header-name {
+  display: block;
+  font-weight: var(--talos-font-weight-semibold);
+  color: var(--talos-text-primary);
+}
 
-  .dropdown-header {
-    padding: 8px 12px;
-    display: flex;
-    flex-direction: column;
-
-    .header-name {
-      font-family: var(--font-heading);
-      font-weight: 600;
-      font-size: 0.85rem;
-      color: var(--text-main);
-    }
-
-    .header-role {
-      color: var(--text-muted);
-      font-size: 0.7rem;
-      margin-top: 2px;
-    }
-  }
-
-  .dropdown-divider {
-    height: 1px;
-    background-color: var(--border-color);
-    margin: 4px 6px;
-  }
-
-  .dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    width: 100%;
-    text-align: left;
-    color: var(--text-muted);
-    font-family: var(--font-heading);
-    font-size: 0.775rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--transition);
-    text-decoration: none;
-    outline: none;
-
-    .lucide-icon {
-      width: 14px;
-      height: 14px;
-      opacity: 0.7;
-    }
-
-    &:hover {
-      color: var(--text-main);
-      background: rgba(255, 255, 255, 0.03);
-
-      .lucide-icon {
-        opacity: 1;
-      }
-    }
-
-    &.dropdown-item--danger {
-      color: var(--danger);
-
-      .lucide-icon {
-        color: var(--danger);
-      }
-
-      &:hover {
-        background: var(--danger-glow);
-        color: var(--danger-hover);
-      }
-    }
-
-    :host-context([data-theme="light"]) & {
-      &:hover {
-        background: rgba(0, 0, 0, 0.02);
-      }
-    }
-  }
+.header-role {
+  display: block;
+  color: var(--talos-text-muted);
+  font-size: var(--talos-font-size-2xs);
+  margin-top: 2px;
 }
 
 /* ─── Page Content Slot ───────────────────────────────────────── */

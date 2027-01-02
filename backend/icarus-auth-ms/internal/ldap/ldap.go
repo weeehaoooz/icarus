@@ -1,12 +1,50 @@
 package ldap
 
 import (
-	"icarus-auth-ms/internal/models"
+	"crypto/tls"
 	"fmt"
+	"icarus-auth-ms/internal/models"
+	"log"
+	"net/url"
+	"os"
 	"strings"
 
 	"github.com/go-ldap/ldap/v3"
 )
+
+// InsecureEnv, when "true", allows cleartext ldap:// without StartTLS (local dev only).
+// It is an operator env var rather than an LDAP config field so a platform admin
+// can't downgrade transport security through the API (Security WP6, F12).
+const InsecureEnv = "ICARUS_LDAP_INSECURE_DEV"
+
+type transportMode int
+
+const (
+	modeLDAPS transportMode = iota
+	modeStartTLS
+	modeInsecure
+)
+
+// transportFor decides how to secure a connection to serverURL: ldaps:// uses TLS,
+// ldap:// requires StartTLS unless insecure is set. Other schemes are refused.
+func transportFor(serverURL string, insecure bool) (transportMode, *tls.Config, error) {
+	u, err := url.Parse(serverURL)
+	if err != nil || u.Hostname() == "" {
+		return 0, nil, fmt.Errorf("invalid LDAP server URL")
+	}
+	tlsCfg := &tls.Config{ServerName: u.Hostname(), MinVersion: tls.VersionTLS12}
+	switch strings.ToLower(u.Scheme) {
+	case "ldaps":
+		return modeLDAPS, tlsCfg, nil
+	case "ldap":
+		if insecure {
+			return modeInsecure, nil, nil
+		}
+		return modeStartTLS, tlsCfg, nil
+	default:
+		return 0, nil, fmt.Errorf("unsupported LDAP URL scheme %q (use ldaps:// or ldap:// with StartTLS)", u.Scheme)
+	}
+}
 
 type LDAPUser struct {
 	Username  string
@@ -22,16 +60,31 @@ func DialAndBind(cfg *models.LDAPConfig) (*ldap.Conn, error) {
 		return nil, fmt.Errorf("LDAP server URL is empty")
 	}
 
-	// Dial the LDAP server
-	l, err := ldap.DialURL(cfg.ServerURL)
+	mode, tlsCfg, err := transportFor(cfg.ServerURL, os.Getenv(InsecureEnv) == "true")
+	if err != nil {
+		return nil, err
+	}
+
+	var l *ldap.Conn
+	switch mode {
+	case modeLDAPS:
+		l, err = ldap.DialURL(cfg.ServerURL, ldap.DialWithTLSConfig(tlsCfg))
+	default:
+		l, err = ldap.DialURL(cfg.ServerURL)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to dial LDAP server: %w", err)
 	}
 
-	// If using start TLS, check if server URL does not start with ldaps://
-	if !strings.HasPrefix(strings.ToLower(cfg.ServerURL), "ldaps://") {
-		// Try to perform StartTLS if supported, but ignore error if server doesn't enforce TLS
-		_ = l.StartTLS(nil)
+	switch mode {
+	case modeStartTLS:
+		// A StartTLS failure aborts: never fall back to sending binds in cleartext.
+		if err := l.StartTLS(tlsCfg); err != nil {
+			l.Close()
+			return nil, fmt.Errorf("LDAP StartTLS failed (use ldaps:// or enable StartTLS on the server): %w", err)
+		}
+	case modeInsecure:
+		log.Printf("WARNING: LDAP connection to %s is cleartext (%s=true); never use this outside local dev", cfg.ServerURL, InsecureEnv)
 	}
 
 	// Bind with read-only admin/service account if BindDN is configured

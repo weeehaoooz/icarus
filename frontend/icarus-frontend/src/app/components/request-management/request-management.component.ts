@@ -7,15 +7,24 @@ import { WorkflowService, AccessCart, CartItem } from '../../services/workflow.s
 import { AuthService } from '../../services/auth.service';
 
 // Talos UI
-import { TalosCardComponent, TalosCardBodyComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { SelectInputComponent, OptionComponent } from '@weeehaoooz/talos-ui/form/select-input';
-import { TalosCheckboxDirective } from '@weeehaoooz/talos-ui/form/checkbox';
+import { TalosCardComponent, TalosCardBodyComponent } from '@talos-ui/angular/layout';
+import { TalosStatusTagComponent, TalosBadgeDirective } from '@talos-ui/angular/data-display';
+import { TalosFormFieldComponent } from '@talos-ui/angular/form';
+import {
+  TalosPrefixDirective,
+  TalosSuffixDirective,
+  TalosTextSuffixDirective,
+  TalosChipComponent
+} from '@talos-ui/angular/form';
+import { TalosInputDirective } from '@talos-ui/angular/form';
+import {
+  TalosButtonDirective,
+  TalosButtonGroupComponent,
+  TalosButtonGroupItemDirective
+} from '@talos-ui/angular/button';
+import { TalosAlertComponent, TalosSpinnerComponent, TalosTooltipDirective } from '@talos-ui/angular/feedback';
+import { SelectInputComponent, OptionComponent } from '@talos-ui/angular/form';
+import { TalosCheckboxDirective } from '@talos-ui/angular/form';
 
 // Lucide Icons
 import {
@@ -39,18 +48,25 @@ import {
 @Component({
   selector: 'app-request-management',
   imports: [
+    TalosTooltipDirective,
     FormsModule,
     DatePipe,
     RouterLink,
     TalosCardComponent,
     TalosCardBodyComponent,
     TalosStatusTagComponent,
+    TalosBadgeDirective,
     TalosFormFieldComponent,
     TalosPrefixDirective,
     TalosSuffixDirective,
+    TalosTextSuffixDirective,
+    TalosChipComponent,
     TalosInputDirective,
     TalosButtonDirective,
+    TalosButtonGroupComponent,
+    TalosButtonGroupItemDirective,
     TalosAlertComponent,
+    TalosSpinnerComponent,
     SelectInputComponent,
     OptionComponent,
     TalosCheckboxDirective,
@@ -152,6 +168,7 @@ export class RequestManagementComponent implements OnInit, OnDestroy {
       list = list.filter(c =>
         c.id.toLowerCase().includes(query) ||
         c.requester_id.toLowerCase().includes(query) ||
+        (c.requester_name ?? '').toLowerCase().includes(query) ||
         (c.justification && c.justification.toLowerCase().includes(query))
       );
     }

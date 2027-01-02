@@ -8,13 +8,21 @@ import { WorkflowService, AccessCart, CartItem } from '../../services/workflow.s
 import { PlatformService } from '../../services/platform.service';
 
 // Talos UI
-import { TalosCardComponent, TalosCardBodyComponent, TalosCardHeaderComponent } from '@weeehaoooz/talos-ui/layout';
-import { TalosStatusTagComponent } from '@weeehaoooz/talos-ui/data-display/status-tag';
-import { TalosAlertComponent } from '@weeehaoooz/talos-ui/feedback/alert';
-import { TalosFormFieldComponent } from '@weeehaoooz/talos-ui/form/form-field';
-import { TalosPrefixDirective, TalosSuffixDirective } from '@weeehaoooz/talos-ui/form/affix';
-import { TalosInputDirective } from '@weeehaoooz/talos-ui/form/input';
-import { TalosButtonDirective } from '@weeehaoooz/talos-ui/button/button';
+import { TalosCardComponent, TalosCardBodyComponent, TalosCardHeaderComponent } from '@talos-ui/angular/layout';
+import { TalosBadgeDirective, TalosStatusTagComponent } from '@talos-ui/angular/data-display';
+import { TalosAlertComponent, TalosSkeletonComponent } from '@talos-ui/angular/feedback';
+import {
+  TalosChipComponent,
+  TalosFormFieldComponent,
+  TalosInputDirective,
+  TalosPrefixDirective,
+  TalosSuffixDirective
+} from '@talos-ui/angular/form';
+import {
+  TalosButtonDirective,
+  TalosButtonGroupComponent,
+  TalosButtonGroupItemDirective
+} from '@talos-ui/angular/button';
 
 // Lucide Icons
 import {
@@ -57,12 +65,17 @@ interface TableRow {
     TalosCardBodyComponent,
     TalosCardHeaderComponent,
     TalosStatusTagComponent,
+    TalosBadgeDirective,
     TalosAlertComponent,
+    TalosSkeletonComponent,
+    TalosChipComponent,
     TalosFormFieldComponent,
     TalosPrefixDirective,
     TalosSuffixDirective,
     TalosInputDirective,
     TalosButtonDirective,
+    TalosButtonGroupComponent,
+    TalosButtonGroupItemDirective,
     LucideSearch,
     LucideX,
     LucideCheck,
@@ -524,7 +537,7 @@ export class RequestAccessComponent implements OnInit, OnDestroy {
       this.isLoadingMore.set(true);
     }
 
-    const sub = this.adminService.listRoles(this.roleSearch(), this.limit, this.offset).subscribe({
+    const sub = this.authService.listRequestableRoles(this.roleSearch(), this.limit, this.offset).subscribe({
       next: (data: any[]) => {
         const roles = data ?? [];
         if (isInitial) {

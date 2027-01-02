@@ -1,155 +1,199 @@
-{{- if .Values.authMs.enabled }}
+{{- /*
+Backend services. Each runs as a single replica with its SQLite database on a
+PersistentVolumeClaim, so the strategy is Recreate. auth-ms's signing key comes from
+a Secret (signing-key.yaml), never from the PVC. Scale out only after shared state
+exists (Postgres, shared rate-limit/lockout store): see Security WP7.
+*/ -}}
+{{- $root := . -}}
+{{- $authAddr := include "icarus.svcAddr" (dict "root" $root "name" "auth-ms" "port" .Values.authMs.service.port) -}}
+{{- $adminAddr := include "icarus.svcAddr" (dict "root" $root "name" "admin-ms" "port" .Values.adminMs.service.port) -}}
+{{- $authInternal := include "icarus.svcAddr" (dict "root" $root "name" "auth-ms" "port" .Values.authMs.service.internalPort) -}}
+{{- $adminInternal := include "icarus.svcAddr" (dict "root" $root "name" "admin-ms" "port" .Values.adminMs.service.internalPort) -}}
+{{- $keysSecret := include "icarus.serviceKeysSecret" $root -}}
+{{- $backends := list
+  (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data") "keyMount" "all" "bootstrap" true "signingKey" true "env" (list
+    (dict "name" "ICARUS_ENV" "value" (.Values.global.icarusEnv | default ""))
+    (dict "name" "ICARUS_BOOTSTRAP_ADMIN_USERNAME" "value" .Values.bootstrapAdmin.username)
+    (dict "name" "ICARUS_SIGNING_KEYS_DIR" "value" "/app/signing-keys")
+    (dict "name" "ICARUS_SIGNING_KEY_ACTIVE" "value" (.Values.signingKey.activeKid | default ""))
+    (dict "name" "DATABASE_PATH" "value" "/app/data/auth.db")
+    (dict "name" "INTERNAL_PORT" "value" (toString .Values.authMs.service.internalPort))
+    (dict "name" "ICARUS_SERVICE_KEYS_DIR" "value" "/app/service-keys")))
+  (dict "name" "admin-ms" "v" .Values.adminMs "stateDirs" (list "data") "keyMount" "svc-admin-ms" "env" (list
+    (dict "name" "DATABASE_PATH" "value" "/app/data/platform.db")
+    (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs" $authAddr))
+    (dict "name" "AUTH_MS_URL" "value" (printf "http://%s" $authInternal))
+    (dict "name" "INTERNAL_PORT" "value" (toString .Values.adminMs.service.internalPort))
+    (dict "name" "ICARUS_SERVICE_CLIENT_ID" "value" "svc-admin-ms")
+    (dict "name" "ICARUS_SERVICE_KEY_FILE" "value" "/app/service-keys/key.pem")))
+  (dict "name" "workflow-ms" "v" .Values.workflowMs "stateDirs" (list "data") "keyMount" "svc-workflow-ms" "env" (list
+    (dict "name" "DATABASE_PATH" "value" "/app/data/workflow.db")
+    (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs" $authAddr))
+    (dict "name" "ADMIN_MS_URL" "value" (printf "http://%s" $adminInternal))
+    (dict "name" "AUTH_MS_URL" "value" (printf "http://%s" $authInternal))
+    (dict "name" "ICARUS_SERVICE_CLIENT_ID" "value" "svc-workflow-ms")
+    (dict "name" "ICARUS_SERVICE_KEY_FILE" "value" "/app/service-keys/key.pem")))
+-}}
+{{- range $b := $backends }}
+{{- $v := $b.v }}
+{{- if $v.enabled }}
+{{- if or $v.autoscaling.enabled (gt (int $v.replicaCount) 1) }}
+{{- fail (printf "%s: more than one replica is not supported yet (SQLite, rate limits and lockouts are per pod; see Security WP7). Set replicaCount: 1 and autoscaling.enabled: false." $b.name) }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "icarus.fullname" . }}-auth-ms
+  name: {{ include "icarus.fullname" $root }}-{{ $b.name }}
   labels:
-    {{- include "icarus.labels" . | nindent 4 }}
-    app: icarus-auth-ms
+    {{- include "icarus.labels" $root | nindent 4 }}
+    app: icarus-{{ $b.name }}
 spec:
-  {{- if not .Values.authMs.autoscaling.enabled }}
-  replicas: {{ .Values.authMs.replicaCount }}
+  {{- if not $v.autoscaling.enabled }}
+  replicas: {{ $v.replicaCount }}
   {{- end }}
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
-      app: icarus-auth-ms
+      {{- include "icarus.componentSelector" (dict "root" $root "name" $b.name) | nindent 6 }}
   template:
     metadata:
       labels:
-        app: icarus-auth-ms
+        {{- include "icarus.labels" $root | nindent 8 }}
+        app: icarus-{{ $b.name }}
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-      - name: auth-ms
-        image: "{{ .Values.authMs.image.repository }}:{{ .Values.authMs.image.tag }}"
-        imagePullPolicy: {{ .Values.authMs.image.pullPolicy }}
+      - name: {{ $b.name }}
+        image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+        imagePullPolicy: {{ $v.image.pullPolicy }}
         ports:
-        - containerPort: {{ .Values.authMs.service.port }}
+        - name: http
+          containerPort: {{ $v.service.port }}
+        {{- if $v.service.internalPort }}
+        - name: internal
+          containerPort: {{ $v.service.internalPort }}
+        {{- end }}
         env:
         - name: PORT
-          value: "{{ .Values.authMs.service.port }}"
-        - name: KEYS_DIR
-          value: "/app/keys"
-        - name: DATABASE_PATH
-          value: "/app/data/auth.db"
+          value: {{ $v.service.port | quote }}
+        - name: ICARUS_ISSUER
+          value: {{ required "global.issuer is required: the token iss every service checks (Phase 2 WP3)" $root.Values.global.issuer | quote }}
+        - name: ICARUS_TRUSTED_PROXIES
+          value: {{ $root.Values.global.trustedProxies | default "" | quote }}
+        - name: ICARUS_CORS_ORIGINS
+          value: {{ $root.Values.global.corsOrigins | default "" | quote }}
+        {{- range $b.env }}
+        - name: {{ .name }}
+          value: {{ .value | quote }}
+        {{- end }}
+        {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
+        - name: ICARUS_BOOTSTRAP_ADMIN_PASSWORD_FILE
+          value: /app/bootstrap/password
+        {{- end }}
+        {{- with $v.extraEnv }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        {{- range $b.stateDirs }}
+        - name: state
+          mountPath: /app/{{ . }}
+          subPath: {{ . }}
+        {{- end }}
+        - name: service-keys
+          mountPath: /app/service-keys
+          readOnly: true
+        {{- if $b.signingKey }}
+        - name: signing-key
+          mountPath: /app/signing-keys
+          readOnly: true
+        {{- end }}
+        {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
+        - name: bootstrap-admin
+          mountPath: /app/bootstrap
+          readOnly: true
+        {{- end }}
         resources:
-          {{- toYaml .Values.authMs.resources | nindent 10 }}
+          {{- toYaml $v.resources | nindent 10 }}
         readinessProbe:
           httpGet:
             path: /health
-            port: {{ .Values.authMs.service.port }}
-          initialDelaySeconds: 5
+            port: http
+          initialDelaySeconds: 3
           periodSeconds: 10
         livenessProbe:
           httpGet:
             path: /health
-            port: {{ .Values.authMs.service.port }}
+            port: http
           initialDelaySeconds: 10
           periodSeconds: 15
+      volumes:
+      - name: service-keys
+        secret:
+          secretName: {{ $keysSecret }}
+          defaultMode: 0440
+          {{- if ne $b.keyMount "all" }}
+          items:
+          - key: {{ $b.keyMount }}.pem
+            path: key.pem
+          {{- end }}
+      {{- if $b.signingKey }}
+      - name: signing-key
+        secret:
+          secretName: {{ include "icarus.signingKeySecret" $root }}
+          defaultMode: 0440
+      {{- end }}
+      {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
+      - name: bootstrap-admin
+        secret:
+          secretName: {{ $root.Values.bootstrapAdmin.existingSecret }}
+          defaultMode: 0440
+          items:
+          - key: {{ $root.Values.bootstrapAdmin.secretKey }}
+            path: password
+      {{- end }}
+      - name: state
+        {{- if $v.persistence.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ include "icarus.fullname" $root }}-{{ $b.name }}
+        {{- else }}
+        emptyDir: {}
+        {{- end }}
+---
+{{- if $v.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "icarus.fullname" $root }}-{{ $b.name }}
+  labels:
+    {{- include "icarus.labels" $root | nindent 4 }}
+    app: icarus-{{ $b.name }}
+  annotations:
+    # Keep data across `helm uninstall`; delete the PVC explicitly.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- with $v.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $v.persistence.size }}
 ---
 {{- end }}
-
-{{- if .Values.adminMs.enabled }}
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: {{ include "icarus.fullname" . }}-admin-ms
-  labels:
-    {{- include "icarus.labels" . | nindent 4 }}
-    app: icarus-admin-ms
-spec:
-  {{- if not .Values.adminMs.autoscaling.enabled }}
-  replicas: {{ .Values.adminMs.replicaCount }}
-  {{- end }}
-  selector:
-    matchLabels:
-      app: icarus-admin-ms
-  template:
-    metadata:
-      labels:
-        app: icarus-admin-ms
-    spec:
-      containers:
-      - name: admin-ms
-        image: "{{ .Values.adminMs.image.repository }}:{{ .Values.adminMs.image.tag }}"
-        imagePullPolicy: {{ .Values.adminMs.image.pullPolicy }}
-        ports:
-        - containerPort: {{ .Values.adminMs.service.port }}
-        env:
-        - name: PORT
-          value: "{{ .Values.adminMs.service.port }}"
-        - name: DATABASE_PATH
-          value: "/app/data/platform.db"
-        - name: AUTH_MS_CERTS_URL
-          value: "http://{{ include "icarus.fullname" . }}-auth-ms:8080/certs?format=pem"
-        - name: AUTH_MS_URL
-          value: "http://{{ include "icarus.fullname" . }}-auth-ms:8080"
-        resources:
-          {{- toYaml .Values.adminMs.resources | nindent 10 }}
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: {{ .Values.adminMs.service.port }}
-          initialDelaySeconds: 5
-          periodSeconds: 10
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: {{ .Values.adminMs.service.port }}
-          initialDelaySeconds: 10
-          periodSeconds: 15
----
 {{- end }}
-
-{{- if .Values.workflowMs.enabled }}
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: {{ include "icarus.fullname" . }}-workflow-ms
-  labels:
-    {{- include "icarus.labels" . | nindent 4 }}
-    app: icarus-workflow-ms
-spec:
-  {{- if not .Values.workflowMs.autoscaling.enabled }}
-  replicas: {{ .Values.workflowMs.replicaCount }}
-  {{- end }}
-  selector:
-    matchLabels:
-      app: icarus-workflow-ms
-  template:
-    metadata:
-      labels:
-        app: icarus-workflow-ms
-    spec:
-      containers:
-      - name: workflow-ms
-        image: "{{ .Values.workflowMs.image.repository }}:{{ .Values.workflowMs.image.tag }}"
-        imagePullPolicy: {{ .Values.workflowMs.image.pullPolicy }}
-        ports:
-        - containerPort: {{ .Values.workflowMs.service.port }}
-        env:
-        - name: PORT
-          value: "{{ .Values.workflowMs.service.port }}"
-        - name: DATABASE_PATH
-          value: "/app/data/workflow.db"
-        - name: AUTH_MS_CERTS_URL
-          value: "http://{{ include "icarus.fullname" . }}-auth-ms:8080/certs?format=pem"
-        - name: ADMIN_MS_URL
-          value: "http://{{ include "icarus.fullname" . }}-admin-ms:8081"
-        resources:
-          {{- toYaml .Values.workflowMs.resources | nindent 10 }}
-        readinessProbe:
-          httpGet:
-            path: /health
-            port: {{ .Values.workflowMs.service.port }}
-          initialDelaySeconds: 5
-          periodSeconds: 10
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: {{ .Values.workflowMs.service.port }}
-          initialDelaySeconds: 10
-          periodSeconds: 15
----
 {{- end }}
 
 {{- if .Values.frontend.enabled }}
@@ -164,32 +208,68 @@ spec:
   replicas: {{ .Values.frontend.replicaCount }}
   selector:
     matchLabels:
-      app: icarus-frontend
+      {{- include "icarus.componentSelector" (dict "root" $root "name" "frontend") | nindent 6 }}
   template:
     metadata:
       labels:
+        {{- include "icarus.labels" . | nindent 8 }}
         app: icarus-frontend
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: frontend
         image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"
         imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
         ports:
-        - containerPort: {{ .Values.frontend.service.port }}
-        {{- if .Values.frontend.resources }}
+        - name: http
+          containerPort: 8080
+        env:
+        - name: AUTH_MS_UPSTREAM
+          value: {{ $authAddr | quote }}
+        - name: ADMIN_MS_UPSTREAM
+          value: {{ $adminAddr | quote }}
+        - name: WORKFLOW_MS_UPSTREAM
+          value: {{ include "icarus.svcAddr" (dict "root" $root "name" "workflow-ms" "port" .Values.workflowMs.service.port) | quote }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        # nginx writes its rendered config, pid and temp files here.
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: nginx-cache
+          mountPath: /var/cache/nginx
+        - name: nginx-conf
+          mountPath: /etc/nginx/conf.d
+        {{- with .Values.frontend.resources }}
         resources:
-          {{- toYaml .Values.frontend.resources | nindent 10 }}
+          {{- toYaml . | nindent 10 }}
         {{- end }}
         readinessProbe:
           httpGet:
-            path: /
-            port: {{ .Values.frontend.service.port }}
-          initialDelaySeconds: 5
+            path: /healthz
+            port: http
+          initialDelaySeconds: 2
           periodSeconds: 10
         livenessProbe:
           httpGet:
-            path: /
-            port: {{ .Values.frontend.service.port }}
-          initialDelaySeconds: 10
+            path: /healthz
+            port: http
+          initialDelaySeconds: 5
           periodSeconds: 15
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: nginx-cache
+        emptyDir: {}
+      - name: nginx-conf
+        emptyDir: {}
 {{- end }}

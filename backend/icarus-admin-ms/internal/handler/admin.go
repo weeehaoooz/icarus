@@ -2,7 +2,8 @@ package handler
 
 import (
 	"context"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/authz"
+	"icarus-common/securitylog"
 	"net/http"
 	"strings"
 )
@@ -11,8 +12,8 @@ type contextKey string
 
 const claimsContextKey contextKey = "claims"
 
-// AdminRequired middleware ensures the request has a valid admin or module owner JWT.
-func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
+// ModuleAccessRequired middleware ensures the request has a valid admin or module owner JWT.
+func (s *HandlerServer) ModuleAccessRequired(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
@@ -59,18 +60,28 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 				Status:         securitylog.StatusFailure,
 				Details:        map[string]interface{}{"reason": "invalid token: " + err.Error()},
 			})
-			s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+			s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 			return
 		}
 
-		isAdmin := false
-		for _, role := range claims.Roles {
-			if role == "admin" {
-				isAdmin = true
-				break
-			}
+		// Only user tokens may act as a user (F2): a client token's sub is a client_id.
+		if claims.Type != "user" {
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "user token required", "token_type": claims.Type},
+			})
+			s.respondWithError(w, http.StatusUnauthorized, "user token required")
+			return
 		}
 
+		isAdmin := authz.IsPlatformAdmin(claims)
 		isModuleOwner := len(claims.OwnedModules) > 0
 
 		if !isAdmin && !isModuleOwner {

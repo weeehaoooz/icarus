@@ -1,11 +1,11 @@
 <header class="applications-header">
   <div>
     <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.02em;">Project & Application Teams</h1>
-    <p style="color: var(--text-muted); font-size: 0.9rem;">Register application teams and manage their app codes for role scoping</p>
+    <p style="color: var(--talos-text-muted); font-size: 0.9rem;">Register application teams and manage their app codes for role scoping</p>
   </div>
   @if (activePanel() !== 'create') {
     <button talosButton variant="primary" (click)="openCreatePanel()">
-      <svg lucidePlus [size]="16" style="margin-right: 6px;"></svg>
+      <svg lucidePlus [size]="16"></svg>
       Register Application
     </button>
   }
@@ -74,7 +74,7 @@
     </ng-template>
 
     <ng-template #codeTmpl let-row="row">
-      <code style="font-weight: 700; color: var(--primary);">{{ row.code }}</code>
+      <code style="font-weight: 700; color: var(--talos-primary);">{{ row.code }}</code>
     </ng-template>
 
     <ng-template #actionsTmpl let-row="row">
@@ -86,97 +86,85 @@
           size="xs"
           [iconOnly]="true"
           (click)="deleteApplication(row.id, $event)"
-          title="Delete Application"
+          talosTooltip="Delete Application"
+          aria-label="Delete Application"
         >
-          <svg lucideTrash2 [size]="14" style="color: var(--danger, #ef4444);"></svg>
+          <svg lucideTrash2 [size]="14" style="color: var(--talos-danger);"></svg>
         </button>
       </div>
     </ng-template>
   </div>
 
   <!-- Right Side: Drawer Form -->
-  @if (activePanel(); as panelType) {
-    <div class="detail-panel glass-panel animate-fade-in" role="region" aria-label="Application details editor">
-      <header class="panel-header">
-        <h2 class="panel-title">
-          {{ panelType === 'edit' ? 'Modify Application' : 'Register Application' }}
-        </h2>
-        <button
-          type="button"
-          talosButton
-          variant="ghost"
-          size="xs"
-          [iconOnly]="true"
-          (click)="closePanel()"
-          class="close-btn"
-          aria-label="Close panel"
-        >
-          <svg lucideX [size]="16"></svg>
-        </button>
-      </header>
-
+  <talos-side-panel
+    mode="inline"
+    width="420px"
+    [isOpen]="activePanel() !== null"
+    [title]="activePanel() === 'edit' ? 'Modify Application' : 'Register Application'"
+    (close)="closePanel()"
+  >
+    @if (activePanel(); as panelType) {
       @if (panelError()) {
-        <talos-alert severity="error" [dismissible]="true" (dismiss)="panelError.set(null)" class="mb-4">
+        <talos-alert
+          severity="error"
+          [dismissible]="true"
+          (dismiss)="panelError.set(null)"
+          class="panel-alert"
+        >
           {{ panelError() }}
         </talos-alert>
       }
 
-      <form (ngSubmit)="saveApplication()">
-        <div class="form-group">
-          <talos-form-field label="Application Code" for="appCode" size="md">
-            <input
-              talosInput
-              type="text"
-              id="appCode"
-              [(ngModel)]="formData.code"
-              name="code"
-              required
-              placeholder="e.g. billing-service"
-              [disabled]="panelType === 'edit'"
-            />
-          </talos-form-field>
-          <span class="form-help">Unique string identifier used to map application-scoped policies.</span>
-        </div>
+      <form class="panel-form" (ngSubmit)="saveApplication()">
+        <talos-form-field
+          label="Application Code"
+          forId="appCode"
+          size="md"
+          hint="Unique string identifier used to map application-scoped policies."
+        >
+          <input
+            talosInput
+            type="text"
+            id="appCode"
+            [(ngModel)]="formData.code"
+            name="code"
+            required
+            placeholder="e.g. billing-service"
+            [disabled]="panelType === 'edit'"
+          />
+        </talos-form-field>
 
-        <div class="form-group">
-          <talos-form-field label="Team Name" for="appName" size="md">
-            <input
-              talosInput
-              type="text"
-              id="appName"
-              [(ngModel)]="formData.name"
-              name="name"
-              required
-              placeholder="e.g. Billing &amp; Payment Team"
-            />
-          </talos-form-field>
-        </div>
+        <talos-form-field label="Team Name" forId="appName" size="md">
+          <input
+            talosInput
+            type="text"
+            id="appName"
+            [(ngModel)]="formData.name"
+            name="name"
+            required
+            placeholder="e.g. Billing &amp; Payment Team"
+          />
+        </talos-form-field>
 
-        <div class="form-group">
-          <talos-form-field label="Description" for="appDescription" size="md">
-            <textarea
-              talosInput
-              id="appDescription"
-              [(ngModel)]="formData.description"
-              name="description"
-              rows="4"
-              placeholder="Describe the application's domain and responsibilities..."
-              style="resize: none;"
-            ></textarea>
-          </talos-form-field>
-        </div>
+        <talos-form-field label="Description" forId="appDescription" size="md">
+          <textarea
+            talosInput
+            id="appDescription"
+            [(ngModel)]="formData.description"
+            name="description"
+            rows="4"
+            class="no-resize"
+            placeholder="Describe the application's domain and responsibilities..."
+          ></textarea>
+        </talos-form-field>
 
-        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 16px;">
-          <button type="button" talosButton variant="secondary" (click)="closePanel()">
-            Cancel
-          </button>
-          <button type="submit" talosButton variant="primary">
-            Save Application
-          </button>
+        <div class="panel-actions">
+          <button type="button" talosButton variant="secondary" (click)="closePanel()">Cancel</button>
+          <button type="submit" talosButton variant="primary">Save Application</button>
         </div>
       </form>
-    </div>
-  }
+    }
+  </talos-side-panel>
 </div>
 
 <!-- Sticky Bottom Bulk Actions Toolbar -->

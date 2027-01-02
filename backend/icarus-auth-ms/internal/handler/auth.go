@@ -2,12 +2,16 @@ package handler
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/ldap"
 	"icarus-auth-ms/internal/models"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-auth-ms/internal/repository"
+	"icarus-common/securitylog"
 	"log"
 	"net/http"
 	"strings"
@@ -27,6 +31,12 @@ type RegisterRequest struct {
 type LoginRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+	// Optional login scope (Phase 2 WP4): a tenant (id or code), optionally narrowed
+	// to one module (code). Empty = the system scope used by the console.
+	TenantID     string `json:"tenant_id,omitempty"`
+	ModuleCode   string `json:"module_code,omitempty"`
+	TOTPCode     string `json:"totp_code,omitempty"`
+	RecoveryCode string `json:"recovery_code,omitempty"`
 }
 
 type RefreshRequest struct {
@@ -37,7 +47,6 @@ type LogoutRequest struct {
 	RefreshToken string `json:"refresh_token,omitempty"`
 	AllDevices   bool   `json:"all_devices,omitempty"`
 }
-
 
 func generateSecureToken(length int) (string, error) {
 	b := make([]byte, length)
@@ -52,6 +61,26 @@ func generateSecureToken(length int) (string, error) {
 func (s *HandlerServer) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		s.respondWithError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+
+	// Off by default (Security WP4, F9); accounts are created by admins.
+	if !s.AllowSelfRegistration {
+		s.respondWithError(w, http.StatusForbidden, "self-registration is disabled")
+		return
+	}
+	clientIP := securitylog.GetClientIP(r)
+	if s.RegisterLimiter != nil && !s.RegisterLimiter.Allow(clientIP) {
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType: securitylog.DomainUserMgmt,
+			Action:    "REGISTER_USER",
+			Severity:  securitylog.SeverityWarn,
+			ActorIP:   clientIP,
+			UserAgent: r.UserAgent(),
+			Status:    securitylog.StatusFailure,
+			Details:   map[string]interface{}{"reason": "rate limited"},
+		})
+		s.respondWithError(w, http.StatusTooManyRequests, "too many requests")
 		return
 	}
 
@@ -74,7 +103,7 @@ func (s *HandlerServer) RegisterHandler(w http.ResponseWriter, r *http.Request) 
 
 	userID, err := s.Repo.CreateUser(req.Username, req.Email, req.FirstName, req.LastName, string(hashedBytes))
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
+		if errors.Is(err, repository.ErrPrincipalNameTaken) || strings.Contains(err.Error(), "UNIQUE constraint failed") || strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "23505") {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType: securitylog.DomainUserMgmt,
 				Action:    "REGISTER_USER",
@@ -88,7 +117,8 @@ func (s *HandlerServer) RegisterHandler(w http.ResponseWriter, r *http.Request) 
 			s.respondWithError(w, http.StatusConflict, "username already exists")
 			return
 		}
-		s.respondWithError(w, http.StatusInternalServerError, "failed to register user: "+err.Error())
+		log.Printf("register user: %v", err)
+		s.respondWithError(w, http.StatusInternalServerError, "failed to register user")
 		return
 	}
 
@@ -182,7 +212,7 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 				userID, createErr := s.Repo.CreateUser(ldapUser.Username, ldapUser.Email, ldapUser.FirstName, ldapUser.LastName, string(hashedBytes))
 				if createErr != nil {
-					s.respondWithError(w, http.StatusInternalServerError, "failed to provision LDAP user: "+createErr.Error())
+					s.serverError(w, r, http.StatusInternalServerError, "failed to provision LDAP user", createErr)
 					return
 				}
 
@@ -281,7 +311,6 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		s.AttemptTracker.RecordSuccess(user.Username)
 	}
 
-
 	if !user.IsActive {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType: securitylog.DomainAuth,
@@ -297,17 +326,28 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Generate access token (5 mins)
-	resolvedRoles, resolvedPermissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, "system-tenant", "icarus-auth-ms")
-	if err != nil {
-		resolvedRoles = []string{}
-		resolvedPermissions = []string{}
+	// Enforce TOTP MFA if enabled for this user (Phase 4 WP3).
+	if _, _, status, msg := s.verifySecondFactor(r, user.ID, user.Username, req.TOTPCode, req.RecoveryCode); status != 0 {
+		if msg == "mfa_required" {
+			s.respondWithJSON(w, http.StatusForbidden, map[string]interface{}{
+				"error":       "mfa_required",
+				"mfa_methods": []string{"totp"},
+			})
+			return
+		}
+		s.respondWithError(w, status, msg)
+		return
 	}
-	ownedModules, err := s.Repo.GetUserOwnedModules(user.ID)
-	if err != nil {
-		ownedModules = []string{}
+
+	// Generate access token (5 mins), for the system scope or the requested tenant.
+	scope := loginScope{TenantID: req.TenantID, ModuleCode: req.ModuleCode}
+	grants, status, msg := s.grantsFor(r, user, scope)
+	if status != 0 {
+		s.respondWithError(w, status, msg)
+		return
 	}
-	accessToken, err := s.TokenMgr.GenerateUserTokenWithRoles(user.Username, resolvedRoles, resolvedPermissions, ownedModules)
+	scope.TenantID = grants.TenantID
+	accessToken, err := s.TokenMgr.Issue(s.userPrincipal(user), grants)
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate access token")
 		return
@@ -321,7 +361,7 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	expiresAt := time.Now().Add(24 * time.Hour)
-	if err := s.Repo.StoreRefreshToken(rawRefreshToken, user.ID, expiresAt); err != nil {
+	if err := s.Repo.StoreScopedRefreshToken(rawRefreshToken, user.ID, expiresAt, scope.TenantID, scope.ModuleCode); err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to store refresh token")
 		return
 	}
@@ -335,13 +375,10 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		UserAgent:      r.UserAgent(),
 		TargetResource: fmt.Sprintf("user:%d", user.ID),
 		Status:         securitylog.StatusSuccess,
-		Details:        map[string]interface{}{"auth_method": authMethod},
+		Details:        map[string]interface{}{"auth_method": authMethod, "tenant_id": scope.TenantID, "module_code": scope.ModuleCode},
 	})
 
-	s.respondWithJSON(w, http.StatusOK, map[string]string{
-		"access_token":  accessToken,
-		"refresh_token": rawRefreshToken,
-	})
+	s.respondWithJSON(w, http.StatusOK, tokenResponse(accessToken, rawRefreshToken, user))
 }
 
 // RefreshHandler rotates the refresh token and issues a new access token.
@@ -372,6 +409,28 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 			UserAgent: r.UserAgent(),
 			Status:    securitylog.StatusFailure,
 			Details:   map[string]interface{}{"reason": "invalid token"},
+		})
+		s.respondWithError(w, http.StatusUnauthorized, "invalid or expired refresh token")
+		return
+	}
+
+	// RFC 9700 reuse detection: presenting an already-rotated token revokes its
+	// entire token family.
+	if storedToken.UsedAt != nil {
+		if storedToken.FamilyID != "" {
+			_ = s.Repo.DeleteRefreshTokenFamily(storedToken.FamilyID)
+		} else {
+			_ = s.Repo.DeleteRefreshToken(req.RefreshToken)
+		}
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAuth,
+			Action:         "REFRESH_TOKEN_REUSE_DETECTED",
+			Severity:       securitylog.SeverityError,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("user:%d", storedToken.UserID),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "rotated refresh token reused", "family_id": storedToken.FamilyID},
 		})
 		s.respondWithError(w, http.StatusUnauthorized, "invalid or expired refresh token")
 		return
@@ -414,23 +473,41 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Token rotation: delete old refresh token
-	if err := s.Repo.DeleteRefreshToken(req.RefreshToken); err != nil {
+	// Token rotation (RFC 9700): atomically mark the old token used instead of
+	// deleting it so any later reuse revokes the whole family.
+	marked, err := s.Repo.MarkRefreshTokenUsed(req.RefreshToken)
+	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "token rotation failed")
 		return
 	}
+	if !marked {
+		if storedToken.FamilyID != "" {
+			_ = s.Repo.DeleteRefreshTokenFamily(storedToken.FamilyID)
+		}
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAuth,
+			Action:         "REFRESH_TOKEN_REUSE_DETECTED",
+			Severity:       securitylog.SeverityError,
+			Actor:          user.Username,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("user:%d", user.ID),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "concurrent refresh token reuse", "family_id": storedToken.FamilyID},
+		})
+		s.respondWithError(w, http.StatusUnauthorized, "invalid or expired refresh token")
+		return
+	}
 
-	// Generate new access token
-	resolvedRoles, resolvedPermissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, "system-tenant", "icarus-auth-ms")
-	if err != nil {
-		resolvedRoles = []string{}
-		resolvedPermissions = []string{}
+	// Generate new access token for the scope the session was opened with; the
+	// membership is checked again, so a removed member can't refresh into it.
+	scope := loginScope{TenantID: storedToken.TenantID, ModuleCode: storedToken.ModuleCode}
+	grants, status, msg := s.grantsFor(r, user, scope)
+	if status != 0 {
+		s.respondWithError(w, status, msg)
+		return
 	}
-	ownedModules, err := s.Repo.GetUserOwnedModules(user.ID)
-	if err != nil {
-		ownedModules = []string{}
-	}
-	newAccessToken, err := s.TokenMgr.GenerateUserTokenWithRoles(user.Username, resolvedRoles, resolvedPermissions, ownedModules)
+	newAccessToken, err := s.TokenMgr.Issue(s.userPrincipal(user), grants)
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate access token")
 		return
@@ -444,7 +521,7 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	newExpiresAt := time.Now().Add(24 * time.Hour)
-	if err := s.Repo.StoreRefreshToken(newRawRefreshToken, user.ID, newExpiresAt); err != nil {
+	if err := s.Repo.StoreScopedRefreshTokenInFamily(newRawRefreshToken, user.ID, newExpiresAt, scope.TenantID, scope.ModuleCode, storedToken.FamilyID); err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to store refresh token")
 		return
 	}
@@ -460,10 +537,7 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 		Status:         securitylog.StatusSuccess,
 	})
 
-	s.respondWithJSON(w, http.StatusOK, map[string]string{
-		"access_token":  newAccessToken,
-		"refresh_token": newRawRefreshToken,
-	})
+	s.respondWithJSON(w, http.StatusOK, tokenResponse(newAccessToken, newRawRefreshToken, user))
 }
 
 // LogoutHandler revokes refresh token(s) for the session or user.
@@ -485,8 +559,8 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		parts := strings.Split(authHeader, " ")
 		if len(parts) == 2 && strings.ToLower(parts[0]) == "bearer" {
 			claims, err := s.TokenMgr.VerifyToken(parts[1])
-			if err == nil && claims != nil && claims.Subject != "" {
-				if user, getErr := s.Repo.GetUserByUsername(claims.Subject); getErr == nil {
+			if err == nil && claims != nil && claims.Type == crypto.PrincipalUser && claims.Subject != "" {
+				if user, getErr := s.Repo.GetUserByPublicID(claims.Subject); getErr == nil {
 					currentUser = user
 				}
 			}
@@ -587,3 +661,97 @@ func (s *HandlerServer) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	s.respondWithJSON(w, http.StatusOK, map[string]string{"message": "logged out successfully"})
 }
 
+// systemGrants resolves the roles, permissions and owned modules for an unscoped
+// token. A user who must change their password gets none (Security WP4, F8): the
+// token is good for /me and the password change only, in every service.
+// userPrincipal is the token principal for a user: sub is the public UUID,
+// preferred_username the login name, plus email and group names (Phase 2 WP3).
+func (s *HandlerServer) userPrincipal(user *models.User) crypto.Principal {
+	groups, err := s.Repo.ListUserGroupNames(user.ID)
+	if err != nil {
+		groups = nil
+	}
+	return crypto.Principal{ID: user.PublicID, Name: user.Username, Type: crypto.PrincipalUser, Email: user.Email, Groups: groups}
+}
+
+func (s *HandlerServer) systemGrants(user *models.User) (roles, permissions, ownedModules []string) {
+	if user.MustChangePassword {
+		return []string{}, []string{}, []string{}
+	}
+	roles, permissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, "system-tenant", "icarus-auth-ms")
+	if err != nil {
+		roles, permissions = []string{}, []string{}
+	}
+	ownedModules, err = s.Repo.GetUserOwnedModules(user.ID)
+	if err != nil {
+		ownedModules = []string{}
+	}
+	return roles, permissions, ownedModules
+}
+
+// loginScope is the tenant (and optional module) a login or refresh token is for;
+// empty = the system scope (Phase 2 WP4).
+type loginScope struct {
+	TenantID   string
+	ModuleCode string
+}
+
+// grantsFor resolves the token grants for a user in a scope. A non-zero status
+// means refuse with that status and message. The system scope is unscoped
+// (no tenant_id), which is what makes a platform admin (authz.IsPlatformAdmin);
+// a tenant scope needs a role there and never counts as platform admin.
+func (s *HandlerServer) grantsFor(r *http.Request, user *models.User, scope loginScope) (crypto.Grants, int, string) {
+	if scope.TenantID == "" {
+		if scope.ModuleCode != "" {
+			return crypto.Grants{}, http.StatusBadRequest, "module_code requires tenant_id"
+		}
+		roles, permissions, owned := s.systemGrants(user)
+		return crypto.Grants{Roles: roles, Permissions: permissions, OwnedModules: owned}, 0, ""
+	}
+	if user.MustChangePassword {
+		return crypto.Grants{}, http.StatusForbidden, "password change required"
+	}
+	tenantID, err := s.Repo.TenantID(scope.TenantID)
+	member := false
+	if err == nil {
+		member, err = s.Repo.UserHasTenantModuleAssignment(user.ID, tenantID, scope.ModuleCode)
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		log.Printf("scope check for user %d failed: %v", user.ID, err)
+		return crypto.Grants{}, http.StatusInternalServerError, "failed to check tenant membership"
+	}
+	if !member {
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAccessControl,
+			Action:         "LOGIN_SCOPE_DENIED",
+			Severity:       securitylog.SeverityWarn,
+			Actor:          user.Username,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("tenant:%s/module:%s", scope.TenantID, scope.ModuleCode),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "no role assignment in tenant"},
+		})
+		return crypto.Grants{}, http.StatusForbidden, "not a member of this tenant"
+	}
+	roles, permissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, tenantID, scope.ModuleCode)
+	if err != nil {
+		log.Printf("resolve roles for user %d in %s failed: %v", user.ID, tenantID, err)
+		return crypto.Grants{}, http.StatusInternalServerError, "failed to resolve roles"
+	}
+	owned, err := s.Repo.GetUserOwnedModules(user.ID)
+	if err != nil {
+		owned = []string{}
+	}
+	return crypto.Grants{TenantID: tenantID, ModuleCode: scope.ModuleCode, Roles: roles, Permissions: permissions, OwnedModules: owned}, 0, ""
+}
+
+// tokenResponse is the login/refresh body. must_change_password is only present when
+// set, so the usual response stays a flat string map.
+func tokenResponse(accessToken, refreshToken string, user *models.User) map[string]interface{} {
+	out := map[string]interface{}{"access_token": accessToken, "refresh_token": refreshToken}
+	if user.MustChangePassword {
+		out["must_change_password"] = true
+	}
+	return out
+}

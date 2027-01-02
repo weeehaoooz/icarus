@@ -1,110 +1,152 @@
-# Default values for Icarus IAM Microservices Chart
+# Icarus IAM chart: three Go services (auth, admin, workflow) and the Angular
+# console. The frontend's nginx is the only entry point; it serves the UI and routes
+# /api/{auth,admin,workflow}/* to the ClusterIP backend Services.
+#
+# Each backend runs ONE replica with SQLite on a PVC; auth-ms's signing key comes
+# from a Secret (signingKey below). More replicas need shared state first (Postgres
+# for all three, a shared rate-limit and lockout store): Security WP7 follow-up.
+# The chart fails to render if replicaCount > 1 or autoscaling is enabled, so keep
+# replicaCount: 1 and autoscaling.enabled: false (the HPA values are for later).
 
 global:
   environment: production
-  domain: icarus.example.com
+  icarusEnv: ""          # "dev" relaxes auth-ms startup checks (generated admin password, admin123 warning only). Never in shared envs.
+  # Phase 2 WP3: token issuer (iss), the same for all three services; every verifier
+  # requires it and tokens also carry aud "icarus". Use the public URL of the Icarus
+  # entry point (e.g. https://id.example.com). Required: the chart fails without it.
+  # Changing it invalidates every access token in flight (5 min).
+  issuer: ""
+  # Security WP6 (F11): CIDRs/IPs whose X-Forwarded-For the backends believe (client IP
+  # for rate limits and audit logs). Set it to the frontend nginx pods' range only; ""
+  # trusts nobody (every request is attributed to the nginx pod IP).
+  trustedProxies: ""
+  # Security WP6 (F12): exact origins allowed to call the APIs cross-origin, comma-
+  # separated. "" sends no CORS headers: the console is same-origin behind nginx.
+  corsOrigins: ""
 
-# 1. Auth Microservice Configuration
 authMs:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: icarus-auth-ms
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
     port: 8080
+    internalPort: 9080  # service-to-service listener (Security WP2), ClusterIP only
+  persistence:
+    enabled: true        # holds /app/data (auth.db); the signing key is a Secret
+    size: 1Gi
+    storageClass: ""     # cluster default
+  extraEnv: []           # e.g. [{name: SECURITY_LOG_FILE, value: /app/data/security.log}]
   resources:
-    requests:
-      cpu: 250m
-      memory: 256Mi
-    limits:
-      cpu: 1000m
-      memory: 512Mi
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 1000m, memory: 512Mi}
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 10
     targetCPUUtilizationPercentage: 60
 
-# 2. Admin Microservice Configuration
 adminMs:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: icarus-admin-ms
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
     port: 8081
+    internalPort: 9081  # service-to-service listener (Security WP2), ClusterIP only
+  persistence:
+    enabled: true        # holds /app/data (platform.db)
+    size: 1Gi
+    storageClass: ""
+  extraEnv: []
   resources:
-    requests:
-      cpu: 200m
-      memory: 256Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 8
     targetCPUUtilizationPercentage: 70
     targetMemoryUtilizationPercentage: 75
 
-# 3. Workflow Microservice Configuration
 workflowMs:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   image:
     repository: icarus-workflow-ms
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
     port: 8082
+  persistence:
+    enabled: true        # holds /app/data (workflow.db)
+    size: 1Gi
+    storageClass: ""
+  extraEnv: []
   resources:
-    requests:
-      cpu: 300m
-      memory: 256Mi
-    limits:
-      cpu: 1000m
-      memory: 1Gi
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 1000m, memory: 1Gi}
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 12
     targetCPUUtilizationPercentage: 70
 
-# 4. Frontend Configuration
 frontend:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1        # stateless; safe to raise
   image:
     repository: icarus-frontend
-    pullPolicy: IfNotPresent
     tag: "latest"
+    pullPolicy: IfNotPresent
   service:
-    type: ClusterIP
+    type: ClusterIP      # LoadBalancer for Docker Desktop (values-local.yaml); Ingress/ALB on EKS
     port: 80
+    nodePort: null
+    annotations: {}
   resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
 
-# 5. Ingress Controller Rules
+# Service-to-service identities (Security WP2). By default the chart generates one
+# RSA key per calling service into <release>-service-keys and keeps it on upgrades.
+serviceAuth:
+  existingSecret: ""     # or a Secret with svc-admin-ms.pem and svc-workflow-ms.pem
+
+# Token signing key ring (Security WP7, Phase 2 WP2). The Secret holds one
+# <kid>.pem entry per RSA key (PKCS#1 or #8, 2048+ bits); all are published in the
+# JWKS and activeKid signs. By default the chart generates one 4096-bit key into
+# <release>-signing-key and keeps every entry on upgrades and uninstall. auth-ms
+# refuses to start without a key outside dev, or with several keys and no activeKid.
+# Rotation (DEPLOYMENT.md): add <newkid>.pem to the Secret and restart auth-ms
+# (published, not signing); wait >= 10 min; set activeKid=<newkid>; wait >= 5 min
+# (access-token lifetime); remove the old entry and restart.
+#   go run ./cmd/auth-server keys generate --dir /tmp/ring    # prints the new kid
+#   kubectl create secret generic icarus-signing-key --from-file=/tmp/ring
+# then set existingSecret to bring your own ring.
+signingKey:
+  existingSecret: ""
+  activeKid: ""          # required once the ring holds more than one key
+
+# First platform admin (Security WP4). There is no default admin. Outside dev,
+# auth-ms refuses to start until a platform admin exists, so on a fresh install
+# create a Secret first, e.g.
+#   kubectl create secret generic icarus-bootstrap-admin --from-literal=password='<12+ chars>'
+# and set existingSecret to its name. The admin must change the password at first
+# login. Remove the Secret afterwards if you like; it is only read when needed.
+bootstrapAdmin:
+  username: admin
+  existingSecret: ""
+  secretKey: password
+
+# Optional Ingress in front of the frontend Service only.
 ingress:
-  enabled: true
-  className: "nginx"
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-buffering: "off"
-  hosts: []
-
-
+  enabled: false
+  className: ""          # "alb" on EKS (AWS Load Balancer Controller), "nginx" etc.
+  annotations: {}
+  hosts: []              # [{host: icarus.example.com}]; empty = any host
+  tls: []

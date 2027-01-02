@@ -18,19 +18,19 @@ type Execution struct {
 
 // ExecutionNode is one individual approval/operation assignment/action within an Execution.
 type ExecutionNode struct {
-	ID                 string     `json:"id"`
-	ExecutionID        string     `json:"execution_id"`
-	NodeID             string     `json:"node_id"`
-	NodeName           string     `json:"node_name,omitempty"`
-	AssignedToUserID   *string    `json:"assigned_to_user_id,omitempty"`
-	AssignedToRole     *string    `json:"assigned_to_role,omitempty"`
-	Status             string     `json:"status"` // PENDING | APPROVED | REJECTED | DELEGATED | CANCELLED
-	DecisionComment    string     `json:"decision_comment,omitempty"`
-	ActedByUserID      *string    `json:"acted_by_user_id,omitempty"`
-	AssignedAt         time.Time  `json:"assigned_at"`
-	ActedAt            *time.Time `json:"acted_at,omitempty"`
-	RetryAttempt       int        `json:"retry_attempt"`
-	Version            int        `json:"version"`
+	ID               string     `json:"id"`
+	ExecutionID      string     `json:"execution_id"`
+	NodeID           string     `json:"node_id"`
+	NodeName         string     `json:"node_name,omitempty"`
+	AssignedToUserID *string    `json:"assigned_to_user_id,omitempty"`
+	AssignedToRole   *string    `json:"assigned_to_role,omitempty"`
+	Status           string     `json:"status"` // PENDING | APPROVED | REJECTED | DELEGATED | CANCELLED
+	DecisionComment  string     `json:"decision_comment,omitempty"`
+	ActedByUserID    *string    `json:"acted_by_user_id,omitempty"`
+	AssignedAt       time.Time  `json:"assigned_at"`
+	ActedAt          *time.Time `json:"acted_at,omitempty"`
+	RetryAttempt     int        `json:"retry_attempt"`
+	Version          int        `json:"version"`
 }
 
 // AuditLog is an immutable record of a state transition.
@@ -39,6 +39,7 @@ type AuditLog struct {
 	EntityType    string    `json:"entity_type"`
 	EntityID      string    `json:"entity_id"`
 	ActorUserID   string    `json:"actor_user_id,omitempty"`
+	ActorName     string    `json:"actor_name,omitempty"` // display only (Phase 2 WP3)
 	Action        string    `json:"action"`
 	BeforeState   string    `json:"before_state,omitempty"`
 	AfterState    string    `json:"after_state,omitempty"`
@@ -63,9 +64,10 @@ type InboxItem struct {
 	CartID         string    `json:"cart_id"`
 	CorrelationID  string    `json:"correlation_id"`
 	RequesterID    string    `json:"requester_id"`
+	RequesterName  string    `json:"requester_name,omitempty"` // display only (Phase 2 WP3)
 	RoleRequested  string    `json:"role_requested"`
 	Justification  string    `json:"justification"`
-	StageName      string    `json:"stage_name"` // Replaces sequential stage name, populated with node name
+	StageName      string    `json:"stage_name"`      // Replaces sequential stage name, populated with node name
 	AssignmentType string    `json:"assignment_type"` // USER | ROLE_QUEUE
 	AssignedAt     time.Time `json:"assigned_at"`
 }

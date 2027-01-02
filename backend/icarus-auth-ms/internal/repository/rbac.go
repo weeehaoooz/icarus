@@ -5,100 +5,62 @@ import (
 	"errors"
 	"fmt"
 	"icarus-auth-ms/internal/models"
-	"log"
 	"strings"
 	"time"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
-// SeedDefaultRBAC seeds the default admin user.
-func (r *SQLRepository) SeedDefaultRBAC() error {
-	log.Println("Seeding default admin user...")
+// PlatformAdminRoleID is the system-scope admin role (system-tenant / icarus-auth-ms).
+const PlatformAdminRoleID = "icarus-auth-ms:admin"
 
-	var adminExists bool
+// AssignPlatformAdminRole grants the platform admin role to a user, idempotently.
+// The first admin is created by internal/bootstrap (Security WP4, F8); there is no
+// default admin account any more.
+func (r *SQLRepository) AssignPlatformAdminRole(userID int64) error {
+	var has bool
 	var err error
 	if r.driver == "postgres" {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE username = $1)", "admin").Scan(&adminExists)
+		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = $1 AND role_id = $2)", userID, PlatformAdminRoleID).Scan(&has)
 	} else {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE username = ?)", "admin").Scan(&adminExists)
+		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = ? AND role_id = ?)", userID, PlatformAdminRoleID).Scan(&has)
 	}
 	if err != nil {
-		return fmt.Errorf("failed to check admin user: %w", err)
+		return fmt.Errorf("check platform admin role: %w", err)
 	}
-
-	var adminUserID int64
-	if !adminExists {
-		hashedBytes, err := bcrypt.GenerateFromPassword([]byte("admin123"), bcrypt.DefaultCost)
-		if err != nil {
-			return fmt.Errorf("failed to hash admin password: %w", err)
-		}
-		passwordHash := string(hashedBytes)
-
-		if r.driver == "postgres" {
-			err = r.db.QueryRow(`
-				INSERT INTO users (username, email, first_name, last_name, password_hash) 
-				VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-				"admin", "admin@example.com", "System", "Admin", passwordHash).Scan(&adminUserID)
-		} else {
-			res, err := r.db.Exec(`
-				INSERT INTO users (username, email, first_name, last_name, password_hash) 
-				VALUES (?, ?, ?, ?, ?)`,
-				"admin", "admin@example.com", "System", "Admin", passwordHash)
-			if err == nil {
-				adminUserID, err = res.LastInsertId()
-			}
-		}
-		if err != nil {
-			return fmt.Errorf("failed to create admin user: %w", err)
-		}
-		log.Printf("Seeded user admin (ID: %d) with password admin123", adminUserID)
-	} else {
-		if r.driver == "postgres" {
-			err = r.db.QueryRow("SELECT id FROM users WHERE username = $1", "admin").Scan(&adminUserID)
-		} else {
-			err = r.db.QueryRow("SELECT id FROM users WHERE username = ?", "admin").Scan(&adminUserID)
-		}
-		if err != nil {
-			return fmt.Errorf("failed to get existing admin user ID: %w", err)
-		}
+	if has {
+		return nil
 	}
-
-	var userHasRole bool
+	id := fmt.Sprintf("platform-admin-%d", userID)
 	if r.driver == "postgres" {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = $1 AND role_id = $2)", adminUserID, "icarus-auth-ms:admin").Scan(&userHasRole)
+		_, err = r.db.Exec(`INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) VALUES ($1, $2, $3, $4, $5)`,
+			id, userID, "system-tenant", "icarus-auth-ms", PlatformAdminRoleID)
 	} else {
-		err = r.db.QueryRow("SELECT EXISTS(SELECT 1 FROM user_tenant_module_roles WHERE user_id = ? AND role_id = ?)", adminUserID, "icarus-auth-ms:admin").Scan(&userHasRole)
+		_, err = r.db.Exec(`INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) VALUES (?, ?, ?, ?, ?)`,
+			id, userID, "system-tenant", "icarus-auth-ms", PlatformAdminRoleID)
 	}
 	if err != nil {
-		return fmt.Errorf("failed to check admin user role mapping: %w", err)
+		return fmt.Errorf("assign platform admin role: %w", err)
 	}
-
-	if !userHasRole {
-		if r.driver == "postgres" {
-			_, err = r.db.Exec(`
-				INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-				VALUES ($1, $2, $3, $4, $5)`,
-				"seed-user-admin-role", adminUserID, "system-tenant", "icarus-auth-ms", "icarus-auth-ms:admin")
-		} else {
-			_, err = r.db.Exec(`
-				INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-				VALUES (?, ?, ?, ?, ?)`,
-				"seed-user-admin-role", adminUserID, "system-tenant", "icarus-auth-ms", "icarus-auth-ms:admin")
-		}
-		if err != nil {
-			return fmt.Errorf("failed to assign admin role to admin user: %w", err)
-		}
-		log.Println("Assigned role admin to user admin")
-	}
-
-	log.Println("Admin user seeding completed successfully!")
 	return nil
+}
+
+// CountActivePlatformAdmins counts active users holding the platform admin role.
+func (r *SQLRepository) CountActivePlatformAdmins() (int, error) {
+	q := `SELECT COUNT(DISTINCT utmr.user_id) FROM user_tenant_module_roles utmr
+		JOIN users u ON u.id = utmr.user_id
+		WHERE utmr.role_id = ? AND utmr.tenant_id = 'system-tenant' AND u.is_active = ?`
+	if r.driver == "postgres" {
+		q = `SELECT COUNT(DISTINCT utmr.user_id) FROM user_tenant_module_roles utmr
+		JOIN users u ON u.id = utmr.user_id
+		WHERE utmr.role_id = $1 AND utmr.tenant_id = 'system-tenant' AND u.is_active = $2`
+	}
+	var n int
+	err := r.db.QueryRow(q, PlatformAdminRoleID, true).Scan(&n)
+	return n, err
 }
 
 // ListUsers retrieves all users and their roles.
 func (r *SQLRepository) ListUsers() ([]models.User, error) {
-	query := `SELECT id, username, email, first_name, last_name, is_active, created_at FROM users ORDER BY id ASC`
+	query := `SELECT id, public_id, username, email, first_name, last_name, is_active, created_at FROM users ORDER BY id ASC`
 	rows, err := r.db.Query(query)
 	if err != nil {
 		return nil, err
@@ -108,13 +70,13 @@ func (r *SQLRepository) ListUsers() ([]models.User, error) {
 	var users []models.User
 	for rows.Next() {
 		var u models.User
-		var emailVal, firstNameVal, lastNameVal sql.NullString
+		var emailVal, firstNameVal, lastNameVal, publicIDVal sql.NullString
 
 		if r.driver == "postgres" {
-			err = rows.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &u.CreatedAt)
+			err = rows.Scan(&u.ID, &publicIDVal, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &u.CreatedAt)
 		} else {
 			var createdAtStr string
-			err = rows.Scan(&u.ID, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &createdAtStr)
+			err = rows.Scan(&u.ID, &publicIDVal, &u.Username, &emailVal, &firstNameVal, &lastNameVal, &u.IsActive, &createdAtStr)
 			if err == nil {
 				u.CreatedAt, _ = parseTime(createdAtStr)
 			}
@@ -123,6 +85,7 @@ func (r *SQLRepository) ListUsers() ([]models.User, error) {
 			return nil, err
 		}
 
+		u.PublicID = publicIDVal.String
 		u.Email = emailVal.String
 		u.FirstName = firstNameVal.String
 		u.LastName = lastNameVal.String
@@ -275,7 +238,9 @@ func (r *SQLRepository) GetUserPermissions(userID int64) ([]string, error) {
 	return permissions, nil
 }
 
-// AssignUserRoles assigns roles to a user across different modules (by resolving role names in the DB).
+// AssignUserRoles replaces a user's system-tenant roles. Each entry is a role ID or
+// the name of exactly one global role (Phase 2 WP4; before, the first role with
+// that name in any module won). Several roles in one module are kept.
 func (r *SQLRepository) AssignUserRoles(userID int64, roles []string) error {
 	tx, err := r.db.Begin()
 	if err != nil {
@@ -283,82 +248,56 @@ func (r *SQLRepository) AssignUserRoles(userID int64, roles []string) error {
 	}
 	defer tx.Rollback()
 
-	if r.driver == "postgres" {
-		_, err = tx.Exec("DELETE FROM user_tenant_module_roles WHERE user_id = $1 AND tenant_id = $2", userID, "system-tenant")
-	} else {
-		_, err = tx.Exec("DELETE FROM user_tenant_module_roles WHERE user_id = ? AND tenant_id = ?", userID, "system-tenant")
+	if _, err = tx.Exec(r.rebind("DELETE FROM user_tenant_module_roles WHERE user_id = ? AND tenant_id = ?"), userID, "system-tenant"); err != nil {
+		return err
+	}
+	for _, ref := range roles {
+		if ref == "" {
+			continue
+		}
+		roleID, moduleID, err := r.assignableRoleTx(tx, ref)
+		if err != nil {
+			return fmt.Errorf("role %q: %w", ref, err)
+		}
+		if err := r.insertUserRoleTx(tx, userID, "system-tenant", moduleID, roleID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (r *SQLRepository) insertUserRoleTx(tx *sql.Tx, userID int64, tenantID, moduleID, roleID string) error {
+	id := fmt.Sprintf("%d-%s-%s-%s", userID, tenantID, moduleID, roleID)
+	_, err := tx.Exec(r.rebind(`
+		INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id)
+		VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT (user_id, tenant_id, module_id, role_id) DO NOTHING`),
+		id, userID, tenantID, moduleID, roleID)
+	return err
+}
+
+// AssignUserTenantModuleRole adds one role to a user in a tenant and module. Other
+// roles the user holds there are kept (Phase 2 WP4). roleID may be a role ID or a
+// role name; a name is looked up in that module first.
+func (r *SQLRepository) AssignUserTenantModuleRole(userID int64, tenantID, moduleID, roleID string) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var id string
+	err = tx.QueryRow(r.rebind(`SELECT id FROM roles WHERE id = ? OR id = ? OR (module_id = ? AND name = ? AND (tenant_id IS NULL OR tenant_id = ?)) ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END LIMIT 1`),
+		roleID, moduleID+":"+roleID, moduleID, roleID, tenantID, roleID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrRoleNotFound
 	}
 	if err != nil {
 		return err
 	}
-
-	for _, roleName := range roles {
-		if roleName == "" {
-			continue
-		}
-		var roleID string
-		var moduleID string
-		var findErr error
-		if r.driver == "postgres" {
-			findErr = tx.QueryRow("SELECT id, module_id FROM roles WHERE name = $1 LIMIT 1", roleName).Scan(&roleID, &moduleID)
-		} else {
-			findErr = tx.QueryRow("SELECT id, module_id FROM roles WHERE name = ? LIMIT 1", roleName).Scan(&roleID, &moduleID)
-		}
-		if findErr != nil {
-			// If role doesn't exist, create it under auth-ms (fallback for legacy roles)
-			roleID = "icarus-auth-ms:" + roleName
-			moduleID = "icarus-auth-ms"
-			if r.driver == "postgres" {
-				_, err = tx.Exec("INSERT INTO roles (id, module_id, name, description) VALUES ($1, $2, $3, $4)", roleID, "icarus-auth-ms", roleName, "Auto-created legacy role")
-			} else {
-				_, err = tx.Exec("INSERT INTO roles (id, module_id, name, description) VALUES (?, ?, ?, ?)", roleID, "icarus-auth-ms", roleName, "Auto-created legacy role")
-			}
-			if err != nil {
-				return err
-			}
-		}
-
-		id := fmt.Sprintf("%d-%s", userID, roleID)
-		if r.driver == "postgres" {
-			_, err = tx.Exec(`
-				INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-				VALUES ($1, $2, $3, $4, $5)
-				ON CONFLICT (user_id, tenant_id, module_id) DO UPDATE SET role_id = EXCLUDED.role_id`,
-				id, userID, "system-tenant", moduleID, roleID)
-		} else {
-			_, err = tx.Exec(`
-				INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-				VALUES (?, ?, ?, ?, ?)
-				ON CONFLICT (user_id, tenant_id, module_id) DO UPDATE SET role_id = excluded.role_id`,
-				id, userID, "system-tenant", moduleID, roleID)
-		}
-		if err != nil {
-			return err
-		}
+	if err := r.insertUserRoleTx(tx, userID, tenantID, moduleID, id); err != nil {
+		return err
 	}
-
 	return tx.Commit()
-}
-
-// AssignUserTenantModuleRole assigns a user to a specific role in a specific tenant and module context.
-func (r *SQLRepository) AssignUserTenantModuleRole(userID int64, tenantID, moduleID, roleID string) error {
-	id := fmt.Sprintf("%d-%s-%s", userID, tenantID, moduleID)
-	var query string
-	if r.driver == "postgres" {
-		query = `
-			INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-			VALUES ($1, $2, $3, $4, $5)
-			ON CONFLICT (user_id, tenant_id, module_id) DO UPDATE SET role_id = EXCLUDED.role_id`
-		_, err := r.db.Exec(query, id, userID, tenantID, moduleID, roleID)
-		return err
-	} else {
-		query = `
-			INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-			VALUES (?, ?, ?, ?, ?)
-			ON CONFLICT (user_id, tenant_id, module_id) DO UPDATE SET role_id = excluded.role_id`
-		_, err := r.db.Exec(query, id, userID, tenantID, moduleID, roleID)
-		return err
-	}
 }
 
 // RevokeUserTenantModuleRole revokes a user's role assignment under a specific tenant and module.
@@ -394,7 +333,7 @@ func (r *SQLRepository) RevokeUserRoleSpecific(userID int64, tenantID, moduleID,
 
 // ListClients retrieves all clients.
 func (r *SQLRepository) ListClients() ([]models.Client, error) {
-	rows, err := r.db.Query("SELECT client_id, public_key, created_at FROM clients ORDER BY client_id ASC")
+	rows, err := r.db.Query("SELECT public_id, client_id, public_key, created_at, redirect_uris, post_logout_redirect_uris, backchannel_logout_uri, allowed_audiences, grant_types, client_type, first_party FROM clients ORDER BY client_id ASC")
 	if err != nil {
 		return nil, err
 	}
@@ -403,11 +342,13 @@ func (r *SQLRepository) ListClients() ([]models.Client, error) {
 	var clients []models.Client
 	for rows.Next() {
 		var c models.Client
+		var publicIDVal sql.NullString
+		var redirectURIs, postLogoutURIs, audiences, grantTypes string
 		if r.driver == "postgres" {
-			err = rows.Scan(&c.ClientID, &c.PublicKey, &c.CreatedAt)
+			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &c.CreatedAt, &redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty)
 		} else {
 			var createdAtStr string
-			err = rows.Scan(&c.ClientID, &c.PublicKey, &createdAtStr)
+			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &createdAtStr, &redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty)
 			if err == nil {
 				c.CreatedAt, _ = parseTime(createdAtStr)
 			}
@@ -416,6 +357,11 @@ func (r *SQLRepository) ListClients() ([]models.Client, error) {
 			return nil, err
 		}
 
+		c.PublicID = publicIDVal.String
+		c.RedirectURIs = unmarshalStringSlice(redirectURIs)
+		c.PostLogoutRedirectURIs = unmarshalStringSlice(postLogoutURIs)
+		c.AllowedAudiences = unmarshalStringSlice(audiences)
+		c.GrantTypes = unmarshalStringSlice(grantTypes)
 		// Legacy: get roles
 		roles, err := r.GetClientRoles(c.ClientID)
 		if err != nil {
@@ -532,25 +478,9 @@ func (r *SQLRepository) AssignClientRoles(clientID string, roles []string) error
 		if roleName == "" {
 			continue
 		}
-		var roleID string
-		var moduleID string
-		var findErr error
-		if r.driver == "postgres" {
-			findErr = tx.QueryRow("SELECT id, module_id FROM roles WHERE name = $1 LIMIT 1", roleName).Scan(&roleID, &moduleID)
-		} else {
-			findErr = tx.QueryRow("SELECT id, module_id FROM roles WHERE name = ? LIMIT 1", roleName).Scan(&roleID, &moduleID)
-		}
-		if findErr != nil {
-			roleID = "icarus-auth-ms:" + roleName
-			moduleID = "icarus-auth-ms"
-			if r.driver == "postgres" {
-				_, err = tx.Exec("INSERT INTO roles (id, module_id, name, description) VALUES ($1, $2, $3, $4)", roleID, "icarus-auth-ms", roleName, "Auto-created legacy role")
-			} else {
-				_, err = tx.Exec("INSERT INTO roles (id, module_id, name, description) VALUES (?, ?, ?, ?)", roleID, "icarus-auth-ms", roleName, "Auto-created legacy role")
-			}
-			if err != nil {
-				return err
-			}
+		roleID, moduleID, err := r.assignableRoleTx(tx, roleName)
+		if err != nil {
+			return fmt.Errorf("role %q: %w", roleName, err)
 		}
 
 		id := fmt.Sprintf("%s-%s", clientID, roleID)
@@ -1182,81 +1112,6 @@ func (r *SQLRepository) GetPermissionsForRoles(roleIDs []string) ([]string, erro
 	return permissions, nil
 }
 
-// GetResolvedUserRolesAndPermissions recursively resolves all user roles and permissions scoped to a tenant and module.
-func (r *SQLRepository) GetResolvedUserRolesAndPermissions(userID int64, tenantIDOrCode, moduleCode string) ([]string, []string, error) {
-	var roleID string
-	var query string
-	if r.driver == "postgres" {
-		query = `
-			SELECT utmr.role_id 
-			FROM user_tenant_module_roles utmr
-			JOIN modules m ON utmr.module_id = m.id
-			JOIN tenants t ON utmr.tenant_id = t.id
-			WHERE utmr.user_id = $1 AND (t.id = $2 OR t.code = $3) AND m.code = $4`
-		err := r.db.QueryRow(query, userID, tenantIDOrCode, tenantIDOrCode, moduleCode).Scan(&roleID)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return []string{}, []string{}, nil
-			}
-			return nil, nil, err
-		}
-	} else {
-		query = `
-			SELECT utmr.role_id 
-			FROM user_tenant_module_roles utmr
-			JOIN modules m ON utmr.module_id = m.id
-			JOIN tenants t ON utmr.tenant_id = t.id
-			WHERE utmr.user_id = ? AND (t.id = ? OR t.code = ?) AND m.code = ?`
-		err := r.db.QueryRow(query, userID, tenantIDOrCode, tenantIDOrCode, moduleCode).Scan(&roleID)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return []string{}, []string{}, nil
-			}
-			return nil, nil, err
-		}
-	}
-
-	hierarchy, err := r.GetRoleHierarchy()
-	if err != nil {
-		return nil, nil, err
-	}
-
-	resolvedRoleIDs := resolveRoles([]string{roleID}, hierarchy)
-
-	var resolvedRoleNames []string
-	if len(resolvedRoleIDs) > 0 {
-		placeholders := make([]string, len(resolvedRoleIDs))
-		args := make([]interface{}, len(resolvedRoleIDs))
-		for i, id := range resolvedRoleIDs {
-			if r.driver == "postgres" {
-				placeholders[i] = fmt.Sprintf("$%d", i+1)
-			} else {
-				placeholders[i] = "?"
-			}
-			args[i] = id
-		}
-		roleQuery := fmt.Sprintf("SELECT name FROM roles WHERE id IN (%s)", strings.Join(placeholders, ","))
-		rows, err := r.db.Query(roleQuery, args...)
-		if err != nil {
-			return nil, nil, err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var name string
-			if err := rows.Scan(&name); err == nil {
-				resolvedRoleNames = append(resolvedRoleNames, name)
-			}
-		}
-	}
-
-	permissions, err := r.GetPermissionsForRoles(resolvedRoleIDs)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return resolvedRoleNames, permissions, nil
-}
-
 // SyncModule registration function to save module, permissions, and roles.
 func (r *SQLRepository) SyncModule(code, name, baseURL string, perms []models.Permission, defaultRoles []models.Role, appCentricRoles []models.Role, creator string) error {
 	tx, err := r.db.Begin()
@@ -1437,27 +1292,17 @@ func (r *SQLRepository) SyncModule(code, name, baseURL string, perms []models.Pe
 	if creator != "" {
 		var userID int64
 		var findErr error
+		// creator is the token sub (public UUID, Phase 2 WP3); a username is still
+		// accepted for module syncs recorded before the switch.
 		if r.driver == "postgres" {
-			findErr = tx.QueryRow("SELECT id FROM users WHERE username = $1", creator).Scan(&userID)
+			findErr = tx.QueryRow("SELECT id FROM users WHERE public_id = $1 OR username = $1 ORDER BY (public_id = $1) DESC LIMIT 1", creator).Scan(&userID)
 		} else {
-			findErr = tx.QueryRow("SELECT id FROM users WHERE username = ?", creator).Scan(&userID)
+			findErr = tx.QueryRow("SELECT id FROM users WHERE public_id = ? OR username = ? ORDER BY (public_id = ?) DESC LIMIT 1", creator, creator, creator).Scan(&userID)
 		}
 		if findErr == nil {
+			// Owner is added next to any roles the creator already holds here (Phase 2 WP4).
 			roleID := moduleID + ":" + ownerRoleName
-			id := fmt.Sprintf("%d-%s", userID, roleID)
-			if r.driver == "postgres" {
-				_, err = tx.Exec(`
-					INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-					VALUES ($1, $2, $3, $4, $5)
-					ON CONFLICT (user_id, tenant_id, module_id) DO UPDATE SET role_id = EXCLUDED.role_id`,
-					id, userID, "system-tenant", moduleID, roleID)
-			} else {
-				_, err = tx.Exec(`
-					INSERT INTO user_tenant_module_roles (id, user_id, tenant_id, module_id, role_id) 
-					VALUES (?, ?, ?, ?, ?)
-					ON CONFLICT (user_id, tenant_id, module_id) DO UPDATE SET role_id = excluded.role_id`,
-					id, userID, "system-tenant", moduleID, roleID)
-			}
+			err = r.insertUserRoleTx(tx, userID, "system-tenant", moduleID, roleID)
 			if err != nil {
 				return err
 			}
@@ -2092,16 +1937,25 @@ func (r *SQLRepository) GetUserPermissionsDetailed(userID int64) ([]models.Permi
 	return permissions, nil
 }
 
-// ListRoleMembers returns usernames of all users holding the given role name.
-func (r *SQLRepository) ListRoleMembers(roleName string) ([]string, error) {
+// ListRoleMembers returns the public IDs (token subs, Phase 2 WP3) of all users
+// holding the given role name.
+func (r *SQLRepository) ListRoleMembers(roleRef string) ([]string, error) {
+	// A role ID, or the name of exactly one global role (Phase 2 WP4).
+	roleID, err := r.ResolveRoleRef(roleRef)
+	if errors.Is(err, ErrRoleNotFound) {
+		return []string{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	query := `
-		SELECT u.username
+		SELECT DISTINCT u.public_id
 		FROM user_tenant_module_roles utmr
-		JOIN roles r ON utmr.role_id = r.id
 		JOIN users u ON utmr.user_id = u.id
-		WHERE r.name = ?`
-	
-	rows, err := r.db.Query(query, roleName)
+		WHERE utmr.role_id = ? AND u.public_id IS NOT NULL AND u.is_active`
+	query = r.rebind(query)
+
+	rows, err := r.db.Query(query, roleID)
 	if err != nil {
 		return nil, err
 	}
@@ -2121,3 +1975,77 @@ func (r *SQLRepository) ListRoleMembers(roleName string) ([]string, error) {
 	return members, nil
 }
 
+
+// ListUserGroupNames returns the names of a user's groups (LDAP and custom),
+// sorted, for the groups token claim (Phase 2 WP3).
+func (r *SQLRepository) ListUserGroupNames(userID int64) ([]string, error) {
+	q := `SELECT DISTINCT group_name FROM user_groups WHERE user_id = ? ORDER BY group_name`
+	if r.driver == "postgres" {
+		q = strings.Replace(q, "?", "$1", 1)
+	}
+	rows, err := r.db.Query(q, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		names = append(names, n)
+	}
+	return names, rows.Err()
+}
+
+// ResolvedUser pairs a user's public ID (token sub) with their username.
+type ResolvedUser struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+}
+
+// ResolveUsers looks users up by public ID and/or username, so other services can
+// turn token subs into display names and usernames into subs (Phase 2 WP3).
+// Unknown values are simply absent from the result.
+func (r *SQLRepository) ResolveUsers(ids, usernames []string) ([]ResolvedUser, error) {
+	out := []ResolvedUser{}
+	if len(ids) == 0 && len(usernames) == 0 {
+		return out, nil
+	}
+	var conds []string
+	var args []interface{}
+	ph := func() string {
+		args = append(args, nil) // placeholder index only
+		if r.driver == "postgres" {
+			return fmt.Sprintf("$%d", len(args))
+		}
+		return "?"
+	}
+	build := func(col string, vals []string) {
+		if len(vals) == 0 {
+			return
+		}
+		marks := make([]string, len(vals))
+		for i, v := range vals {
+			marks[i] = ph()
+			args[len(args)-1] = v
+		}
+		conds = append(conds, col+" IN ("+strings.Join(marks, ",")+")")
+	}
+	build("public_id", ids)
+	build("username", usernames)
+	rows, err := r.db.Query(`SELECT public_id, username FROM users WHERE public_id IS NOT NULL AND (`+strings.Join(conds, " OR ")+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var u ResolvedUser
+		if err := rows.Scan(&u.ID, &u.Username); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}

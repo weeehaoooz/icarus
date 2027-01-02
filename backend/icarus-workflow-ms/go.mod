@@ -3,6 +3,7 @@ module icarus-workflow-ms
 go 1.26.3
 
 require (
+	icarus-common v0.0.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
@@ -19,3 +20,5 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.11.0 // indirect
 )
+
+replace icarus-common => ../icarus-common

@@ -29,3 +29,6 @@ dist/
 *.so
 *.dylib
 backend/**/bin/
+
+# Dev service-to-service keys created by start.sh (Security WP2)
+.service-keys/

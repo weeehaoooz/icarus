@@ -121,7 +121,8 @@ func TestHierarchicalRBAC(t *testing.T) {
 	for _, r := range resolvedRoles {
 		rolesMap[r] = true
 	}
-	if !rolesMap["role_a"] || !rolesMap["role_b"] || !rolesMap["role_c"] {
+	// Token roles are role IDs since Phase 2 WP4.
+	if !rolesMap["icarus-auth-ms:role_a"] || !rolesMap["icarus-auth-ms:role_b"] || !rolesMap["icarus-auth-ms:role_c"] {
 		t.Errorf("Expected resolved roles to contain role_a, role_b, role_c, got %v", resolvedRoles)
 	}
 

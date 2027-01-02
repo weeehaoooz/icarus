@@ -2,9 +2,10 @@ package handler
 
 import (
 	"fmt"
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/authz"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 	"icarus-workflow-ms/internal/models"
-	"icarus-workflow-ms/internal/securitylog"
 	"net/http"
 	"strings"
 
@@ -16,12 +17,13 @@ func (s *HandlerServer) GetInboxHandler(w http.ResponseWriter, r *http.Request) 
 	claims := s.claimsFrom(r)
 	items, err := s.Repo.GetInboxItems(claims.Subject, claims.Roles)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "internal error", err)
 		return
 	}
 	if items == nil {
 		items = []models.InboxItem{}
 	}
+	s.nameInbox(items)
 	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{
 		"items": items,
 		"total": len(items),
@@ -54,7 +56,8 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusNotFound, "step not found")
 		return
 	}
-	if !s.isAuthorizedApprover(claims, step) {
+	requester := s.requesterOfStep(step)
+	if !s.isAuthorizedApprover(claims, step, requester) {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType:      securitylog.DomainAccessControl,
 			Action:         "DELEGATE_STEP",
@@ -69,11 +72,33 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		s.respondWithError(w, http.StatusForbidden, "not an assigned approver for this step")
 		return
 	}
+	// The delegate may be typed as a username or a subject; store the subject
+	// (Phase 2 WP3), so the requester check below compares like with like.
+	delegate, ok := s.Users.SubjectFor(*body.DelegateToUser)
+	if !ok {
+		s.respondWithError(w, http.StatusBadRequest, "unknown delegate user")
+		return
+	}
+	if delegate == requester {
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAccessControl,
+			Action:         "DELEGATE_STEP",
+			Severity:       securitylog.SeverityWarn,
+			Actor:          claims.Subject,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("step:%s", stepID),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "cannot delegate to the requester"},
+		})
+		s.respondWithError(w, http.StatusForbidden, "cannot delegate a step to the requester")
+		return
+	}
 
 	newStepID := uuid.New().String()
-	newStep, err := s.Repo.DelegateStep(stepID, body.Comment, claims.Subject, *body.DelegateToUser, newStepID)
+	newStep, err := s.Repo.DelegateStep(stepID, body.Comment, claims.Subject, delegate, newStepID)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to delegate step: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to delegate step", err)
 		return
 	}
 
@@ -86,18 +111,19 @@ func (s *HandlerServer) DelegateStepHandler(w http.ResponseWriter, r *http.Reque
 		UserAgent:      r.UserAgent(),
 		TargetResource: fmt.Sprintf("step:%s", stepID),
 		Status:         securitylog.StatusSuccess,
-		Details:        map[string]interface{}{"delegated_to": *body.DelegateToUser},
+		Details:        map[string]interface{}{"delegated_to": delegate},
 	})
 
 	// Notify delegate via SSE
 	payload := fmt.Sprintf(`{"step_id":"%s"}`, newStep.ID)
-	s.sendSSENotification(*body.DelegateToUser, "inbox.new", payload)
+	s.sendSSENotification(delegate, "inbox.new", payload)
 
 	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{
-		"step_id":     stepID,
-		"status":      "DELEGATED",
-		"new_step_id": newStep.ID,
-		"assigned_to": *body.DelegateToUser,
+		"step_id":          stepID,
+		"status":           "DELEGATED",
+		"new_step_id":      newStep.ID,
+		"assigned_to":      delegate,
+		"assigned_to_name": s.Users.Name(delegate),
 	})
 }
 
@@ -116,7 +142,7 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 		s.respondWithError(w, http.StatusNotFound, "step not found")
 		return
 	}
-	if !s.isAuthorizedApprover(claims, step) {
+	if !s.isAuthorizedApprover(claims, step, s.requesterOfStep(step)) {
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 			EventType:      securitylog.DomainAccessControl,
 			Action:         newStatus + "_STEP",
@@ -134,7 +160,7 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 
 	inst, nextSteps, _, nextMsg, err := s.Repo.ActionStepAndProgress(stepID, newStatus, body.Comment, claims.Subject)
 	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to action step: "+err.Error())
+		s.serverError(w, r, http.StatusInternalServerError, "failed to action step", err)
 		return
 	}
 
@@ -192,6 +218,9 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 	if cartItem != nil {
 		cart, _ := s.Repo.GetCart(cartItem.CartID)
 		if cart != nil {
+			if inst.Status == "COMPLETED" {
+				s.fulfillApprovedItem(r.Context(), cart.RequesterID, cartItem.RoleID, correlationID, inst.ID)
+			}
 			payload := fmt.Sprintf(`{"cart_id":"%s","item_id":"%s","status":"%s"}`,
 				cart.ID, cartItem.ID, newStatus)
 			s.sendSSENotification(cart.RequesterID, "cart.updated", payload)
@@ -206,13 +235,16 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 	})
 }
 
-// isAuthorizedApprover checks if the acting user is the direct assignee, holds the assigned role, or is an admin.
-func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *models.ExecutionNode) bool {
-	// Admins are always authorized approvers
-	for _, r := range claims.Roles {
-		if r == "admin" {
-			return true
-		}
+// isAuthorizedApprover checks if the acting user may act on the step: never the
+// requester (WP5, F10; no admin override), otherwise the direct assignee, a holder
+// of the assigned role, or a platform admin (a scoped admin role is not; F7).
+// An unknown requester ("") fails closed.
+func (s *HandlerServer) isAuthorizedApprover(claims *crypto.CustomClaims, step *models.ExecutionNode, requesterID string) bool {
+	if claims == nil || requesterID == "" || requesterID == claims.Subject {
+		return false
+	}
+	if authz.IsPlatformAdmin(claims) {
+		return true
 	}
 	if step.AssignedToUserID != nil && *step.AssignedToUserID == claims.Subject {
 		return true

@@ -3,11 +3,16 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/authz"
+	"icarus-common/crypto"
+	"icarus-common/httpx"
+	"icarus-common/securitylog"
+	"icarus-common/svcauth"
+	"icarus-workflow-ms/internal/identity"
 	"icarus-workflow-ms/internal/repository"
-	"icarus-workflow-ms/internal/securitylog"
 	"log"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -21,8 +26,14 @@ type HandlerServer struct {
 	Repo       *repository.SQLRepository
 	Verifier   *crypto.TokenVerifier
 	AdminMSURL string
+	AuthMSURL  string
 	SSEBroker  *SSEBroker
 	SecLogger  *securitylog.Logger
+	// Internal authenticates calls to admin-ms's internal listener (nil: calls fail closed).
+	Internal *svcauth.Client
+	// Users maps token subjects (public UUIDs) to usernames and back, via auth-ms
+	// (Phase 2 WP3). nil: names are omitted and typed usernames can't be resolved.
+	Users *identity.Directory
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, adminMSURL string) *HandlerServer {
@@ -61,21 +72,21 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/workflow/instances/{instance_id}/audit-trail", s.AuthRequired(s.AuditTrailHandler))
 
 	// Admin workflow definition management
-	mux.HandleFunc("GET /api/v1/workflow/definitions", s.AdminRequired(s.ListWorkflowDefinitionsHandler))
-	mux.HandleFunc("POST /api/v1/workflow/definitions", s.AdminRequired(s.CreateWorkflowTemplateHandler))
-	mux.HandleFunc("GET /api/v1/workflow/definitions/templates", s.AdminRequired(s.ListWorkflowsWithRoleMappingHandler))
+	mux.HandleFunc("GET /api/v1/workflow/definitions", s.PlatformAdminRequired(s.ListWorkflowDefinitionsHandler))
+	mux.HandleFunc("POST /api/v1/workflow/definitions", s.PlatformAdminRequired(s.CreateWorkflowTemplateHandler))
+	mux.HandleFunc("GET /api/v1/workflow/definitions/templates", s.PlatformAdminRequired(s.ListWorkflowsWithRoleMappingHandler))
 	mux.HandleFunc("GET /api/v1/workflow/definitions/{id}", s.AuthRequired(s.GetWorkflowByIDHandler))
-	mux.HandleFunc("GET /api/v1/workflow/definitions/history/{definition_key}", s.AdminRequired(s.GetDefinitionHistoryHandler))
+	mux.HandleFunc("GET /api/v1/workflow/definitions/history/{definition_key}", s.PlatformAdminRequired(s.GetDefinitionHistoryHandler))
 	mux.HandleFunc("GET /api/v1/workflow/definitions/roles/{role_id}", s.AuthRequired(s.GetRoleWorkflowHandler))
 	// Dispatchers for conflicting definitions endpoints
-	mux.HandleFunc("PUT /api/v1/workflow/definitions/roles/{role_id}/map", s.AdminRequired(s.MapWorkflowToRoleHandler))
-	mux.HandleFunc("PUT /api/v1/workflow/definitions/{first}/{second}", s.AdminRequired(s.PutDefinitionsDispatcher))
-	mux.HandleFunc("DELETE /api/v1/workflow/definitions/{first}/{second}/{third}", s.AdminRequired(s.DeleteDefinitionsDispatcher))
+	mux.HandleFunc("PUT /api/v1/workflow/definitions/roles/{role_id}/map", s.PlatformAdminRequired(s.MapWorkflowToRoleHandler))
+	mux.HandleFunc("PUT /api/v1/workflow/definitions/{first}/{second}", s.PlatformAdminRequired(s.PutDefinitionsDispatcher))
+	mux.HandleFunc("DELETE /api/v1/workflow/definitions/{first}/{second}/{third}", s.PlatformAdminRequired(s.DeleteDefinitionsDispatcher))
 
 	// Admin request management
-	mux.HandleFunc("GET /api/v1/admin/carts", s.AdminRequired(s.AdminListCartsHandler))
-	mux.HandleFunc("POST /api/v1/admin/housekeeping/archive", s.AdminRequired(s.AdminHousekeepingArchiveHandler))
-	mux.HandleFunc("POST /api/v1/admin/housekeeping/delete", s.AdminRequired(s.AdminHousekeepingDeleteHandler))
+	mux.HandleFunc("GET /api/v1/admin/carts", s.PlatformAdminRequired(s.AdminListCartsHandler))
+	mux.HandleFunc("POST /api/v1/admin/housekeeping/archive", s.PlatformAdminRequired(s.AdminHousekeepingArchiveHandler))
+	mux.HandleFunc("POST /api/v1/admin/housekeeping/delete", s.PlatformAdminRequired(s.AdminHousekeepingDeleteHandler))
 
 }
 
@@ -127,26 +138,11 @@ func (s *HandlerServer) AuthRequired(next http.HandlerFunc) http.HandlerFunc {
 				Status:         securitylog.StatusFailure,
 				Details:        map[string]interface{}{"reason": "invalid token: " + err.Error()},
 			})
-			s.respondWithError(w, http.StatusUnauthorized, "invalid token: "+err.Error())
+			s.serverError(w, r, http.StatusUnauthorized, "invalid token", err)
 			return
 		}
-		ctx := context.WithValue(r.Context(), claimsKey, claims)
-		next(w, r.WithContext(ctx))
-	}
-}
-
-// AdminRequired wraps AuthRequired and additionally enforces admin role.
-func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
-	return s.AuthRequired(func(w http.ResponseWriter, r *http.Request) {
-		claims := r.Context().Value(claimsKey).(*crypto.CustomClaims)
-		isAdmin := false
-		for _, role := range claims.Roles {
-			if role == "admin" {
-				isAdmin = true
-				break
-			}
-		}
-		if !isAdmin && len(claims.OwnedModules) == 0 {
+		// Only user tokens may act as a user (F2): a client token's sub is a client_id.
+		if claims.Type != "user" {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -156,9 +152,35 @@ func (s *HandlerServer) AdminRequired(next http.HandlerFunc) http.HandlerFunc {
 				UserAgent:      r.UserAgent(),
 				TargetResource: r.URL.Path,
 				Status:         securitylog.StatusFailure,
-				Details:        map[string]interface{}{"reason": "admin or module owner role required"},
+				Details:        map[string]interface{}{"reason": "user token required", "token_type": claims.Type},
 			})
-			s.respondWithError(w, http.StatusForbidden, "admin or module owner role required")
+			s.respondWithError(w, http.StatusUnauthorized, "user token required")
+			return
+		}
+		ctx := context.WithValue(r.Context(), claimsKey, claims)
+		next(w, r.WithContext(ctx))
+	}
+}
+
+// PlatformAdminRequired wraps AuthRequired and requires a platform admin
+// (Security WP3, F7). Owning a module no longer passes: workflow templates are
+// global, not per module. Every admin route in this service uses this gate.
+func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.HandlerFunc {
+	return s.AuthRequired(func(w http.ResponseWriter, r *http.Request) {
+		claims := r.Context().Value(claimsKey).(*crypto.CustomClaims)
+		if !authz.IsPlatformAdmin(claims) {
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAccessControl,
+				Action:         "ACCESS_DENIED",
+				Severity:       securitylog.SeverityWarn,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: r.URL.Path,
+				Status:         securitylog.StatusFailure,
+				Details:        map[string]interface{}{"reason": "platform admin required"},
+			})
+			s.respondWithError(w, http.StatusForbidden, "forbidden: platform admin required")
 			return
 		}
 		next(w, r)
@@ -175,19 +197,15 @@ func (s *HandlerServer) claimsFrom(r *http.Request) *crypto.CustomClaims {
 func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		r, reqID := httpx.WithRequestID(w, r)
 		next.ServeHTTP(w, r)
-		log.Printf("[Workflow MS] %s %s %s - %s", r.Method, r.URL.Path, r.Proto, time.Since(start))
+		log.Printf("[Workflow MS] %s %s %s - %s request_id=%s", r.Method, r.URL.Path, r.Proto, time.Since(start), reqID)
 	})
 }
 
 func (s *HandlerServer) CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Cache-Control")
-
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusOK)
+		if httpx.ApplyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -204,9 +222,13 @@ func (s *HandlerServer) respondWithJSON(w http.ResponseWriter, status int, paylo
 }
 
 func (s *HandlerServer) respondWithError(w http.ResponseWriter, status int, message string) {
-	s.respondWithJSON(w, status, map[string]string{"error": message})
+	s.writeError(w, status, message)
 }
 
 func (s *HandlerServer) decodeJSON(r *http.Request, dst interface{}) error {
 	return json.NewDecoder(r.Body).Decode(dst)
 }
+
+// roleNamePattern limits role names used in internal URLs (F5).
+// Role IDs may contain spaces ("<module> owner" roles); the value is path-escaped.
+var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.: -]{1,160}$`)

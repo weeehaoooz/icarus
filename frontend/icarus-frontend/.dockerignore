@@ -9,3 +9,8 @@ dist/
 .DS_Store
 .git
 .gitignore
+
+# Local state
+.npmrc
+*.log
+coverage/
