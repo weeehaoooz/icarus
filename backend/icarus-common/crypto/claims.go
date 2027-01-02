@@ -30,6 +30,13 @@ const (
 	PrincipalClient = "client"
 )
 
+// ActorClaim identifies the acting party (RFC 8693 `act` claim) in an
+// exchanged delegation token: sub is the acting client's immutable public UUID.
+type ActorClaim struct {
+	Subject           string `json:"sub"`
+	PreferredUsername string `json:"preferred_username,omitempty"`
+}
+
 // CustomClaims is the Icarus access-token claim set (Phase 2 WP3).
 //
 //   - sub: the principal's immutable public UUID (users.public_id / clients.public_id),
@@ -37,17 +44,19 @@ const (
 //   - preferred_username: the username or client_id, for display only.
 //   - principal_type: "user" or "client". The Go field keeps the name Type so
 //     middleware reads claims.Type; the old "type" JSON claim is gone.
-//   - aud is always ["icarus"]; iss is ICARUS_ISSUER; jti, nbf, iat and exp are set.
+//   - aud is always ["icarus"] for console/service tokens (or the target audience
+//     for RFC 8693 exchanged tokens); iss is ICARUS_ISSUER; jti, nbf, iat and exp are set.
 type CustomClaims struct {
-	Type              string   `json:"principal_type"` // PrincipalUser or PrincipalClient
-	PreferredUsername string   `json:"preferred_username,omitempty"`
-	Email             string   `json:"email,omitempty"`
-	Groups            []string `json:"groups,omitempty"`
-	TenantID          string   `json:"tenant_id,omitempty"`
-	ModuleCode        string   `json:"module_code,omitempty"`
-	Roles             []string `json:"roles,omitempty"`
-	Permissions       []string `json:"permissions,omitempty"`
-	OwnedModules      []string `json:"owned_modules,omitempty"`
+	Type              string      `json:"principal_type"` // PrincipalUser or PrincipalClient
+	PreferredUsername string      `json:"preferred_username,omitempty"`
+	Email             string      `json:"email,omitempty"`
+	Groups            []string    `json:"groups,omitempty"`
+	TenantID          string      `json:"tenant_id,omitempty"`
+	ModuleCode        string      `json:"module_code,omitempty"`
+	Roles             []string    `json:"roles,omitempty"`
+	Permissions       []string    `json:"permissions,omitempty"`
+	OwnedModules      []string    `json:"owned_modules,omitempty"`
+	Act               *ActorClaim `json:"act,omitempty"`
 	jwt.RegisteredClaims
 }
 

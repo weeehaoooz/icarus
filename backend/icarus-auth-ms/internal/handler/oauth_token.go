@@ -57,8 +57,12 @@ func (s *HandlerServer) OAuthTokenHandler(w http.ResponseWriter, r *http.Request
 		s.exchangeAuthorizationCode(w, r)
 		return
 	}
+	if grantType == tokenExchangeGrantType {
+		s.exchangeToken(w, r)
+		return
+	}
 	if grantType != "client_credentials" {
-		writeOAuthError(w, http.StatusBadRequest, "unsupported_grant_type", "supported grants: authorization_code, client_credentials")
+		writeOAuthError(w, http.StatusBadRequest, "unsupported_grant_type", "supported grants: authorization_code, client_credentials, token-exchange")
 		return
 	}
 

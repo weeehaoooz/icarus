@@ -33,8 +33,10 @@ type LoginRequest struct {
 	Password string `json:"password"`
 	// Optional login scope (Phase 2 WP4): a tenant (id or code), optionally narrowed
 	// to one module (code). Empty = the system scope used by the console.
-	TenantID   string `json:"tenant_id,omitempty"`
-	ModuleCode string `json:"module_code,omitempty"`
+	TenantID     string `json:"tenant_id,omitempty"`
+	ModuleCode   string `json:"module_code,omitempty"`
+	TOTPCode     string `json:"totp_code,omitempty"`
+	RecoveryCode string `json:"recovery_code,omitempty"`
 }
 
 type RefreshRequest struct {
@@ -321,6 +323,19 @@ func (s *HandlerServer) LoginHandler(w http.ResponseWriter, r *http.Request) {
 			Details:   map[string]interface{}{"reason": "account is disabled"},
 		})
 		s.respondWithError(w, http.StatusUnauthorized, "account is disabled")
+		return
+	}
+
+	// Enforce TOTP MFA if enabled for this user (Phase 4 WP3).
+	if _, _, status, msg := s.verifySecondFactor(r, user.ID, user.Username, req.TOTPCode, req.RecoveryCode); status != 0 {
+		if msg == "mfa_required" {
+			s.respondWithJSON(w, http.StatusForbidden, map[string]interface{}{
+				"error":       "mfa_required",
+				"mfa_methods": []string{"totp"},
+			})
+			return
+		}
+		s.respondWithError(w, status, msg)
 		return
 	}
 

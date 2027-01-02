@@ -66,6 +66,9 @@ func (m *TokenManager) sign(claims jwt.Claims) (string, error) {
 // AccessTokenTTL is the lifetime of every access token.
 const AccessTokenTTL = 5 * time.Minute
 
+// ExchangedTokenTTL is the shorter lifetime of RFC 8693 delegated tokens.
+const ExchangedTokenTTL = 2 * time.Minute
+
 // Principal is who a token is issued to (Phase 2 WP3). ID is the immutable public
 // UUID and becomes sub; Name (username or client_id) becomes preferred_username.
 type Principal struct {
@@ -88,6 +91,19 @@ type Grants struct {
 // Issue signs a 5-minute access token: sub=p.ID, iss=m.Issuer, aud=icarus, a fresh
 // jti, and nbf/iat=now. Every token auth-ms issues goes through here.
 func (m *TokenManager) Issue(p Principal, g Grants) (string, error) {
+	return m.issueWith(p, g, common.Audience, nil, AccessTokenTTL)
+}
+
+// IssueExchanged signs a short-lived RFC 8693 delegated access token targeted at
+// audience (defaults to common.Audience) and stamped with the acting party claim.
+func (m *TokenManager) IssueExchanged(p Principal, g Grants, audience string, act *common.ActorClaim) (string, error) {
+	if audience == "" {
+		audience = common.Audience
+	}
+	return m.issueWith(p, g, audience, act, ExchangedTokenTTL)
+}
+
+func (m *TokenManager) issueWith(p Principal, g Grants, audience string, act *common.ActorClaim, ttl time.Duration) (string, error) {
 	if p.ID == "" || p.Name == "" {
 		return "", errors.New("token principal must have an id and a name")
 	}
@@ -109,11 +125,12 @@ func (m *TokenManager) Issue(p Principal, g Grants) (string, error) {
 		Roles:             g.Roles,
 		Permissions:       g.Permissions,
 		OwnedModules:      g.OwnedModules,
+		Act:               act,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   p.ID,
 			Issuer:    m.Issuer,
-			Audience:  jwt.ClaimStrings{common.Audience},
-			ExpiresAt: jwt.NewNumericDate(now.Add(AccessTokenTTL)),
+			Audience:  jwt.ClaimStrings{audience},
+			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
 			NotBefore: jwt.NewNumericDate(now),
 			IssuedAt:  jwt.NewNumericDate(now),
 			ID:        jti,

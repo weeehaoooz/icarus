@@ -198,17 +198,30 @@ func (r *SQLRepository) GetOIDCAuthRequest(id string) (*models.OIDCAuthRequest, 
 
 // SaveOIDCAuthCode marks an auth request done and stores the hashed single-use code.
 func (r *SQLRepository) SaveOIDCAuthCode(id string, userID int64, tenantID, moduleCode, rawCode string, authTime, codeExpiresAt time.Time) error {
+	return r.SaveOIDCAuthCodeWithAMR(id, userID, tenantID, moduleCode, rawCode, "pwd", []string{"pwd"}, authTime, codeExpiresAt)
+}
+
+// SaveOIDCAuthCodeWithAMR marks an auth request done, records acr/amr claims,
+// and stores the hashed single-use code.
+func (r *SQLRepository) SaveOIDCAuthCodeWithAMR(id string, userID int64, tenantID, moduleCode, rawCode, acr string, amr []string, authTime, codeExpiresAt time.Time) error {
 	codeHash := HashOpaqueToken(rawCode)
+	if acr == "" {
+		acr = "pwd"
+	}
+	if len(amr) == 0 {
+		amr = []string{"pwd"}
+	}
+	amrJSON := marshalStringSlice(amr)
 	if r.driver == "postgres" {
 		_, err := r.db.Exec(
-			`UPDATE oidc_auth_requests SET user_id=$1, tenant_id=$2, module_code=$3, auth_time=$4, done=TRUE, code_hash=$5, code_expires_at=$6 WHERE id=$7`,
-			userID, tenantID, moduleCode, authTime.UTC(), codeHash, codeExpiresAt.UTC(), id,
+			`UPDATE oidc_auth_requests SET user_id=$1, tenant_id=$2, module_code=$3, acr=$4, amr=$5, auth_time=$6, done=TRUE, code_hash=$7, code_expires_at=$8 WHERE id=$9`,
+			userID, tenantID, moduleCode, acr, amrJSON, authTime.UTC(), codeHash, codeExpiresAt.UTC(), id,
 		)
 		return err
 	}
 	_, err := r.db.Exec(
-		`UPDATE oidc_auth_requests SET user_id=?, tenant_id=?, module_code=?, auth_time=?, done=1, code_hash=?, code_expires_at=? WHERE id=?`,
-		userID, tenantID, moduleCode, authTime.UTC().Format(time.RFC3339), codeHash, codeExpiresAt.UTC().Format(time.RFC3339), id,
+		`UPDATE oidc_auth_requests SET user_id=?, tenant_id=?, module_code=?, acr=?, amr=?, auth_time=?, done=1, code_hash=?, code_expires_at=? WHERE id=?`,
+		userID, tenantID, moduleCode, acr, amrJSON, authTime.UTC().Format(time.RFC3339), codeHash, codeExpiresAt.UTC().Format(time.RFC3339), id,
 	)
 	return err
 }

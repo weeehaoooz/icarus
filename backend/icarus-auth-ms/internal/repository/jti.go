@@ -51,3 +51,41 @@ func (r *SQLRepository) ClaimClientAssertionJTI(jti, clientID string, expiresAt 
 	}
 	return n == 1, nil
 }
+
+// RevokeAccessJTI adds an access token jti to the denylist until expiresAt
+// (Phase 4 WP1). Expired entries are pruned opportunistically.
+func (r *SQLRepository) RevokeAccessJTI(jti string, expiresAt time.Time) error {
+	if jti == "" {
+		return nil
+	}
+	now := time.Now().UTC()
+	exp := expiresAt.UTC()
+	if r.driver == "postgres" {
+		_, _ = r.db.Exec(`DELETE FROM revoked_access_jtis WHERE expires_at < $1`, now)
+		_, err := r.db.Exec(`INSERT INTO revoked_access_jtis (jti, expires_at) VALUES ($1, $2) ON CONFLICT (jti) DO NOTHING`, jti, exp)
+		return err
+	}
+	_, _ = r.db.Exec(`DELETE FROM revoked_access_jtis WHERE expires_at < ?`, now.Format(time.RFC3339))
+	_, err := r.db.Exec(`INSERT OR IGNORE INTO revoked_access_jtis (jti, expires_at) VALUES (?, ?)`, jti, exp.Format(time.RFC3339))
+	return err
+}
+
+// IsAccessJTIRevoked reports whether jti is currently present and unexpired in
+// the access-token denylist.
+func (r *SQLRepository) IsAccessJTIRevoked(jti string) (bool, error) {
+	if jti == "" {
+		return false, nil
+	}
+	now := time.Now().UTC()
+	var count int
+	var err error
+	if r.driver == "postgres" {
+		err = r.db.QueryRow(`SELECT COUNT(*) FROM revoked_access_jtis WHERE jti = $1 AND expires_at > $2`, jti, now).Scan(&count)
+	} else {
+		err = r.db.QueryRow(`SELECT COUNT(*) FROM revoked_access_jtis WHERE jti = ? AND expires_at > ?`, jti, now.Format(time.RFC3339)).Scan(&count)
+	}
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}

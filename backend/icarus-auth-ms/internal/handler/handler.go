@@ -50,6 +50,7 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /authorize", s.AuthorizeHandler)
 	mux.HandleFunc("POST /oauth/authorize/complete", s.AuthorizeCompleteHandler)
 	mux.HandleFunc("POST /oauth/token", s.OAuthTokenHandler)
+	mux.HandleFunc("POST /oauth/introspect", s.IntrospectHandler)
 	mux.HandleFunc("GET /userinfo", s.UserInfoHandler)
 	mux.HandleFunc("GET /end_session", s.EndSessionHandler)
 	mux.HandleFunc("POST /end_session", s.EndSessionHandler)
@@ -68,6 +69,9 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/roles", s.UserRequired(s.AdminListRolesHandler))
 	mux.HandleFunc("PUT /api/v1/me", s.UserRequired(s.MeUpdateHandler))
 	mux.HandleFunc("PUT /api/v1/me/password", s.UserRequired(s.MeChangePasswordHandler))
+	mux.HandleFunc("POST /api/v1/me/mfa/totp/enroll", s.UserRequired(s.TOTPEnrollHandler))
+	mux.HandleFunc("POST /api/v1/me/mfa/totp/verify", s.UserRequired(s.TOTPVerifyHandler))
+	mux.HandleFunc("DELETE /api/v1/me/mfa/totp", s.UserRequired(s.TOTPDisableHandler))
 
 	// User directory endpoints — accessible by all authenticated users, exposes only safe fields
 	mux.HandleFunc("GET /api/v1/users", s.UserRequired(s.UserDirectoryHandler))

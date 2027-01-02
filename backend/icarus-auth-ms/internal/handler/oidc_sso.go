@@ -211,7 +211,7 @@ func (s *HandlerServer) AuthorizeHandler(w http.ResponseWriter, r *http.Request)
 			s.serverError(w, r, http.StatusInternalServerError, "failed to generate code", err)
 			return
 		}
-		if err := s.Repo.SaveOIDCAuthCode(authReqID, user.ID, reqTenant, reqModule, rawCode, sess.AuthTime, now.Add(authCodeTTL)); err != nil {
+		if err := s.Repo.SaveOIDCAuthCodeWithAMR(authReqID, user.ID, reqTenant, reqModule, rawCode, sess.ACR, sess.AMR, sess.AuthTime, now.Add(authCodeTTL)); err != nil {
 			s.serverError(w, r, http.StatusInternalServerError, "failed to save code", err)
 			return
 		}
@@ -240,6 +240,8 @@ func (s *HandlerServer) AuthorizeCompleteHandler(w http.ResponseWriter, r *http.
 		Password      string `json:"password"`
 		TenantID      string `json:"tenant_id"`
 		ModuleCode    string `json:"module_code"`
+		TOTPCode      string `json:"totp_code"`
+		RecoveryCode  string `json:"recovery_code"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
 		s.respondWithError(w, http.StatusBadRequest, "invalid request body")
@@ -264,6 +266,26 @@ func (s *HandlerServer) AuthorizeCompleteHandler(w http.ResponseWriter, r *http.
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		s.respondWithError(w, http.StatusUnauthorized, "invalid credentials")
 		return
+	}
+
+	// Enforce TOTP MFA if enabled and record acr/amr (Phase 4 WP3).
+	acr := "pwd"
+	amr := []string{"pwd"}
+	mfaUsed, mfaAMR, mfaStatus, mfaMsg := s.verifySecondFactor(r, user.ID, user.Username, req.TOTPCode, req.RecoveryCode)
+	if mfaStatus != 0 {
+		if mfaMsg == "mfa_required" {
+			s.respondWithJSON(w, http.StatusForbidden, map[string]interface{}{
+				"error":       "mfa_required",
+				"mfa_methods": []string{"totp"},
+			})
+			return
+		}
+		s.respondWithError(w, mfaStatus, mfaMsg)
+		return
+	}
+	if mfaUsed {
+		acr = "mfa"
+		amr = mfaAMR
 	}
 
 	tenantID := authReq.TenantID
@@ -291,8 +313,8 @@ func (s *HandlerServer) AuthorizeCompleteHandler(w http.ResponseWriter, r *http.
 		UserID:        user.ID,
 		TenantID:      tenantID,
 		ModuleCode:    moduleCode,
-		ACR:           "pwd",
-		AMR:           []string{"pwd"},
+		ACR:           acr,
+		AMR:           amr,
 		AuthTime:      now,
 		IdleExpiresAt: now.Add(idpSessionIdleTTL),
 		ExpiresAt:     now.Add(idpSessionAbsTTL),
@@ -306,7 +328,7 @@ func (s *HandlerServer) AuthorizeCompleteHandler(w http.ResponseWriter, r *http.
 		s.serverError(w, r, http.StatusInternalServerError, "failed to generate code", err)
 		return
 	}
-	if err := s.Repo.SaveOIDCAuthCode(authReq.ID, user.ID, tenantID, moduleCode, rawCode, now, now.Add(authCodeTTL)); err != nil {
+	if err := s.Repo.SaveOIDCAuthCodeWithAMR(authReq.ID, user.ID, tenantID, moduleCode, rawCode, acr, amr, now, now.Add(authCodeTTL)); err != nil {
 		s.serverError(w, r, http.StatusInternalServerError, "failed to save code", err)
 		return
 	}

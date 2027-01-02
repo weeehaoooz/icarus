@@ -158,7 +158,21 @@ func (s *HandlerServer) RevokeHandler(w http.ResponseWriter, r *http.Request) {
 				UserAgent:      r.UserAgent(),
 				TargetResource: fmt.Sprintf("user:%d", stored.UserID),
 				Status:         securitylog.StatusSuccess,
-				Details:        map[string]interface{}{"family_id": stored.FamilyID},
+				Details:        map[string]interface{}{"family_id": stored.FamilyID, "token_type": "refresh_token"},
+			})
+		} else if claims, err := s.TokenMgr.VerifyToken(rawToken); err == nil && claims.ID != "" && claims.ExpiresAt != nil {
+			// Phase 4 WP1: revoke access token by recording its jti in the denylist.
+			_ = s.Repo.RevokeAccessJTI(claims.ID, claims.ExpiresAt.Time)
+			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+				EventType:      securitylog.DomainAuth,
+				Action:         "TOKEN_REVOKED",
+				Severity:       securitylog.SeverityInfo,
+				Actor:          claims.Subject,
+				ActorIP:        securitylog.GetClientIP(r),
+				UserAgent:      r.UserAgent(),
+				TargetResource: fmt.Sprintf("jti:%s", claims.ID),
+				Status:         securitylog.StatusSuccess,
+				Details:        map[string]interface{}{"token_type": "access_token"},
 			})
 		}
 	}
