@@ -39,6 +39,8 @@ func NewHandlerServer(repo *repository.SQLRepository, tokenMgr *crypto.TokenMana
 func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/register", s.RegisterHandler)
 	mux.HandleFunc("POST /api/v1/login", s.LoginHandler)
+	mux.HandleFunc("POST /api/v1/login/passkey/begin", s.PasskeyLoginBeginHandler)
+	mux.HandleFunc("POST /api/v1/login/passkey/finish", s.PasskeyLoginFinishHandler)
 	mux.HandleFunc("POST /api/v1/refresh", s.RefreshHandler)
 	mux.HandleFunc("POST /api/v1/logout", s.LogoutHandler)
 
@@ -72,6 +74,10 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/me/mfa/totp/enroll", s.UserRequired(s.TOTPEnrollHandler))
 	mux.HandleFunc("POST /api/v1/me/mfa/totp/verify", s.UserRequired(s.TOTPVerifyHandler))
 	mux.HandleFunc("DELETE /api/v1/me/mfa/totp", s.UserRequired(s.TOTPDisableHandler))
+	mux.HandleFunc("POST /api/v1/me/mfa/passkeys/register/begin", s.UserRequired(s.PasskeyRegisterBeginHandler))
+	mux.HandleFunc("POST /api/v1/me/mfa/passkeys/register/finish", s.UserRequired(s.PasskeyRegisterFinishHandler))
+	mux.HandleFunc("GET /api/v1/me/mfa/passkeys", s.UserRequired(s.PasskeyListHandler))
+	mux.HandleFunc("DELETE /api/v1/me/mfa/passkeys/{id}", s.UserRequired(s.PasskeyDeleteHandler))
 
 	// User directory endpoints — accessible by all authenticated users, exposes only safe fields
 	mux.HandleFunc("GET /api/v1/users", s.UserRequired(s.UserDirectoryHandler))

@@ -218,6 +218,9 @@ func (s *HandlerServer) actionStep(w http.ResponseWriter, r *http.Request, newSt
 	if cartItem != nil {
 		cart, _ := s.Repo.GetCart(cartItem.CartID)
 		if cart != nil {
+			if inst.Status == "COMPLETED" {
+				s.fulfillApprovedItem(r.Context(), cart.RequesterID, cartItem.RoleID, correlationID, inst.ID)
+			}
 			payload := fmt.Sprintf(`{"cart_id":"%s","item_id":"%s","status":"%s"}`,
 				cart.ID, cartItem.ID, newStatus)
 			s.sendSSENotification(cart.RequesterID, "cart.updated", payload)

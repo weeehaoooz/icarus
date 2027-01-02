@@ -44,6 +44,10 @@ type Event struct {
 	Action         string                 `json:"action"`
 	Severity       string                 `json:"severity"`
 	Actor          string                 `json:"actor,omitempty"`
+	Subject        string                 `json:"sub,omitempty"`
+	ActorSubject   string                 `json:"act,omitempty"`
+	TenantID       string                 `json:"tenant_id,omitempty"`
+	ClientID       string                 `json:"client_id,omitempty"`
 	ActorIP        string                 `json:"actor_ip,omitempty"`
 	UserAgent      string                 `json:"user_agent,omitempty"`
 	TargetResource string                 `json:"target_resource,omitempty"`
@@ -115,6 +119,18 @@ func (l *Logger) LogEvent(ctx context.Context, e Event) {
 
 	if e.Actor != "" {
 		attrs = append(attrs, slog.String("actor", e.Actor))
+	}
+	if e.Subject != "" {
+		attrs = append(attrs, slog.String("sub", e.Subject))
+	}
+	if e.ActorSubject != "" {
+		attrs = append(attrs, slog.String("act", e.ActorSubject))
+	}
+	if e.TenantID != "" {
+		attrs = append(attrs, slog.String("tenant_id", e.TenantID))
+	}
+	if e.ClientID != "" {
+		attrs = append(attrs, slog.String("client_id", e.ClientID))
 	}
 	if e.ActorIP != "" {
 		attrs = append(attrs, slog.String("actor_ip", e.ActorIP))

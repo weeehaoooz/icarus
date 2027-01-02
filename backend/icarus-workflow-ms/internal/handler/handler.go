@@ -26,6 +26,7 @@ type HandlerServer struct {
 	Repo       *repository.SQLRepository
 	Verifier   *crypto.TokenVerifier
 	AdminMSURL string
+	AuthMSURL  string
 	SSEBroker  *SSEBroker
 	SecLogger  *securitylog.Logger
 	// Internal authenticates calls to admin-ms's internal listener (nil: calls fail closed).

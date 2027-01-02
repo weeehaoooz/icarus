@@ -60,6 +60,7 @@ func main() {
 	}
 
 	srv := handler.NewHandlerServer(repo, verifier, adminMSURL)
+	srv.AuthMSURL = authMSURL
 	defer srv.SecLogger.Close()
 
 	internalClient, err := svcauth.FromEnv(authMSURL)

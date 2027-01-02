@@ -36,6 +36,7 @@ func (s *HandlerServer) RegisterInternalRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/v1/internal/modules/{id}/applications/sync/{appCode}", s.ServiceRequired(s.InternalSyncOffboardApplicationHandler))
 	mux.HandleFunc("GET /api/v1/internal/roles/{role_name}/members", s.ServiceRequired(s.InternalListRoleMembersHandler))
 	mux.HandleFunc("POST /api/v1/internal/users/resolve", s.ServiceRequired(s.InternalResolveUsersHandler))
+	mux.HandleFunc("POST /api/v1/internal/users/{public_id}/roles/grant", s.ServiceRequired(s.InternalGrantUserRoleHandler))
 	mux.HandleFunc("POST /api/v1/internal/roles/resolve", s.ServiceRequired(s.InternalResolveRolesHandler))
 }
 
@@ -132,4 +133,87 @@ func (s *HandlerServer) InternalResolveRolesHandler(w http.ResponseWriter, r *ht
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, map[string]interface{}{"roles": roles})
+}
+
+// InternalGrantUserRoleHandler POST /api/v1/internal/users/{public_id}/roles/grant
+// {"role_id": "...", "tenant_id": "...", "module_id": "..."}.
+// Called by workflow-ms when an access-request execution reaches COMPLETED (Phase 5 WP1).
+func (s *HandlerServer) InternalGrantUserRoleHandler(w http.ResponseWriter, r *http.Request) {
+	publicID := strings.TrimSpace(r.PathValue("public_id"))
+	if publicID == "" {
+		s.respondWithError(w, http.StatusBadRequest, "missing user public id")
+		return
+	}
+	var req struct {
+		RoleID   string `json:"role_id"`
+		TenantID string `json:"tenant_id"`
+		ModuleID string `json:"module_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
+		s.respondWithError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	req.RoleID = strings.TrimSpace(req.RoleID)
+	req.TenantID = strings.TrimSpace(req.TenantID)
+	req.ModuleID = strings.TrimSpace(req.ModuleID)
+	if req.RoleID == "" {
+		s.respondWithError(w, http.StatusBadRequest, "role_id is required")
+		return
+	}
+
+	user, err := s.Repo.GetUserByPublicID(publicID)
+	if err != nil {
+		s.respondWithError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	if !user.IsActive {
+		s.respondWithError(w, http.StatusForbidden, "user is inactive")
+		return
+	}
+
+	tenantID := req.TenantID
+	if tenantID == "" {
+		tenantID = "system-tenant"
+	}
+	moduleID := req.ModuleID
+	if moduleID == "" {
+		if idx := strings.IndexByte(req.RoleID, ':'); idx > 0 {
+			moduleID = req.RoleID[:idx]
+		} else {
+			moduleID = "icarus-auth-ms"
+		}
+	}
+
+	if err := s.Repo.AssignUserTenantModuleRole(user.ID, tenantID, moduleID, req.RoleID); err != nil {
+		if strings.Contains(err.Error(), "role not found") {
+			s.respondWithError(w, http.StatusNotFound, "role not found")
+			return
+		}
+		s.serverError(w, r, http.StatusInternalServerError, "failed to grant role", err)
+		return
+	}
+
+	svcClient := r.Header.Get("X-Service-Client")
+	s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+		EventType:      securitylog.DomainRoleMgmt,
+		Action:         "INTERNAL_ROLE_GRANTED",
+		Severity:       securitylog.SeverityInfo,
+		Actor:          svcClient,
+		Subject:        user.PublicID,
+		TenantID:       tenantID,
+		ClientID:       svcClient,
+		ActorIP:        securitylog.GetClientIP(r),
+		UserAgent:      r.UserAgent(),
+		TargetResource: req.RoleID,
+		Status:         securitylog.StatusSuccess,
+		Details:        map[string]interface{}{"module_id": moduleID},
+	})
+
+	s.respondWithJSON(w, http.StatusOK, map[string]string{
+		"status":    "granted",
+		"user_id":   user.PublicID,
+		"role_id":   req.RoleID,
+		"tenant_id": tenantID,
+		"module_id": moduleID,
+	})
 }
