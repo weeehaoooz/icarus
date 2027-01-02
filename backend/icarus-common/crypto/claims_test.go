@@ -51,6 +51,7 @@ func goodClaims() CustomClaims {
 func signClaims(t *testing.T, key *rsa.PrivateKey, c CustomClaims) string {
 	t.Helper()
 	jt := jwt.NewWithClaims(jwt.SigningMethodRS256, c)
+	jt.Header["typ"] = AccessTokenType
 	jt.Header["kid"] = "k1"
 	tok, err := jt.SignedString(key)
 	if err != nil {

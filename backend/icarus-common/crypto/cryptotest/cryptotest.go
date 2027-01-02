@@ -77,8 +77,9 @@ func (ks *KeyServer) Sign(token *jwt.Token) (string, error) {
 	return SignWith(token, ks.Key, ks.Kid)
 }
 
-// SignWith stamps kid on token and signs it with key.
+// SignWith stamps typ=at+jwt and kid on token and signs it with key.
 func SignWith(token *jwt.Token, key *rsa.PrivateKey, kid string) (string, error) {
+	token.Header["typ"] = crypto.AccessTokenType
 	token.Header["kid"] = kid
 	return token.SignedString(key)
 }

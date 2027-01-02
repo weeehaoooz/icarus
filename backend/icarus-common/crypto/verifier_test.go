@@ -24,6 +24,7 @@ func TestTokenVerifier_JWKSClaims(t *testing.T) {
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
 	})
+	tok.Header["typ"] = AccessTokenType
 	tok.Header["kid"] = "default"
 	tokenStr, err := tok.SignedString(key)
 	if err != nil {

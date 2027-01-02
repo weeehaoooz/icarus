@@ -399,6 +399,28 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// RFC 9700 reuse detection: presenting an already-rotated token revokes its
+	// entire token family.
+	if storedToken.UsedAt != nil {
+		if storedToken.FamilyID != "" {
+			_ = s.Repo.DeleteRefreshTokenFamily(storedToken.FamilyID)
+		} else {
+			_ = s.Repo.DeleteRefreshToken(req.RefreshToken)
+		}
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAuth,
+			Action:         "REFRESH_TOKEN_REUSE_DETECTED",
+			Severity:       securitylog.SeverityError,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("user:%d", storedToken.UserID),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "rotated refresh token reused", "family_id": storedToken.FamilyID},
+		})
+		s.respondWithError(w, http.StatusUnauthorized, "invalid or expired refresh token")
+		return
+	}
+
 	if storedToken.ExpiresAt.Before(time.Now()) {
 		_ = s.Repo.DeleteRefreshToken(req.RefreshToken)
 		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
@@ -436,9 +458,29 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Token rotation: delete old refresh token
-	if err := s.Repo.DeleteRefreshToken(req.RefreshToken); err != nil {
+	// Token rotation (RFC 9700): atomically mark the old token used instead of
+	// deleting it so any later reuse revokes the whole family.
+	marked, err := s.Repo.MarkRefreshTokenUsed(req.RefreshToken)
+	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "token rotation failed")
+		return
+	}
+	if !marked {
+		if storedToken.FamilyID != "" {
+			_ = s.Repo.DeleteRefreshTokenFamily(storedToken.FamilyID)
+		}
+		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
+			EventType:      securitylog.DomainAuth,
+			Action:         "REFRESH_TOKEN_REUSE_DETECTED",
+			Severity:       securitylog.SeverityError,
+			Actor:          user.Username,
+			ActorIP:        securitylog.GetClientIP(r),
+			UserAgent:      r.UserAgent(),
+			TargetResource: fmt.Sprintf("user:%d", user.ID),
+			Status:         securitylog.StatusFailure,
+			Details:        map[string]interface{}{"reason": "concurrent refresh token reuse", "family_id": storedToken.FamilyID},
+		})
+		s.respondWithError(w, http.StatusUnauthorized, "invalid or expired refresh token")
 		return
 	}
 
@@ -464,7 +506,7 @@ func (s *HandlerServer) RefreshHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	newExpiresAt := time.Now().Add(24 * time.Hour)
-	if err := s.Repo.StoreScopedRefreshToken(newRawRefreshToken, user.ID, newExpiresAt, scope.TenantID, scope.ModuleCode); err != nil {
+	if err := s.Repo.StoreScopedRefreshTokenInFamily(newRawRefreshToken, user.ID, newExpiresAt, scope.TenantID, scope.ModuleCode, storedToken.FamilyID); err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to store refresh token")
 		return
 	}

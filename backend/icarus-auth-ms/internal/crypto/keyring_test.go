@@ -156,8 +156,10 @@ func TestWP2_TokensCarryActiveKidAndVerifyAcrossRing(t *testing.T) {
 		t.Error("token from a retired key: want rejected")
 	}
 
-	// No kid: rejected even when signed by a ring key.
-	bare, _ := jwt.NewWithClaims(jwt.SigningMethodRS256, CustomClaims{Type: "user"}).SignedString(oldKey)
+	// No kid: rejected even when signed by a ring key with typ=at+jwt.
+	bareTok := jwt.NewWithClaims(jwt.SigningMethodRS256, CustomClaims{Type: "user"})
+	bareTok.Header["typ"] = common.AccessTokenType
+	bare, _ := bareTok.SignedString(oldKey)
 	if _, err := before.VerifyToken(bare); !errors.Is(err, common.ErrMissingKid) {
 		t.Errorf("no kid: want ErrMissingKid, got %v", err)
 	}

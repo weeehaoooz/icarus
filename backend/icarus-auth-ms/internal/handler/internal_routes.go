@@ -18,6 +18,8 @@ const InternalRole = authz.InternalRole
 // frontend, and every route also requires a service token (F4).
 func (s *HandlerServer) RegisterInternalRoutes(mux *http.ServeMux) {
 	// Services fetch their own tokens without leaving the internal network.
+	mux.HandleFunc("GET /.well-known/openid-configuration", s.DiscoveryHandler)
+	mux.HandleFunc("POST /oauth/token", s.OAuthTokenHandler)
 	mux.HandleFunc("POST /api/v1/client/token", s.ClientTokenHandler)
 	mux.HandleFunc("GET /api/v1/certs", s.CertsHandler)
 	mux.HandleFunc("GET /certs", s.CertsHandler)

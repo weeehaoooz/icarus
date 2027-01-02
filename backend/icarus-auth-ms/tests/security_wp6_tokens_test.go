@@ -88,25 +88,36 @@ func TestWP6_RefreshTokensAreStoredHashed(t *testing.T) {
 	if next == "" || next == raw {
 		t.Fatalf("refresh did not rotate the token")
 	}
-	if n := wp6Count(t, db, repository.HashRefreshToken(raw)); n != 0 {
-		t.Errorf("old refresh token still stored after rotation")
+	// RFC 9700: rotated refresh token is kept marked used_at IS NOT NULL (hashed) so reuse revokes the family.
+	var usedAt string
+	if err := db.QueryRow(`SELECT COALESCE(used_at, '') FROM refresh_tokens WHERE token = ?`, repository.HashRefreshToken(raw)).Scan(&usedAt); err != nil || usedAt == "" {
+		t.Errorf("old refresh token should be marked used_at after rotation (err=%v, used_at=%q)", err, usedAt)
 	}
 	if wp6Count(t, db, next) != 0 || wp6Count(t, db, repository.HashRefreshToken(next)) != 1 {
 		t.Errorf("rotated token not stored hashed")
-	}
-	if code, _ := wp6Post(t, ts, "/api/v1/refresh", map[string]interface{}{"refresh_token": raw}); code == http.StatusOK {
-		t.Errorf("reusing a rotated refresh token: want failure, got 200")
 	}
 	// The stored hash itself is not a usable refresh token.
 	if code, _ := wp6Post(t, ts, "/api/v1/refresh", map[string]interface{}{"refresh_token": repository.HashRefreshToken(next)}); code == http.StatusOK {
 		t.Errorf("refresh with the DB hash: want failure, got 200")
 	}
-
-	// Logout revokes by plaintext.
-	if code, out := wp6Post(t, ts, "/api/v1/logout", map[string]interface{}{"refresh_token": next}); code != http.StatusOK {
-		t.Fatalf("logout: %d %v", code, out)
+	// Reusing the rotated token fails and revokes the entire family (including next).
+	if code, _ := wp6Post(t, ts, "/api/v1/refresh", map[string]interface{}{"refresh_token": raw}); code == http.StatusOK {
+		t.Errorf("reusing a rotated refresh token: want failure, got 200")
 	}
 	if n := wp6Count(t, db, repository.HashRefreshToken(next)); n != 0 {
+		t.Errorf("expected reuse of rotated token to revoke family, but %d row(s) remain", n)
+	}
+
+	// Logout revokes by plaintext on a fresh session.
+	code, out = wp6Post(t, ts, "/api/v1/login", map[string]interface{}{"username": "admin", "password": "admin123"})
+	if code != http.StatusOK {
+		t.Fatalf("second login: %d %v", code, out)
+	}
+	fresh, _ := out["refresh_token"].(string)
+	if code, out := wp6Post(t, ts, "/api/v1/logout", map[string]interface{}{"refresh_token": fresh}); code != http.StatusOK {
+		t.Fatalf("logout: %d %v", code, out)
+	}
+	if n := wp6Count(t, db, repository.HashRefreshToken(fresh)); n != 0 {
 		t.Errorf("logout left the refresh token stored")
 	}
 }

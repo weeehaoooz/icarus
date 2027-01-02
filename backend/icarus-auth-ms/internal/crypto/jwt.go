@@ -55,9 +55,10 @@ func NewTokenManagerWithRing(ring *KeyRing, issuer string) *TokenManager {
 	}
 }
 
-// sign signs claims with the active key and stamps its kid in the header.
+// sign signs claims with the active key and stamps its kid and RFC 9068 typ in the header.
 func (m *TokenManager) sign(claims jwt.Claims) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+	token.Header["typ"] = common.AccessTokenType
 	token.Header["kid"] = m.KeyID
 	return token.SignedString(m.PrivateKey)
 }
@@ -145,6 +146,9 @@ func (m *TokenManager) VerifyToken(tokenStr string) (*CustomClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		if err := common.ValidateAccessTokenType(token); err != nil {
+			return nil, err
 		}
 		// Phase 2 WP2: select the ring key by kid; tokens without one are rejected.
 		kid, _ := token.Header["kid"].(string)

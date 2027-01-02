@@ -33,8 +33,13 @@ func NewTokenVerifier(certsURL string) *TokenVerifier {
 }
 
 func (v *TokenVerifier) VerifyToken(tokenStr string) (*CustomClaims, error) {
-	// kid-selected JWKS key (Phase 2 WP2) + iss, aud, exp/nbf (Phase 2 WP3).
-	token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, v.keyFunc, ValidationOptions()...)
+	// kid-selected JWKS key (Phase 2 WP2) + iss, aud, exp/nbf (Phase 2 WP3) + typ: at+jwt (RFC 9068).
+	token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, func(token *jwt.Token) (interface{}, error) {
+		if err := ValidateAccessTokenType(token); err != nil {
+			return nil, err
+		}
+		return v.keyFunc(token)
+	}, ValidationOptions()...)
 	if err != nil {
 		return nil, err
 	}

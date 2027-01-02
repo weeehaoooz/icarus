@@ -71,6 +71,7 @@ func signTok(t *testing.T, key *rsa.PrivateKey, kid string) string {
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute)),
 		},
 	})
+	tok.Header["typ"] = AccessTokenType
 	if kid != "" {
 		tok.Header["kid"] = kid
 	}

@@ -1,6 +1,28 @@
 package crypto
 
-import "github.com/golang-jwt/jwt/v5"
+import (
+	"errors"
+	"strings"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+// AccessTokenType is the RFC 9068 explicit JWT typ header for access tokens.
+const AccessTokenType = "at+jwt"
+
+// ErrInvalidTokenType is returned when an access token lacks typ: at+jwt.
+var ErrInvalidTokenType = errors.New("invalid or missing token typ header: expected at+jwt")
+
+// ValidateAccessTokenType checks that a JWT header carries typ: at+jwt
+// (RFC 8725 §3.11 / RFC 9068 §2.1) so ID tokens, client assertions, and plain
+// JWTs cannot be confused with access tokens.
+func ValidateAccessTokenType(token *jwt.Token) error {
+	typ, _ := token.Header["typ"].(string)
+	if !strings.EqualFold(strings.TrimSpace(typ), AccessTokenType) {
+		return ErrInvalidTokenType
+	}
+	return nil
+}
 
 // Principal types carried in the principal_type claim.
 const (
