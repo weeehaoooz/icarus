@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, of, map } from 'rxjs';
+import { Observable, tap, catchError, of, map, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 
@@ -29,6 +29,39 @@ export interface UserSummary {
 	username: string;
 	first_name: string;
 	last_name: string;
+}
+
+export interface MFAOptions {
+	totp_code?: string;
+	recovery_code?: string;
+}
+
+export interface PasskeyCredential {
+	id: string;
+	name: string;
+	sign_count: number;
+	created_at: string;
+	last_used_at?: string;
+}
+
+function base64UrlToUint8Array(value: string): Uint8Array<ArrayBuffer> {
+	const padded = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+	const raw = atob(padded);
+	const buffer = new ArrayBuffer(raw.length);
+	const bytes = new Uint8Array(buffer);
+	for (let i = 0; i < raw.length; i++) {
+		bytes[i] = raw.charCodeAt(i);
+	}
+	return bytes;
+}
+
+function arrayBufferToBase64Url(buffer: ArrayBuffer): string {
+	const bytes = new Uint8Array(buffer);
+	let binary = '';
+	for (let i = 0; i < bytes.byteLength; i++) {
+		binary += String.fromCharCode(bytes[i]);
+	}
+	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
 
@@ -71,17 +104,22 @@ export class AuthService {
 		return (user?.owned_modules && user.owned_modules.length > 0) || false;
 	});
 
-	login(username: string, password: string): Observable<any> {
-		return this.http.post<any>(`${this.apiUrl}/login`, { username, password }).pipe(
-			tap(res => {
-				if (res.access_token && res.refresh_token) {
-					localStorage.setItem('access_token', res.access_token);
-					localStorage.setItem('refresh_token', res.refresh_token);
-					this.accessToken.set(res.access_token);
-					this.refreshToken.set(res.refresh_token);
-					this.setMustChangePassword(!!res.must_change_password);
-				}
-			})
+	private storeSessionTokens(res: any): void {
+		if (res?.access_token && res?.refresh_token) {
+			localStorage.setItem('access_token', res.access_token);
+			localStorage.setItem('refresh_token', res.refresh_token);
+			this.accessToken.set(res.access_token);
+			this.refreshToken.set(res.refresh_token);
+			this.setMustChangePassword(!!res.must_change_password);
+		}
+	}
+
+	login(username: string, password: string, mfa?: MFAOptions): Observable<any> {
+		const payload: Record<string, string> = { username, password };
+		if (mfa?.totp_code) payload['totp_code'] = mfa.totp_code;
+		if (mfa?.recovery_code) payload['recovery_code'] = mfa.recovery_code;
+		return this.http.post<any>(`${this.apiUrl}/login`, payload).pipe(
+			tap(res => this.storeSessionTokens(res))
 		);
 	}
 
@@ -90,10 +128,13 @@ export class AuthService {
 	 * tokens in localStorage; the OP sets an HttpOnly IdP session cookie and
 	 * returns the RP callback redirect_uri carrying the single-use code.
 	 */
-	completeAuthorize(authRequestId: string, username: string, password: string): Observable<{ redirect_uri: string }> {
+	completeAuthorize(authRequestId: string, username: string, password: string, mfa?: MFAOptions): Observable<{ redirect_uri: string }> {
+		const payload: Record<string, string> = { auth_request_id: authRequestId, username, password };
+		if (mfa?.totp_code) payload['totp_code'] = mfa.totp_code;
+		if (mfa?.recovery_code) payload['recovery_code'] = mfa.recovery_code;
 		return this.http.post<{ redirect_uri: string }>(
 			`${this.apiUrl}/oauth/authorize/complete`,
-			{ auth_request_id: authRequestId, username, password },
+			payload,
 			{ withCredentials: true }
 		);
 	}
@@ -184,6 +225,109 @@ export class AuthService {
 	/** Returns the detailed role list for any user by their numeric ID. */
 	getUserRoles(userId: number): Observable<any[]> {
 		return this.http.get<any[]>(`${this.apiUrl}/users/${userId}/roles`);
+	}
+
+	// --- TOTP MFA (Phase 4 WP3) ---
+
+	enrollTOTP(): Observable<{ secret: string; otpauth_uri: string }> {
+		return this.http.post<{ secret: string; otpauth_uri: string }>(`${this.apiUrl}/me/mfa/totp/enroll`, {});
+	}
+
+	verifyTOTP(code: string): Observable<{ enabled: boolean; recovery_codes: string[] }> {
+		return this.http.post<{ enabled: boolean; recovery_codes: string[] }>(`${this.apiUrl}/me/mfa/totp/verify`, { code });
+	}
+
+	disableTOTP(payload: { code?: string; recovery_code?: string }): Observable<{ enabled: boolean }> {
+		return this.http.delete<{ enabled: boolean }>(`${this.apiUrl}/me/mfa/totp`, { body: payload });
+	}
+
+	// --- Passkeys / WebAuthn (Phase 5 WP3) ---
+
+	listPasskeys(): Observable<PasskeyCredential[]> {
+		return this.http.get<PasskeyCredential[]>(`${this.apiUrl}/me/mfa/passkeys`);
+	}
+
+	deletePasskey(id: string): Observable<{ status: string }> {
+		return this.http.delete<{ status: string }>(`${this.apiUrl}/me/mfa/passkeys/${encodeURIComponent(id)}`);
+	}
+
+	async registerPasskey(name: string): Promise<{ id: string; name: string }> {
+		const begin = await firstValueFrom(
+			this.http.post<{ session_id: string; options: { publicKey: any } }>(`${this.apiUrl}/me/mfa/passkeys/register/begin`, {})
+		);
+		const pk = begin.options.publicKey;
+		const publicKey: PublicKeyCredentialCreationOptions = {
+			...pk,
+			challenge: base64UrlToUint8Array(pk.challenge),
+			user: {
+				...pk.user,
+				id: base64UrlToUint8Array(pk.user.id)
+			},
+			excludeCredentials: (pk.excludeCredentials || []).map((c: any) => ({
+				...c,
+				id: base64UrlToUint8Array(c.id)
+			}))
+		};
+		const created = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+		if (!created) {
+			throw new Error('Passkey creation was cancelled.');
+		}
+		const response = created.response as AuthenticatorAttestationResponse;
+		const credential = {
+			id: created.id,
+			rawId: arrayBufferToBase64Url(created.rawId),
+			type: created.type,
+			response: {
+				attestationObject: arrayBufferToBase64Url(response.attestationObject),
+				clientDataJSON: arrayBufferToBase64Url(response.clientDataJSON)
+			}
+		};
+		return await firstValueFrom(
+			this.http.post<{ id: string; name: string }>(`${this.apiUrl}/me/mfa/passkeys/register/finish`, {
+				session_id: begin.session_id,
+				name: name || 'Passkey',
+				credential
+			})
+		);
+	}
+
+	async loginWithPasskey(username: string): Promise<any> {
+		const begin = await firstValueFrom(
+			this.http.post<{ session_id: string; options: { publicKey: any } }>(`${this.apiUrl}/login/passkey/begin`, { username })
+		);
+		const pk = begin.options.publicKey;
+		const publicKey: PublicKeyCredentialRequestOptions = {
+			...pk,
+			challenge: base64UrlToUint8Array(pk.challenge),
+			allowCredentials: (pk.allowCredentials || []).map((c: any) => ({
+				...c,
+				id: base64UrlToUint8Array(c.id)
+			}))
+		};
+		const assertion = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
+		if (!assertion) {
+			throw new Error('Passkey sign-in was cancelled.');
+		}
+		const response = assertion.response as AuthenticatorAssertionResponse;
+		const credential = {
+			id: assertion.id,
+			rawId: arrayBufferToBase64Url(assertion.rawId),
+			type: assertion.type,
+			response: {
+				authenticatorData: arrayBufferToBase64Url(response.authenticatorData),
+				clientDataJSON: arrayBufferToBase64Url(response.clientDataJSON),
+				signature: arrayBufferToBase64Url(response.signature),
+				userHandle: response.userHandle ? arrayBufferToBase64Url(response.userHandle) : null
+			}
+		};
+		const res = await firstValueFrom(
+			this.http.post<any>(`${this.apiUrl}/login/passkey/finish`, {
+				session_id: begin.session_id,
+				credential
+			})
+		);
+		this.storeSessionTokens(res);
+		return res;
 	}
 }
 

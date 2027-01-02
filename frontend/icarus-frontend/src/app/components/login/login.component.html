@@ -56,6 +56,16 @@
       </talos-alert>
       }
 
+      @if (mfaRequired() && !errorMessage()) {
+      <talos-alert severity="info" class="login-alert">
+        @if (useRecoveryCode()) {
+          Enter one of your single-use recovery codes to complete sign-in.
+        } @else {
+          Enter the 6-digit verification code from your authenticator app.
+        }
+      </talos-alert>
+      }
+
       <form class="login-form" (ngSubmit)="onSubmit()">
         <talos-form-field label="Username" forId="username">
           <input
@@ -83,6 +93,49 @@
           />
         </talos-form-field>
 
+        @if (mfaRequired()) {
+          @if (useRecoveryCode()) {
+            <talos-form-field label="Recovery Code" forId="recovery-code">
+              <input
+                talosInput
+                type="text"
+                id="recovery-code"
+                name="recoveryCode"
+                [(ngModel)]="recoveryCode"
+                placeholder="XXXX-XXXX-XXXX"
+                autocomplete="one-time-code"
+              />
+            </talos-form-field>
+          } @else {
+            <talos-form-field label="Authenticator Code" forId="totp-code">
+              <input
+                talosInput
+                type="text"
+                id="totp-code"
+                name="totpCode"
+                [(ngModel)]="totpCode"
+                placeholder="123456"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+              />
+            </talos-form-field>
+          }
+
+          <button
+            talosButton
+            variant="ghost"
+            type="button"
+            class="login-toggle-btn"
+            (click)="toggleRecoveryMode()"
+          >
+            @if (useRecoveryCode()) {
+              Use authenticator code instead
+            } @else {
+              Use a recovery code instead
+            }
+          </button>
+        }
+
         <button
           talosButton
           variant="primary"
@@ -91,8 +144,23 @@
           type="submit"
           class="login-btn"
         >
-          @if (!isLoading()) { Sign In }
+          @if (!isLoading()) {
+            @if (mfaRequired()) { Verify &amp; Sign In } @else { Sign In }
+          }
         </button>
+
+        @if (!mfaRequired() && !authRequestId && supportsPasskeys) {
+          <button
+            talosButton
+            variant="outline"
+            [fullWidth]="true"
+            [loading]="isPasskeyLoading()"
+            type="button"
+            (click)="onPasskeyLogin()"
+          >
+            @if (!isPasskeyLoading()) { Sign in with Passkey }
+          </button>
+        }
       </form>
     </talos-card-body>
   </talos-card>
