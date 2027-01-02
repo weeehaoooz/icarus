@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"icarus-admin-ms/internal/bff"
 	"icarus-admin-ms/internal/repository"
 	"icarus-common/crypto"
 	"icarus-common/httpx"
@@ -19,6 +20,8 @@ type HandlerServer struct {
 	SecLogger *securitylog.Logger
 	// Internal authenticates calls to auth-ms's internal listener (nil: calls fail closed).
 	Internal *svcauth.Client
+	// BFF mounts optional /auth/* relying-party endpoints for the Icarus Console (Phase 3).
+	BFF *bff.BFF
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, authMSURL string) *HandlerServer {
@@ -64,6 +67,9 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/v1/modules/{id}/applications/{appCode}", s.ModuleAccessRequired(s.AdminOffboardApplicationHandler))
 
 	// /api/v1/internal/* routes are served on the internal listener: RegisterInternalRoutes.
+	if s.BFF != nil {
+		s.BFF.RegisterRoutes(mux)
+	}
 }
 
 // LoggerMiddleware logs requests and latency.
