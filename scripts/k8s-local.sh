@@ -54,14 +54,15 @@ check() {
 }
 
 build_one() {
-  local name="$1" dir
+  local name="$1" dir file
   case "$name" in
-    auth-ms|admin-ms|workflow-ms) dir="$ROOT/backend/icarus-$name" ;;
-    frontend) dir="$ROOT/frontend/icarus-frontend" ;;
+    # Backends build from backend/ so the image can include icarus-common.
+    auth-ms|admin-ms|workflow-ms) dir="$ROOT/backend"; file="$dir/icarus-$name/Dockerfile" ;;
+    frontend) dir="$ROOT/frontend/icarus-frontend"; file="$dir/Dockerfile" ;;
     *) die "unknown component '$name'" ;;
   esac
   echo "==> building icarus-$name:$TAG"
-  run d build -t "icarus-$name:$TAG" "$dir"
+  run d build -f "$file" -t "icarus-$name:$TAG" "$dir"
 }
 
 build() {

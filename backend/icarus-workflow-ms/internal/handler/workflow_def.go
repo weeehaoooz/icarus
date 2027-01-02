@@ -20,6 +20,7 @@ func (s *HandlerServer) ListWorkflowDefinitionsHandler(w http.ResponseWriter, r 
 	if list == nil {
 		list = []models.Workflow{}
 	}
+	s.nameWorkflows(list)
 	s.respondWithJSON(w, http.StatusOK, list)
 }
 
@@ -33,6 +34,9 @@ func (s *HandlerServer) ListWorkflowsWithRoleMappingHandler(w http.ResponseWrite
 	}
 	if list == nil {
 		list = []models.WorkflowWithRoleMapping{}
+	}
+	for i := range list {
+		s.nameWorkflow(&list[i].Workflow)
 	}
 	s.respondWithJSON(w, http.StatusOK, list)
 }
@@ -48,6 +52,7 @@ func (s *HandlerServer) GetDefinitionHistoryHandler(w http.ResponseWriter, r *ht
 	if history == nil {
 		history = []models.Workflow{}
 	}
+	s.nameWorkflows(history)
 	s.respondWithJSON(w, http.StatusOK, history)
 }
 
@@ -199,6 +204,7 @@ func (s *HandlerServer) GetWorkflowByIDHandler(w http.ResponseWriter, r *http.Re
 		s.respondWithError(w, http.StatusNotFound, "workflow definition not found")
 		return
 	}
+	s.nameWorkflow(def)
 	s.respondWithJSON(w, http.StatusOK, def)
 }
 

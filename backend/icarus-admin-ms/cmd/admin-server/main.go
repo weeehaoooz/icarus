@@ -1,13 +1,14 @@
 package main
 
 import (
+	"icarus-admin-ms/internal/bff"
+	"icarus-admin-ms/internal/handler"
+	"icarus-admin-ms/internal/repository"
+	"icarus-common/crypto"
+	"icarus-common/svcauth"
 	"log"
 	"net/http"
 	"os"
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/handler"
-	"icarus-admin-ms/internal/repository"
-	"icarus-admin-ms/internal/svcauth"
 
 	"github.com/joho/godotenv"
 )
@@ -34,10 +35,16 @@ func main() {
 
 	repo := repository.NewSQLRepository(dbConn)
 
-	authMsCertsURL := "http://localhost:8080/api/v1/certs?format=pem"
+	authMsCertsURL := "http://localhost:8080/api/v1/certs" // JWKS; keys selected by kid (Phase 2 WP2)
 	if envCertsURL := os.Getenv("AUTH_MS_CERTS_URL"); envCertsURL != "" {
 		authMsCertsURL = envCertsURL
 	}
+	// Tokens must carry iss = ICARUS_ISSUER and aud = icarus (Phase 2 WP3).
+	issuer, err := crypto.IssuerFromEnv()
+	if err != nil {
+		log.Fatalf("Refusing to start: %v", err)
+	}
+	crypto.SetIssuer(issuer)
 	verifier := crypto.NewTokenVerifier(authMsCertsURL)
 
 	// AUTH_MS_URL is auth-ms's INTERNAL listener: internal routes and service tokens.
@@ -57,6 +64,35 @@ func main() {
 		log.Println("No service identity configured (ICARUS_SERVICE_CLIENT_ID / ICARUS_SERVICE_KEY_FILE); calls to auth-ms will fail")
 	}
 	server.Internal = internalClient
+
+	// Optional Icarus Console BFF (Phase 3 SSO): enabled when client id + callback URL are set.
+	if bffClientID, bffCallback := os.Getenv("ICARUS_BFF_CLIENT_ID"), os.Getenv("ICARUS_BFF_CALLBACK_URL"); bffClientID != "" && bffCallback != "" {
+		keyPath := os.Getenv("ICARUS_BFF_KEY_FILE")
+		if keyPath == "" {
+			keyPath = os.Getenv("ICARUS_SERVICE_KEY_FILE")
+		}
+		if keyPath == "" {
+			log.Fatalf("BFF enabled but neither ICARUS_BFF_KEY_FILE nor ICARUS_SERVICE_KEY_FILE is set")
+		}
+		privKey, err := bff.LoadPrivateKeyPEM(keyPath)
+		if err != nil {
+			log.Fatalf("BFF key load failed: %v", err)
+		}
+		rp, err := bff.New(bff.Config{
+			ClientID:        bffClientID,
+			IssuerURL:       authMsBaseURL,
+			PublicIssuerURL: issuer,
+			CallbackURL:     bffCallback,
+			PostLogoutURL:   os.Getenv("ICARUS_BFF_POST_LOGOUT_URL"),
+			PrivateKey:      privKey,
+			JWKSURL:         authMsCertsURL,
+		})
+		if err != nil {
+			log.Fatalf("BFF init failed: %v", err)
+		}
+		server.BFF = rp
+		log.Printf("Console BFF enabled (client_id=%s)", bffClientID)
+	}
 
 	mux := http.NewServeMux()
 	server.RegisterRoutes(mux)

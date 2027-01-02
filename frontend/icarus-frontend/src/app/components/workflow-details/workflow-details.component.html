@@ -77,7 +77,7 @@
         </dl>
         <dl class="meta-chip">
           <dt class="meta-label">Created by</dt>
-          <dd class="meta-value">{{ workflow()!.created_by }}</dd>
+          <dd class="meta-value">{{ workflow()!.created_by_name || workflow()!.created_by }}</dd>
         </dl>
         <a
           talosButton

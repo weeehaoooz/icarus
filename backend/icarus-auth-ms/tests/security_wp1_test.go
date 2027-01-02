@@ -20,6 +20,7 @@ import (
 	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/handler"
 	"icarus-auth-ms/internal/repository"
+	"icarus-common/authz"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -210,7 +211,13 @@ func TestWP1_UserAndClientNamesCannotCollide(t *testing.T) {
 func TestWP1_ClientTokensAreNotUserTokens(t *testing.T) {
 	e := newWP1Env(t)
 
-	impersonating, _ := e.tokens.GenerateClientTokenWithRoles("admin", []string{"admin"}, nil)
+	// Since Phase 2 WP3 sub is a UUID: the client token even carries the admin
+	// user's own sub and name, and must still be refused.
+	adminUser, err := e.repo.GetUserByUsername("admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	impersonating := principalToken(t, e.tokens, adminUser.PublicID, "admin", crypto.PrincipalClient, crypto.Grants{Roles: []string{authz.PlatformAdminRole}})
 	for _, path := range []string{"/api/v1/me", "/api/v1/users", "/api/v1/admin/users", "/api/v1/admin/clients"} {
 		if res := e.do(t, "GET", path, impersonating, nil); res.StatusCode == http.StatusOK {
 			t.Errorf("client token (sub=admin, roles=[admin]) accepted on %s", path)
@@ -221,7 +228,7 @@ func TestWP1_ClientTokensAreNotUserTokens(t *testing.T) {
 	}
 
 	// A user token for a user that doesn't exist fails closed.
-	ghost, _ := e.tokens.GenerateUserTokenWithRoles("ghost", []string{"admin"}, nil, nil)
+	ghost := principalToken(t, e.tokens, repository.NewPublicID(), "ghost", crypto.PrincipalUser, crypto.Grants{Roles: []string{authz.PlatformAdminRole}})
 	if res := e.do(t, "GET", "/api/v1/admin/users", ghost, nil); res.StatusCode == http.StatusOK {
 		t.Errorf("token for a non-existent user with roles=[admin] accepted on admin route")
 	}
@@ -245,7 +252,7 @@ func TestWP1_TokenScopeRequiresMembership(t *testing.T) {
 	if err := e.repo.AssignUserTenantModuleRole(daveID, "tenant-1", "module-1", "module-1:editor"); err != nil {
 		t.Fatalf("AssignUserTenantModuleRole: %v", err)
 	}
-	dave, _ := e.tokens.GenerateUserToken("dave")
+	dave := userToken(t, e.repo, e.tokens, "dave", crypto.Grants{})
 
 	res := e.do(t, "POST", "/api/v1/token/scope", dave, map[string]string{"tenant_id": "tenant-1", "module_code": "module-1"})
 	if res.StatusCode != http.StatusOK {

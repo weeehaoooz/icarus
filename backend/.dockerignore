@@ -1,0 +1,21 @@
+# Build context for every backend image is backend/ (each needs icarus-common).
+# Keep it to source only.
+**/.git
+**/.gitignore
+**/.DS_Store
+**/.dockerignore
+**/Dockerfile
+**/*.db
+**/*.db-journal
+**/*.db-wal
+**/*.db-shm
+**/keys/
+**/.service-keys/
+**/bin/
+**/env/
+**/*.test
+.claude/
+icarus-*-ms/auth-server
+icarus-*-ms/admin-server
+icarus-*-ms/platform-server
+icarus-*-ms/workflow-server

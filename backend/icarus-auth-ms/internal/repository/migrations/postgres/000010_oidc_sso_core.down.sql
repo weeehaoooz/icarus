@@ -1,0 +1,11 @@
+DROP INDEX IF EXISTS idx_oidc_auth_requests_code_hash;
+DROP TABLE IF EXISTS oidc_auth_requests;
+DROP INDEX IF EXISTS idx_idp_sessions_user_id;
+DROP TABLE IF EXISTS idp_sessions;
+ALTER TABLE clients DROP COLUMN IF EXISTS first_party;
+ALTER TABLE clients DROP COLUMN IF EXISTS client_type;
+ALTER TABLE clients DROP COLUMN IF EXISTS grant_types;
+ALTER TABLE clients DROP COLUMN IF EXISTS allowed_audiences;
+ALTER TABLE clients DROP COLUMN IF EXISTS backchannel_logout_uri;
+ALTER TABLE clients DROP COLUMN IF EXISTS post_logout_redirect_uris;
+ALTER TABLE clients DROP COLUMN IF EXISTS redirect_uris;

@@ -158,6 +158,179 @@
           </form>
         </talos-card-body>
       </talos-card>
+
+      <!-- Two-Factor Authentication (TOTP) -->
+      <talos-card variant="elevated">
+        <talos-card-body>
+          <h3 class="panel-section-title">Two-Factor Authentication (TOTP)</h3>
+          <p class="section-desc">Protect your account with a 6-digit code from an authenticator app.</p>
+
+          @if (totpMessage()) {
+            <talos-alert severity="success" [dismissible]="true" (dismiss)="totpMessage.set(null)" class="form-alert">
+              {{ totpMessage() }}
+            </talos-alert>
+          }
+          @if (totpError()) {
+            <talos-alert severity="error" [dismissible]="true" (dismiss)="totpError.set(null)" class="form-alert">
+              {{ totpError() }}
+            </talos-alert>
+          }
+
+          @if (recoveryCodes().length > 0) {
+            <talos-alert severity="warning" class="form-alert">
+              <p class="recovery-heading">Save these single-use recovery codes now. They will not be shown again:</p>
+              <div class="recovery-grid">
+                @for (code of recoveryCodes(); track code) {
+                  <code class="mono-box">{{ code }}</code>
+                }
+              </div>
+            </talos-alert>
+          }
+
+          @if (!totpSecret()) {
+            <button
+              talosButton
+              variant="primary"
+              type="button"
+              [loading]="totpBusy()"
+              (click)="enrollTOTP()"
+            >
+              @if (!totpBusy()) { Set Up Authenticator App }
+            </button>
+          } @else {
+            <div class="form-grid">
+              <div>
+                <p class="section-desc">Add this setup key to your authenticator app:</p>
+                <code class="mono-box mono-block">{{ totpSecret() }}</code>
+              </div>
+              @if (totpUri()) {
+                <div>
+                  <p class="section-desc">Provisioning URI:</p>
+                  <code class="mono-box mono-block">{{ totpUri() }}</code>
+                </div>
+              }
+              <talos-form-field label="6-Digit Verification Code" forId="totp-verify">
+                <input
+                  talosInput
+                  type="text"
+                  id="totp-verify"
+                  name="totpVerifyCode"
+                  [(ngModel)]="totpVerifyCode"
+                  placeholder="123456"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                />
+              </talos-form-field>
+              <button
+                talosButton
+                variant="primary"
+                type="button"
+                [loading]="totpBusy()"
+                (click)="verifyTOTP()"
+              >
+                @if (!totpBusy()) { Verify &amp; Enable TOTP }
+              </button>
+            </div>
+          }
+
+          <div class="security-divider">
+            <form (ngSubmit)="disableTOTP()" class="form-grid">
+              <talos-form-field label="Disable TOTP (enter 6-digit or recovery code)" forId="totp-disable">
+                <input
+                  talosInput
+                  type="text"
+                  id="totp-disable"
+                  name="totpDisableCode"
+                  [(ngModel)]="totpDisableCode"
+                  placeholder="123456 or XXXX-XXXX-XXXX"
+                />
+              </talos-form-field>
+              <button
+                talosButton
+                variant="outline"
+                type="submit"
+                [loading]="totpBusy()"
+              >
+                @if (!totpBusy()) { Disable TOTP }
+              </button>
+            </form>
+          </div>
+        </talos-card-body>
+      </talos-card>
+
+      <!-- Passkeys (WebAuthn) -->
+      <talos-card variant="elevated">
+        <talos-card-body>
+          <h3 class="panel-section-title">Passkeys (WebAuthn)</h3>
+          <p class="section-desc">Sign in securely using Touch ID, Face ID, Windows Hello, or a hardware security key.</p>
+
+          @if (passkeyMessage()) {
+            <talos-alert severity="success" [dismissible]="true" (dismiss)="passkeyMessage.set(null)" class="form-alert">
+              {{ passkeyMessage() }}
+            </talos-alert>
+          }
+          @if (passkeyError()) {
+            <talos-alert severity="error" [dismissible]="true" (dismiss)="passkeyError.set(null)" class="form-alert">
+              {{ passkeyError() }}
+            </talos-alert>
+          }
+
+          @if (!supportsPasskeys) {
+            <talos-alert severity="info" class="form-alert">
+              This browser does not support WebAuthn passkeys.
+            </talos-alert>
+          } @else {
+            <form (ngSubmit)="registerPasskey()" class="form-grid">
+              <talos-form-field label="Passkey Name" forId="pk-name">
+                <input
+                  talosInput
+                  type="text"
+                  id="pk-name"
+                  name="passkeyName"
+                  [(ngModel)]="passkeyName"
+                  placeholder="MacBook Touch ID"
+                />
+              </talos-form-field>
+              <button
+                talosButton
+                variant="primary"
+                type="submit"
+                [loading]="passkeyBusy()"
+              >
+                @if (!passkeyBusy()) { Register Passkey }
+              </button>
+            </form>
+          }
+
+          <div class="security-divider">
+            @if (passkeysLoading()) {
+              <talos-spinner size="sm" label="Loading passkeys..." labelPosition="end" />
+            } @else if (passkeys().length === 0) {
+              <p class="section-desc">No passkeys registered yet.</p>
+            } @else {
+              <ul class="passkey-list">
+                @for (pk of passkeys(); track pk.id) {
+                  <li class="passkey-item">
+                    <div class="passkey-meta">
+                      <span class="passkey-name">{{ pk.name }}</span>
+                      <span class="passkey-date">Added {{ pk.created_at | date:'mediumDate' }}</span>
+                    </div>
+                    <button
+                      talosButton
+                      variant="outline"
+                      type="button"
+                      [disabled]="passkeyBusy()"
+                      (click)="removePasskey(pk.id)"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </talos-card-body>
+      </talos-card>
     </div>
   }
 </section>

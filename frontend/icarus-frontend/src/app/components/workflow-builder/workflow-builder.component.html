@@ -249,7 +249,7 @@
                                   [searchable]="true"
                                 >
                                   @for (role of roles(); track role.id || role.name) {
-                                    <talos-option [value]="role.name" [label]="role.name">{{ role.name }}</talos-option>
+                                    <talos-option [value]="role.id || role.name" [label]="role.name + (role.id ? ' (' + role.id + ')' : '')">{{ role.name }}</talos-option>
                                   }
                                 </talos-select-input>
                               } @else {

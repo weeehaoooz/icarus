@@ -6,43 +6,33 @@ package handler
 
 import (
 	"bytes"
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/x509"
-	"encoding/pem"
+	"icarus-common/crypto/cryptotest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 	"icarus-workflow-ms/internal/models"
-	"icarus-workflow-ms/internal/securitylog"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 var (
-	wp3PlatformAdmin = crypto.CustomClaims{Type: "user", Roles: []string{"admin"}}
-	wp3TenantAdmin   = crypto.CustomClaims{Type: "user", Roles: []string{"admin"}, TenantID: "tenant-1", ModuleCode: "module-1"}
+	wp3PlatformAdmin = crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}}
+	wp3TenantAdmin   = crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}, TenantID: "tenant-1", ModuleCode: "module-1"}
 	wp3ModuleOwner   = crypto.CustomClaims{Type: "user", Roles: []string{"viewer"}, OwnedModules: []string{"mod-a"}}
 )
 
 func TestWP3_AdminRoutesNeedPlatformAdmin(t *testing.T) {
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
-	der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-	pubPEM := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
-	certs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(pubPEM) }))
-	defer certs.Close()
-	s := &HandlerServer{Verifier: crypto.NewTokenVerifier(certs.URL + "/certs?format=pem"), SecLogger: securitylog.NewLogger("test")}
+	ks := cryptotest.NewKeyServer(t)
+	s := &HandlerServer{Verifier: crypto.NewTokenVerifier(ks.URL), SecLogger: securitylog.NewLogger("test")}
 	sign := func(c crypto.CustomClaims) string {
 		c.Subject = "someone"
-		c.Issuer = crypto.ExpectedIssuer
+		c.Issuer, c.Audience = testIssuer, jwt.ClaimStrings{crypto.Audience}
 		c.ExpiresAt = jwt.NewNumericDate(time.Now().Add(time.Minute))
-		tok, err := jwt.NewWithClaims(jwt.SigningMethodRS256, c).SignedString(key)
+		tok, err := ks.Sign(jwt.NewWithClaims(jwt.SigningMethodRS256, c))
 		if err != nil {
 			t.Fatal(err)
 		}

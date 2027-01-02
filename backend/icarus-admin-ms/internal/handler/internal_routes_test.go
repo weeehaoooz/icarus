@@ -5,38 +5,28 @@ package handler
 
 import (
 	"bytes"
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/x509"
-	"encoding/pem"
+	"icarus-common/crypto/cryptotest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 func wp2Server(t *testing.T) (*HandlerServer, func(typ string, roles ...string) string) {
 	t.Helper()
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
-	der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-	pubPEM := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
-	certs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(pubPEM) }))
-	t.Cleanup(certs.Close)
-	s := &HandlerServer{Verifier: crypto.NewTokenVerifier(certs.URL), SecLogger: securitylog.NewLogger("test")}
+	ks := cryptotest.NewKeyServer(t)
+	s := &HandlerServer{Verifier: crypto.NewTokenVerifier(ks.URL), SecLogger: securitylog.NewLogger("test")}
 	sign := func(typ string, roles ...string) string {
-		tok, err := jwt.NewWithClaims(jwt.SigningMethodRS256, crypto.CustomClaims{
+		tok, err := ks.Sign(jwt.NewWithClaims(jwt.SigningMethodRS256, crypto.CustomClaims{
 			Type:             typ,
 			Roles:            roles,
-			RegisteredClaims: jwt.RegisteredClaims{Subject: "x", Issuer: crypto.ExpectedIssuer, ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute))},
-		}).SignedString(key)
+			RegisteredClaims: jwt.RegisteredClaims{Subject: "x", Issuer: testIssuer, Audience: jwt.ClaimStrings{crypto.Audience}, ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute))},
+		}))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -115,18 +105,19 @@ func TestWP2_ModuleRegistrationNeedsAuth(t *testing.T) {
 	if !canRegisterModule(&crypto.CustomClaims{Type: "client", Roles: []string{ModuleRegistrarRole("sav")}}, "sav") {
 		t.Errorf("client bound to sav cannot register sav")
 	}
-	if !canRegisterModule(&crypto.CustomClaims{Type: "user", Roles: []string{"admin"}}, "sav") {
+	if !canRegisterModule(&crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}}, "sav") {
 		t.Errorf("platform admin cannot register a module")
 	}
 }
 
 func TestWP2_RoleNameValidation(t *testing.T) {
-	for _, ok := range []string{"admin", "module-1:editor", "sav.viewer_2"} {
+	// Role IDs like "<module>:<module> owner" carry a space (Phase 2 WP4); the value is path-escaped.
+	for _, ok := range []string{"admin", "module-1:editor", "sav.viewer_2", "mod-a:mod-a owner"} {
 		if !ValidRoleName(ok) {
 			t.Errorf("%q should be valid", ok)
 		}
 	}
-	for _, bad := range []string{"", "../../tenants/sync", "a/b", "a?b", "a b", "a%2Fb"} {
+	for _, bad := range []string{"", "../../tenants/sync", "a/b", "a?b", "a%2Fb", "a\nb"} {
 		if ValidRoleName(bad) {
 			t.Errorf("%q should be rejected", bad)
 		}

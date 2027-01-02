@@ -1,18 +1,20 @@
 package handler
 
 import (
+	"icarus-common/authz"
 	"net/http"
 	"regexp"
 	"strings"
 
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 )
 
 // InternalRole is the role a client must hold to call service-to-service routes.
-const InternalRole = "icarus:internal"
+const InternalRole = authz.InternalRole
 
-var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
+// Role IDs may contain spaces ("<module> owner" roles); the value is path-escaped.
+var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.: -]{1,160}$`)
 
 // ValidRoleName reports whether a role name is safe to use in an internal URL (F5).
 func ValidRoleName(name string) bool { return roleNamePattern.MatchString(name) }
@@ -38,15 +40,6 @@ func (s *HandlerServer) bearerClaims(r *http.Request) *crypto.CustomClaims {
 	return claims
 }
 
-func hasRole(claims *crypto.CustomClaims, role string) bool {
-	for _, r := range claims.Roles {
-		if r == role {
-			return true
-		}
-	}
-	return false
-}
-
 // ServiceRequired accepts only client tokens that hold InternalRole.
 func (s *HandlerServer) ServiceRequired(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +47,7 @@ func (s *HandlerServer) ServiceRequired(next http.HandlerFunc) http.HandlerFunc 
 		switch {
 		case claims == nil:
 			s.denyInternal(w, r, http.StatusUnauthorized, "service token required", "")
-		case claims.Type != "client" || !hasRole(claims, InternalRole):
+		case claims.Type != "client" || !authz.HasRole(claims, InternalRole):
 			s.denyInternal(w, r, http.StatusForbidden, "client with "+InternalRole+" required", claims.Subject)
 		default:
 			next(w, r)
@@ -78,7 +71,7 @@ func (s *HandlerServer) denyInternal(w http.ResponseWriter, r *http.Request, sta
 }
 
 // ModuleRegistrarRole is the role a client needs to (re-)register module <code>.
-func ModuleRegistrarRole(code string) string { return "icarus:module:" + code }
+func ModuleRegistrarRole(code string) string { return authz.ModuleRegistrarRole(code) }
 
 // canRegisterModule: a platform admin (see isPlatformAdmin), or a client bound
 // to this module.
@@ -88,9 +81,9 @@ func canRegisterModule(claims *crypto.CustomClaims, code string) bool {
 	}
 	switch claims.Type {
 	case "user":
-		return isPlatformAdmin(claims)
+		return authz.IsPlatformAdmin(claims)
 	case "client":
-		return hasRole(claims, ModuleRegistrarRole(code))
+		return authz.HasRole(claims, ModuleRegistrarRole(code))
 	}
 	return false
 }

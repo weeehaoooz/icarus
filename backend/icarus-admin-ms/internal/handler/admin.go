@@ -2,7 +2,8 @@ package handler
 
 import (
 	"context"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/authz"
+	"icarus-common/securitylog"
 	"net/http"
 	"strings"
 )
@@ -80,7 +81,7 @@ func (s *HandlerServer) ModuleAccessRequired(next http.HandlerFunc) http.Handler
 			return
 		}
 
-		isAdmin := isPlatformAdmin(claims)
+		isAdmin := authz.IsPlatformAdmin(claims)
 		isModuleOwner := len(claims.OwnedModules) > 0
 
 		if !isAdmin && !isModuleOwner {

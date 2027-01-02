@@ -14,20 +14,21 @@ exists (Postgres, shared rate-limit/lockout store): see Security WP7.
   (dict "name" "auth-ms" "v" .Values.authMs "stateDirs" (list "data") "keyMount" "all" "bootstrap" true "signingKey" true "env" (list
     (dict "name" "ICARUS_ENV" "value" (.Values.global.icarusEnv | default ""))
     (dict "name" "ICARUS_BOOTSTRAP_ADMIN_USERNAME" "value" .Values.bootstrapAdmin.username)
-    (dict "name" "ICARUS_SIGNING_KEY_FILE" "value" "/app/signing-key/signing.pem")
+    (dict "name" "ICARUS_SIGNING_KEYS_DIR" "value" "/app/signing-keys")
+    (dict "name" "ICARUS_SIGNING_KEY_ACTIVE" "value" (.Values.signingKey.activeKid | default ""))
     (dict "name" "DATABASE_PATH" "value" "/app/data/auth.db")
     (dict "name" "INTERNAL_PORT" "value" (toString .Values.authMs.service.internalPort))
     (dict "name" "ICARUS_SERVICE_KEYS_DIR" "value" "/app/service-keys")))
   (dict "name" "admin-ms" "v" .Values.adminMs "stateDirs" (list "data") "keyMount" "svc-admin-ms" "env" (list
     (dict "name" "DATABASE_PATH" "value" "/app/data/platform.db")
-    (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs?format=pem" $authAddr))
+    (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs" $authAddr))
     (dict "name" "AUTH_MS_URL" "value" (printf "http://%s" $authInternal))
     (dict "name" "INTERNAL_PORT" "value" (toString .Values.adminMs.service.internalPort))
     (dict "name" "ICARUS_SERVICE_CLIENT_ID" "value" "svc-admin-ms")
     (dict "name" "ICARUS_SERVICE_KEY_FILE" "value" "/app/service-keys/key.pem")))
   (dict "name" "workflow-ms" "v" .Values.workflowMs "stateDirs" (list "data") "keyMount" "svc-workflow-ms" "env" (list
     (dict "name" "DATABASE_PATH" "value" "/app/data/workflow.db")
-    (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs?format=pem" $authAddr))
+    (dict "name" "AUTH_MS_CERTS_URL" "value" (printf "http://%s/certs" $authAddr))
     (dict "name" "ADMIN_MS_URL" "value" (printf "http://%s" $adminInternal))
     (dict "name" "AUTH_MS_URL" "value" (printf "http://%s" $authInternal))
     (dict "name" "ICARUS_SERVICE_CLIENT_ID" "value" "svc-workflow-ms")
@@ -83,6 +84,8 @@ spec:
         env:
         - name: PORT
           value: {{ $v.service.port | quote }}
+        - name: ICARUS_ISSUER
+          value: {{ required "global.issuer is required: the token iss every service checks (Phase 2 WP3)" $root.Values.global.issuer | quote }}
         - name: ICARUS_TRUSTED_PROXIES
           value: {{ $root.Values.global.trustedProxies | default "" | quote }}
         - name: ICARUS_CORS_ORIGINS
@@ -114,7 +117,7 @@ spec:
           readOnly: true
         {{- if $b.signingKey }}
         - name: signing-key
-          mountPath: /app/signing-key
+          mountPath: /app/signing-keys
           readOnly: true
         {{- end }}
         {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
@@ -151,9 +154,6 @@ spec:
         secret:
           secretName: {{ include "icarus.signingKeySecret" $root }}
           defaultMode: 0440
-          items:
-          - key: {{ include "icarus.signingKeySecretKey" $root }}
-            path: signing.pem
       {{- end }}
       {{- if and $b.bootstrap $root.Values.bootstrapAdmin.existingSecret }}
       - name: bootstrap-admin

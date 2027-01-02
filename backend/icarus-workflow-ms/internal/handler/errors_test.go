@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/crypto"
 	"icarus-workflow-ms/internal/repository"
 )
 

@@ -3,10 +3,13 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/authz"
+	"icarus-common/crypto"
+	"icarus-common/httpx"
+	"icarus-common/securitylog"
+	"icarus-common/svcauth"
+	"icarus-workflow-ms/internal/identity"
 	"icarus-workflow-ms/internal/repository"
-	"icarus-workflow-ms/internal/securitylog"
-	"icarus-workflow-ms/internal/svcauth"
 	"log"
 	"net/http"
 	"regexp"
@@ -23,10 +26,14 @@ type HandlerServer struct {
 	Repo       *repository.SQLRepository
 	Verifier   *crypto.TokenVerifier
 	AdminMSURL string
+	AuthMSURL  string
 	SSEBroker  *SSEBroker
 	SecLogger  *securitylog.Logger
 	// Internal authenticates calls to admin-ms's internal listener (nil: calls fail closed).
 	Internal *svcauth.Client
+	// Users maps token subjects (public UUIDs) to usernames and back, via auth-ms
+	// (Phase 2 WP3). nil: names are omitted and typed usernames can't be resolved.
+	Users *identity.Directory
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, adminMSURL string) *HandlerServer {
@@ -161,7 +168,7 @@ func (s *HandlerServer) AuthRequired(next http.HandlerFunc) http.HandlerFunc {
 func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.HandlerFunc {
 	return s.AuthRequired(func(w http.ResponseWriter, r *http.Request) {
 		claims := r.Context().Value(claimsKey).(*crypto.CustomClaims)
-		if !isPlatformAdmin(claims) {
+		if !authz.IsPlatformAdmin(claims) {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -190,7 +197,7 @@ func (s *HandlerServer) claimsFrom(r *http.Request) *crypto.CustomClaims {
 func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		r, reqID := withRequestID(w, r)
+		r, reqID := httpx.WithRequestID(w, r)
 		next.ServeHTTP(w, r)
 		log.Printf("[Workflow MS] %s %s %s - %s request_id=%s", r.Method, r.URL.Path, r.Proto, time.Since(start), reqID)
 	})
@@ -198,7 +205,7 @@ func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 
 func (s *HandlerServer) CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if applyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
+		if httpx.ApplyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -223,21 +230,5 @@ func (s *HandlerServer) decodeJSON(r *http.Request, dst interface{}) error {
 }
 
 // roleNamePattern limits role names used in internal URLs (F5).
-var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
-
-// isPlatformAdmin is true only for an unscoped user token holding "admin"
-// (Security WP3, F7; copied in auth-ms and admin-ms, change all together).
-// Login resolves roles in the system scope (system-tenant / icarus-auth-ms);
-// a token from /token/scope carries tenant_id/module_code and that tenant's
-// roles, so a tenant- or module-level role called "admin" must not pass.
-func isPlatformAdmin(claims *crypto.CustomClaims) bool {
-	if claims == nil || claims.Type != "user" || claims.TenantID != "" || claims.ModuleCode != "" {
-		return false
-	}
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true
-		}
-	}
-	return false
-}
+// Role IDs may contain spaces ("<module> owner" roles); the value is path-escaped.
+var roleNamePattern = regexp.MustCompile(`^[A-Za-z0-9_.: -]{1,160}$`)

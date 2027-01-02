@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"icarus-workflow-ms/internal/models"
+	"log"
 	"strings"
 	"time"
 
@@ -19,6 +20,12 @@ var migrationsFS embed.FS
 
 type SQLRepository struct {
 	db *sql.DB
+	// ResolveUserRef turns a USER candidate typed into a template (a username, or
+	// already a subject) into a token subject (Phase 2 WP3). nil: used as-is.
+	ResolveUserRef func(ref string) (string, bool)
+	// ResolveRoleRef turns a ROLE candidate (a role ID, or a role name in templates
+	// written before Phase 2 WP4) into a role ID, the token role format. nil: as-is.
+	ResolveRoleRef func(ref string) (string, bool)
 }
 
 func NewSQLRepository(db *sql.DB) *SQLRepository {
@@ -1380,9 +1387,23 @@ func (r *SQLRepository) ProgressExecutionTx(tx *sql.Tx, execID string, actorUser
 					}
 					if candidate.Type == "USER" {
 						val := candidate.Value
+						if r.ResolveUserRef != nil {
+							if sub, ok := r.ResolveUserRef(val); ok {
+								val = sub
+							} else {
+								log.Printf("[workflow] USER candidate %q in node %q did not resolve to a user; assigned as-is", candidate.Value, node.Name)
+							}
+						}
 						step.AssignedToUserID = &val
 					} else if candidate.Type == "ROLE" {
 						val := candidate.Value
+						if r.ResolveRoleRef != nil {
+							if id, ok := r.ResolveRoleRef(val); ok {
+								val = id
+							} else {
+								log.Printf("[workflow] ROLE candidate %q in node %q did not resolve to a role ID; assigned as-is (matches no token)", candidate.Value, node.Name)
+							}
+						}
 						step.AssignedToRole = &val
 					}
 
@@ -1891,4 +1912,113 @@ func (r *SQLRepository) listStepAssignments(where string, arg string) ([]models.
 		list = append(list, n)
 	}
 	return list, rows.Err()
+}
+
+// ========== SUBJECT MIGRATION (Phase 2 WP3) ==========
+
+// subjectColumns are every column that stores a token subject. Before Phase 2 WP3
+// subjects were usernames; now they are public UUIDs.
+var subjectColumns = []struct{ table, column string }{
+	{"access_carts", "requester_id"},
+	{"execution_nodes", "assigned_to_user_id"},
+	{"execution_nodes", "acted_by_user_id"},
+	{"audit_logs", "actor_user_id"},
+	{"workflows", "created_by"},
+	{"role_workflow_mappings", "created_by"},
+	{"sse_notifications", "user_id"},
+}
+
+// IdentityMigrationDone reports whether a named one-time migration has run.
+func (r *SQLRepository) IdentityMigrationDone(name string) (bool, error) {
+	var n int
+	err := r.db.QueryRow(`SELECT COUNT(*) FROM identity_migrations WHERE name = ?`, name).Scan(&n)
+	return n > 0, err
+}
+
+// MarkIdentityMigrationDone records a named one-time migration as finished.
+func (r *SQLRepository) MarkIdentityMigrationDone(name string) error {
+	_, err := r.db.Exec(`INSERT OR IGNORE INTO identity_migrations (name) VALUES (?)`, name)
+	return err
+}
+
+// DistinctStoredSubjects returns every distinct non-empty value in subjectColumns.
+func (r *SQLRepository) DistinctStoredSubjects() ([]string, error) {
+	parts := make([]string, len(subjectColumns))
+	for i, c := range subjectColumns {
+		parts[i] = fmt.Sprintf(`SELECT %s AS v FROM %s WHERE %s IS NOT NULL AND %s != ''`, c.column, c.table, c.column, c.column)
+	}
+	rows, err := r.db.Query(`SELECT DISTINCT v FROM (` + strings.Join(parts, " UNION ") + `)`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// RewriteSubjects replaces old subject values with new ones in every subject
+// column, in one transaction, and returns the number of rows changed.
+func (r *SQLRepository) RewriteSubjects(mapping map[string]string) (int64, error) {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	var total int64
+	for old, repl := range mapping {
+		for _, c := range subjectColumns {
+			res, err := tx.Exec(fmt.Sprintf(`UPDATE %s SET %s = ? WHERE %s = ?`, c.table, c.column, c.column), repl, old)
+			if err != nil {
+				return 0, fmt.Errorf("rewrite %s.%s: %w", c.table, c.column, err)
+			}
+			n, _ := res.RowsAffected()
+			total += n
+		}
+	}
+	return total, tx.Commit()
+}
+
+// DistinctStepRoles returns the distinct assigned_to_role values of all steps
+// (role-name -> role-ID migration, Phase 2 WP4).
+func (r *SQLRepository) DistinctStepRoles() ([]string, error) {
+	rows, err := r.db.Query(`SELECT DISTINCT assigned_to_role FROM execution_nodes WHERE assigned_to_role IS NOT NULL AND assigned_to_role != ''`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// RewriteStepRoles replaces step role values, in one transaction.
+func (r *SQLRepository) RewriteStepRoles(mapping map[string]string) (int64, error) {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	var total int64
+	for old, repl := range mapping {
+		res, err := tx.Exec(`UPDATE execution_nodes SET assigned_to_role = ? WHERE assigned_to_role = ?`, repl, old)
+		if err != nil {
+			return 0, err
+		}
+		n, _ := res.RowsAffected()
+		total += n
+	}
+	return total, tx.Commit()
 }

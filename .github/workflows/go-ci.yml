@@ -1,0 +1,58 @@
+name: Go CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "fix/**"
+    paths:
+      - "backend/**"
+      - ".github/workflows/go-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/go-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, vet, and govulncheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/icarus-common/go.mod
+          cache-dependency-path: backend/**/go.sum
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: Run go vet, go test, and govulncheck
+        run: |
+          set -euo pipefail
+          modules=(
+            backend/icarus-common
+            backend/icarus-auth-ms
+            backend/icarus-admin-ms
+            backend/icarus-workflow-ms
+          )
+          for mod in "${modules[@]}"; do
+            echo "::group::${mod}"
+            (
+              cd "${mod}"
+              go vet ./...
+              go test ./...
+              govulncheck ./...
+            )
+            echo "::endgroup::"
+          done

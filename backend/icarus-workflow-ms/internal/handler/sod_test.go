@@ -4,15 +4,18 @@ package handler
 // duties. These tests only go through HTTP handlers, against a real SQLite DB.
 
 import (
+	"time"
+
 	"bytes"
 	"context"
 	"encoding/json"
+	"icarus-workflow-ms/internal/identity"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
 
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/crypto"
 	"icarus-workflow-ms/internal/models"
 	"icarus-workflow-ms/internal/repository"
 )
@@ -28,16 +31,48 @@ type wp5Env struct {
 }
 
 var (
-	wp5Alice   = &crypto.CustomClaims{Type: "user", Roles: []string{"approvers", "admin"}} // requester, also an approver and platform admin
+	wp5Alice   = &crypto.CustomClaims{Type: "user", Roles: []string{"approvers", "icarus-auth-ms:admin"}} // requester, also an approver and platform admin
 	wp5Bob     = &crypto.CustomClaims{Type: "user", Roles: []string{"approvers"}}
 	wp5Carol   = &crypto.CustomClaims{Type: "user", Roles: []string{"viewer"}}
-	wp5Admin   = &crypto.CustomClaims{Type: "user", Roles: []string{"admin"}}
+	wp5Admin   = &crypto.CustomClaims{Type: "user", Roles: []string{"icarus-auth-ms:admin"}}
 	wp5Mallory = &crypto.CustomClaims{Type: "user", Roles: []string{"viewer"}}
 )
 
+var wp5IDs = map[string]string{
+	"alice":   "a11ce000-0000-4000-8000-000000000001",
+	"bob":     "b0b00000-0000-4000-8000-000000000002",
+	"carol":   "ca401000-0000-4000-8000-000000000003",
+	"root":    "4007a000-0000-4000-8000-000000000004",
+	"mallory": "3a110000-0000-4000-8000-000000000005",
+}
+
+// wp5Directory resolves the test users without auth-ms.
+func wp5Directory() *identity.Directory {
+	return identity.NewDirectory(func(ids, usernames []string) ([]identity.User, error) {
+		var out []identity.User
+		for name, id := range wp5IDs {
+			for _, v := range append(append([]string{}, ids...), usernames...) {
+				if v == id || v == name {
+					out = append(out, identity.User{ID: id, Username: name})
+					break
+				}
+			}
+		}
+		return out, nil
+	}, time.Minute)
+}
+
 func init() {
-	wp5Alice.Subject, wp5Bob.Subject, wp5Carol.Subject = "alice", "bob", "carol"
-	wp5Admin.Subject, wp5Mallory.Subject = "root", "mallory"
+	// Subjects are public UUIDs (Phase 2 WP3); names come from the fake directory.
+	wp5Alice.Subject, wp5Bob.Subject, wp5Carol.Subject = wp5IDs["alice"], wp5IDs["bob"], wp5IDs["carol"]
+	wp5Admin.Subject, wp5Mallory.Subject = wp5IDs["root"], wp5IDs["mallory"]
+	for name, id := range wp5IDs {
+		for _, c := range []*crypto.CustomClaims{wp5Alice, wp5Bob, wp5Carol, wp5Admin, wp5Mallory} {
+			if c.Subject == id {
+				c.PreferredUsername = name
+			}
+		}
+	}
 }
 
 func newWP5Env(t *testing.T) *wp5Env {
@@ -49,6 +84,7 @@ func newWP5Env(t *testing.T) *wp5Env {
 	t.Cleanup(func() { db.Close() })
 	repo := repository.NewSQLRepository(db)
 	s := NewHandlerServer(repo, nil, "")
+	s.Users = wp5Directory()
 	e := &wp5Env{s: s, mux: http.NewServeMux(), cartID: "cart-1", itemID: "item-1", execID: "exec-1", stepID: "step-1", draft: "cart-draft"}
 
 	if _, err := db.Exec(`INSERT INTO workflows (id, name, definition_key, status, created_by) VALUES ('wf-1','wf','wf-key','ACTIVE','root')`); err != nil {
@@ -60,13 +96,13 @@ func newWP5Env(t *testing.T) *wp5Env {
 			t.Fatal(err)
 		}
 	}
-	must(repo.CreateCart(&models.AccessCart{ID: e.cartID, RequesterID: "alice", Status: "IN_PROGRESS"}))
+	must(repo.CreateCart(&models.AccessCart{ID: e.cartID, RequesterID: wp5IDs["alice"], Status: "IN_PROGRESS"}))
 	must(repo.AddCartItem(&models.CartItem{ID: e.itemID, CartID: e.cartID, RoleID: "r1", RoleName: "r1", Status: "IN_PROGRESS"}))
 	must(repo.CreateWorkflowInstance(&models.Execution{ID: e.execID, WorkflowID: "wf-1", CartItemID: e.itemID, Status: "IN_PROGRESS"}))
 	role := "approvers"
 	must(repo.CreateWorkflowStep(&models.ExecutionNode{ID: e.stepID, ExecutionID: e.execID, NodeID: "n1", NodeName: "Approve", AssignedToRole: &role}))
 	must(repo.WriteAuditLog(&models.AuditLog{ID: "log-1", EntityType: "WORKFLOW_INSTANCE", EntityID: e.execID, ActorUserID: "system", Action: "STARTED"}))
-	must(repo.CreateCart(&models.AccessCart{ID: e.draft, RequesterID: "alice", Status: "DRAFT"}))
+	must(repo.CreateCart(&models.AccessCart{ID: e.draft, RequesterID: wp5IDs["alice"], Status: "DRAFT"}))
 	must(repo.AddCartItem(&models.CartItem{ID: "item-d", CartID: e.draft, RoleID: "r2", RoleName: "r2", Status: "PENDING"}))
 
 	// Bypass token verification: inject claims directly, as AuthRequired would.
@@ -181,6 +217,13 @@ func TestWP5_RequesterCannotActOnOwnRequest(t *testing.T) {
 		t.Fatalf("step must still be pending, got %s", st.Status)
 	}
 	// Bob may delegate to carol (not the requester).
+	if rec := e.do(wp5Bob, "POST", "/steps/"+e.stepID+"/delegate", `{"delegate_to_user_id":"nobody"}`); rec.Code != http.StatusBadRequest {
+		t.Errorf("delegate to unknown user: want 400, got %d (%s)", rec.Code, rec.Body)
+	}
+	// Delegating to the requester by subject is refused just like by username.
+	if rec := e.do(wp5Bob, "POST", "/steps/"+e.stepID+"/delegate", `{"delegate_to_user_id":"`+wp5IDs["alice"]+`"}`); rec.Code != http.StatusForbidden {
+		t.Errorf("delegate to requester by subject: want 403, got %d (%s)", rec.Code, rec.Body)
+	}
 	if rec := e.do(wp5Bob, "POST", "/steps/"+e.stepID+"/delegate", `{"delegate_to_user_id":"carol"}`); rec.Code != http.StatusOK {
 		t.Errorf("approver delegating to a third party: want 200, got %d (%s)", rec.Code, rec.Body)
 	}

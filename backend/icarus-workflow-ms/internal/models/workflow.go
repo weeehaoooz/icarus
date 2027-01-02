@@ -24,6 +24,7 @@ type Workflow struct {
 	SupersedesID  *string        `json:"supersedes_id,omitempty"`
 	Nodes         []WorkflowNode `json:"nodes,omitempty"`
 	CreatedBy     string         `json:"created_by"`
+	CreatedByName string         `json:"created_by_name,omitempty"` // display only (Phase 2 WP3)
 	CreatedAt     time.Time      `json:"created_at"`
 }
 
@@ -85,4 +86,3 @@ type WorkflowWithRoleMapping struct {
 	Workflow
 	MappedRoleIDs []string `json:"mapped_role_ids"`
 }
-

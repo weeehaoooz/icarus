@@ -4,7 +4,8 @@ import (
 	"encoding/json"
 	"icarus-auth-ms/internal/ldap"
 	"icarus-auth-ms/internal/models"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/httpx"
+	"icarus-common/securitylog"
 	"log"
 	"net/http"
 )
@@ -112,11 +113,11 @@ func (s *HandlerServer) AdminTestLDAPConfigHandler(w http.ResponseWriter, r *htt
 			Details:        map[string]interface{}{"error": err.Error()},
 		})
 		// The LDAP error text stays server-side (WP6, F12); admins correlate via request_id.
-		log.Printf("[error] request_id=%s LDAP connection test failed: %v", w.Header().Get(requestIDHeader), err)
+		log.Printf("[error] request_id=%s LDAP connection test failed: %v", w.Header().Get(httpx.RequestIDHeader), err)
 		s.respondWithJSON(w, http.StatusOK, map[string]interface{}{
 			"success":    false,
 			"error":      "LDAP connection test failed; see server log",
-			"request_id": w.Header().Get(requestIDHeader),
+			"request_id": w.Header().Get(httpx.RequestIDHeader),
 		})
 		return
 	}

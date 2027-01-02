@@ -4,42 +4,33 @@ package handler
 // carries a client_id in sub and must never be treated as that username.
 
 import (
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/x509"
-	"encoding/pem"
+	"icarus-common/crypto/cryptotest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"icarus-admin-ms/internal/crypto"
-	"icarus-admin-ms/internal/securitylog"
+	"icarus-common/crypto"
+	"icarus-common/securitylog"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 func TestMiddlewareRejectsClientTokens(t *testing.T) {
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
-	der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-	pubPEM := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
-	certs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(pubPEM) }))
-	defer certs.Close()
+	ks := cryptotest.NewKeyServer(t)
 
-	s := &HandlerServer{Verifier: crypto.NewTokenVerifier(certs.URL + "/certs?format=pem"), SecLogger: securitylog.NewLogger("test")}
+	s := &HandlerServer{Verifier: crypto.NewTokenVerifier(ks.URL), SecLogger: securitylog.NewLogger("test")}
 	sign := func(typ string) string {
-		tok, err := jwt.NewWithClaims(jwt.SigningMethodRS256, crypto.CustomClaims{
+		tok, err := ks.Sign(jwt.NewWithClaims(jwt.SigningMethodRS256, crypto.CustomClaims{
 			Type:  typ,
-			Roles: []string{"admin"},
+			Roles: []string{"icarus-auth-ms:admin"},
 			RegisteredClaims: jwt.RegisteredClaims{
 				Subject:   "admin",
-				Issuer:    crypto.ExpectedIssuer,
+				Issuer:    testIssuer,
+				Audience:  jwt.ClaimStrings{crypto.Audience},
 				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Minute)),
 			},
-		}).SignedString(key)
+		}))
 		if err != nil {
 			t.Fatal(err)
 		}

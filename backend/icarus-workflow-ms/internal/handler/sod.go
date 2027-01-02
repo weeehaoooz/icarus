@@ -11,9 +11,10 @@ package handler
 //     admin override (decided 2026-12-31: never).
 
 import (
+	"icarus-common/authz"
 	"net/http"
 
-	"icarus-workflow-ms/internal/crypto"
+	"icarus-common/crypto"
 	"icarus-workflow-ms/internal/models"
 )
 
@@ -51,7 +52,7 @@ func (s *HandlerServer) canViewCart(claims *crypto.CustomClaims, cart *models.Ac
 	if claims == nil {
 		return false
 	}
-	if cart.RequesterID == claims.Subject || isPlatformAdmin(claims) {
+	if cart.RequesterID == claims.Subject || authz.IsPlatformAdmin(claims) {
 		return true
 	}
 	steps, err := s.Repo.ListStepsForCart(cart.ID)
@@ -70,7 +71,7 @@ func (s *HandlerServer) canViewExecution(claims *crypto.CustomClaims, executionI
 	if err != nil {
 		return false
 	}
-	if requester == claims.Subject || isPlatformAdmin(claims) {
+	if requester == claims.Subject || authz.IsPlatformAdmin(claims) {
 		return true
 	}
 	steps, err := s.Repo.ListStepsForExecution(executionID)

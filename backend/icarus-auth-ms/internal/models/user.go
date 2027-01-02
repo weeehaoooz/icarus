@@ -4,6 +4,8 @@ import "time"
 
 type User struct {
 	ID           int64     `json:"id"`
+	// PublicID is the immutable UUID used as the token sub (Phase 2 WP3).
+	PublicID     string    `json:"public_id"`
 	Username     string    `json:"username"`
 	Email        string    `json:"email"`
 	FirstName    string    `json:"first_name"`

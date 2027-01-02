@@ -7,7 +7,8 @@ import (
 	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/models"
 	"icarus-auth-ms/internal/repository"
-	"icarus-auth-ms/internal/securitylog"
+	"icarus-common/authz"
+	"icarus-common/securitylog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -69,7 +70,7 @@ func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.Handle
 
 		// Only user tokens may act as a user (F2): a client token's sub is a client_id,
 		// and must never be resolved as a username.
-		if claims.Type != "user" {
+		if claims.Type != crypto.PrincipalUser {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -85,7 +86,7 @@ func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.Handle
 			return
 		}
 
-		user, err := s.Repo.GetUserByUsername(claims.Subject)
+		user, err := s.Repo.GetUserByPublicID(claims.Subject) // sub is the public UUID (Phase 2 WP3)
 		if err != nil {
 			// Fail closed: a token for a user we cannot load is not accepted.
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
@@ -118,9 +119,9 @@ func (s *HandlerServer) PlatformAdminRequired(next http.HandlerFunc) http.Handle
 			return
 		}
 
-		r.Header.Set("X-Username", claims.Subject)
+		r.Header.Set("X-Username", user.Username)
 
-		if !isPlatformAdmin(claims) {
+		if !authz.IsPlatformAdmin(claims) {
 			s.SecLogger.LogEvent(r.Context(), securitylog.Event{
 				EventType:      securitylog.DomainAccessControl,
 				Action:         "ACCESS_DENIED",
@@ -518,18 +519,31 @@ func (s *HandlerServer) AdminRevokeUserRoleHandler(w http.ResponseWriter, r *htt
 	s.respondWithJSON(w, http.StatusOK, map[string]string{"message": "role revoked successfully"})
 }
 
-
 // === CLIENTS MANAGEMENT ===
 
 type AdminCreateClientRequest struct {
-	ClientID  string   `json:"client_id"`
-	PublicKey string   `json:"public_key"`
-	Roles     []string `json:"roles"`
+	ClientID               string   `json:"client_id"`
+	PublicKey              string   `json:"public_key"`
+	Roles                  []string `json:"roles"`
+	RedirectURIs           []string `json:"redirect_uris,omitempty"`
+	PostLogoutRedirectURIs []string `json:"post_logout_redirect_uris,omitempty"`
+	BackchannelLogoutURI   string   `json:"backchannel_logout_uri,omitempty"`
+	AllowedAudiences       []string `json:"allowed_audiences,omitempty"`
+	GrantTypes             []string `json:"grant_types,omitempty"`
+	ClientType             string   `json:"client_type,omitempty"`
+	FirstParty             *bool    `json:"first_party,omitempty"`
 }
 
 type AdminUpdateClientRequest struct {
-	PublicKey string   `json:"public_key"`
-	Roles     []string `json:"roles"`
+	PublicKey              string   `json:"public_key"`
+	Roles                  []string `json:"roles"`
+	RedirectURIs           []string `json:"redirect_uris,omitempty"`
+	PostLogoutRedirectURIs []string `json:"post_logout_redirect_uris,omitempty"`
+	BackchannelLogoutURI   string   `json:"backchannel_logout_uri,omitempty"`
+	AllowedAudiences       []string `json:"allowed_audiences,omitempty"`
+	GrantTypes             []string `json:"grant_types,omitempty"`
+	ClientType             string   `json:"client_type,omitempty"`
+	FirstParty             *bool    `json:"first_party,omitempty"`
 }
 
 func (s *HandlerServer) AdminListClientsHandler(w http.ResponseWriter, r *http.Request) {
@@ -578,6 +592,26 @@ func (s *HandlerServer) AdminCreateClientHandler(w http.ResponseWriter, r *http.
 	if err != nil {
 		s.serverError(w, r, http.StatusInternalServerError, "failed to create client", err)
 		return
+	}
+
+	if len(req.RedirectURIs) > 0 || len(req.PostLogoutRedirectURIs) > 0 || req.BackchannelLogoutURI != "" ||
+		len(req.AllowedAudiences) > 0 || len(req.GrantTypes) > 0 || req.ClientType != "" || req.FirstParty != nil {
+		firstParty := true
+		if req.FirstParty != nil {
+			firstParty = *req.FirstParty
+		}
+		if err := s.Repo.UpdateClientOIDCConfig(req.ClientID, models.Client{
+			RedirectURIs:           req.RedirectURIs,
+			PostLogoutRedirectURIs: req.PostLogoutRedirectURIs,
+			BackchannelLogoutURI:   req.BackchannelLogoutURI,
+			AllowedAudiences:       req.AllowedAudiences,
+			GrantTypes:             req.GrantTypes,
+			ClientType:             req.ClientType,
+			FirstParty:             firstParty,
+		}); err != nil {
+			s.serverError(w, r, http.StatusInternalServerError, "client created but failed to save OIDC config", err)
+			return
+		}
 	}
 
 	if len(req.Roles) > 0 {
@@ -668,6 +702,36 @@ func (s *HandlerServer) AdminUpdateClientHandler(w http.ResponseWriter, r *http.
 	} else if existing.PublicKey == "" {
 		s.respondWithError(w, http.StatusBadRequest, "public_key is required")
 		return
+	}
+
+	if req.RedirectURIs != nil || req.PostLogoutRedirectURIs != nil || req.BackchannelLogoutURI != "" ||
+		req.AllowedAudiences != nil || req.GrantTypes != nil || req.ClientType != "" || req.FirstParty != nil {
+		cfg := *existing
+		if req.RedirectURIs != nil {
+			cfg.RedirectURIs = req.RedirectURIs
+		}
+		if req.PostLogoutRedirectURIs != nil {
+			cfg.PostLogoutRedirectURIs = req.PostLogoutRedirectURIs
+		}
+		if req.BackchannelLogoutURI != "" {
+			cfg.BackchannelLogoutURI = req.BackchannelLogoutURI
+		}
+		if req.AllowedAudiences != nil {
+			cfg.AllowedAudiences = req.AllowedAudiences
+		}
+		if req.GrantTypes != nil {
+			cfg.GrantTypes = req.GrantTypes
+		}
+		if req.ClientType != "" {
+			cfg.ClientType = req.ClientType
+		}
+		if req.FirstParty != nil {
+			cfg.FirstParty = *req.FirstParty
+		}
+		if err := s.Repo.UpdateClientOIDCConfig(clientID, cfg); err != nil {
+			s.serverError(w, r, http.StatusInternalServerError, "failed to update OIDC client config", err)
+			return
+		}
 	}
 
 	err = s.Repo.AssignClientRoles(clientID, req.Roles)
@@ -895,21 +959,4 @@ func (s *HandlerServer) AdminListApplicationsHandler(w http.ResponseWriter, r *h
 		return
 	}
 	s.respondWithJSON(w, http.StatusOK, apps)
-}
-
-// isPlatformAdmin is true only for an unscoped user token holding "admin"
-// (Security WP3, F7; copied in admin-ms and workflow-ms, change all together).
-// Login resolves roles in the system scope (system-tenant / icarus-auth-ms);
-// a token from /token/scope carries tenant_id/module_code and that tenant's
-// roles, so a tenant- or module-level role called "admin" must not pass.
-func isPlatformAdmin(claims *crypto.CustomClaims) bool {
-	if claims == nil || claims.Type != "user" || claims.TenantID != "" || claims.ModuleCode != "" {
-		return false
-	}
-	for _, role := range claims.Roles {
-		if role == "admin" {
-			return true
-		}
-	}
-	return false
 }

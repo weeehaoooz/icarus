@@ -2,9 +2,8 @@ package handler
 
 import (
 	"encoding/json"
-	"fmt"
+	"icarus-auth-ms/internal/crypto"
 	"icarus-auth-ms/internal/models"
-	"icarus-auth-ms/internal/securitylog"
 	"net/http"
 	"strings"
 )
@@ -134,18 +133,18 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	if req.TenantID == "" || req.ModuleCode == "" {
-		s.respondWithError(w, http.StatusBadRequest, "tenant_id and module_code are required")
+	if req.TenantID == "" {
+		s.respondWithError(w, http.StatusBadRequest, "tenant_id is required")
 		return
 	}
 
 	// Only user tokens can be exchanged for a scoped user token (F2).
-	if claims.Type != "user" {
+	if claims.Type != crypto.PrincipalUser {
 		s.respondWithError(w, http.StatusUnauthorized, "user token required")
 		return
 	}
 
-	user, err := s.Repo.GetUserByUsername(claims.Subject)
+	user, err := s.Repo.GetUserByPublicID(claims.Subject)
 	if err != nil {
 		s.respondWithError(w, http.StatusUnauthorized, "user not found")
 		return
@@ -154,46 +153,16 @@ func (s *HandlerServer) TokenScopeHandler(w http.ResponseWriter, r *http.Request
 		s.respondWithError(w, http.StatusUnauthorized, "account is disabled")
 		return
 	}
-	if user.MustChangePassword {
-		s.respondWithError(w, http.StatusForbidden, "password change required")
+
+	// The user must hold a role in this tenant (and module, if given) before a token
+	// scoped to them is minted (F3); same check as a scoped login (Phase 2 WP4).
+	grants, status, msg := s.grantsFor(r, user, loginScope{TenantID: req.TenantID, ModuleCode: req.ModuleCode})
+	if status != 0 {
+		s.respondWithError(w, status, msg)
 		return
 	}
 
-	// The user must hold a role in this tenant and module before a token scoped to
-	// them is minted (F3).
-	isMember, err := s.Repo.UserHasTenantModuleAssignment(user.ID, req.TenantID, req.ModuleCode)
-	if err != nil {
-		s.respondWithError(w, http.StatusInternalServerError, "failed to check tenant membership")
-		return
-	}
-	if !isMember {
-		s.SecLogger.LogEvent(r.Context(), securitylog.Event{
-			EventType:      securitylog.DomainAccessControl,
-			Action:         "TOKEN_SCOPE_DENIED",
-			Severity:       securitylog.SeverityWarn,
-			Actor:          user.Username,
-			ActorIP:        securitylog.GetClientIP(r),
-			UserAgent:      r.UserAgent(),
-			TargetResource: fmt.Sprintf("tenant:%s/module:%s", req.TenantID, req.ModuleCode),
-			Status:         securitylog.StatusFailure,
-			Details:        map[string]interface{}{"reason": "no role assignment in tenant and module"},
-		})
-		s.respondWithError(w, http.StatusForbidden, "not a member of this tenant and module")
-		return
-	}
-
-	resolvedRoles, resolvedPermissions, err := s.Repo.GetResolvedUserRolesAndPermissions(user.ID, req.TenantID, req.ModuleCode)
-	if err != nil {
-		s.serverError(w, r, http.StatusInternalServerError, "failed to resolve roles", err)
-		return
-	}
-
-	ownedModules, err := s.Repo.GetUserOwnedModules(user.ID)
-	if err != nil {
-		ownedModules = []string{}
-	}
-
-	scopedToken, err := s.TokenMgr.GenerateScopedUserToken(user.Username, req.TenantID, req.ModuleCode, resolvedRoles, resolvedPermissions, ownedModules)
+	scopedToken, err := s.TokenMgr.Issue(s.userPrincipal(user), grants)
 	if err != nil {
 		s.serverError(w, r, http.StatusInternalServerError, "failed to generate scoped token", err)
 		return
@@ -389,4 +358,3 @@ func (s *HandlerServer) InternalListRoleMembersHandler(w http.ResponseWriter, r 
 	}
 	s.respondWithJSON(w, http.StatusOK, members)
 }
-

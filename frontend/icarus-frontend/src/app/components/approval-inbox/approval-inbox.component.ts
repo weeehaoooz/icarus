@@ -131,7 +131,7 @@ export class ApprovalInboxComponent implements OnInit, OnDestroy {
   delegate(stepId: string): void {
     const delegateTo = this.delegateTargets[stepId]?.trim();
     if (!delegateTo) {
-      this.actionError.set('Enter a user ID to delegate to.');
+      this.actionError.set('Enter a username to delegate to.');
       return;
     }
     this.actioningStepId.set(stepId);

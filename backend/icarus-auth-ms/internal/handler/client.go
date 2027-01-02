@@ -3,12 +3,12 @@ package handler
 import (
 	"crypto/rsa"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
-	"icarus-auth-ms/internal/securitylog"
-	"math/big"
+	"icarus-auth-ms/internal/crypto"
+	commoncrypto "icarus-common/crypto"
+	"icarus-common/securitylog"
 	"net/http"
 	"strings"
 )
@@ -69,7 +69,7 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	roles, err := s.Repo.GetClientRoles(clientID)
+	roles, err := s.Repo.GetClientRoleIDs(clientID) // role IDs in tokens (Phase 2 WP4)
 	if err != nil {
 		roles = []string{}
 	}
@@ -77,7 +77,12 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		permissions = []string{}
 	}
-	accessToken, err := s.TokenMgr.GenerateClientTokenWithRoles(clientID, roles, permissions)
+	client, err := s.Repo.GetClientByID(clientID)
+	if err != nil || client.PublicID == "" {
+		s.serverError(w, r, http.StatusInternalServerError, "failed to generate client token", err)
+		return
+	}
+	accessToken, err := s.TokenMgr.Issue(crypto.Principal{ID: client.PublicID, Name: client.ClientID, Type: crypto.PrincipalClient}, crypto.Grants{Roles: roles, Permissions: permissions})
 	if err != nil {
 		s.respondWithError(w, http.StatusInternalServerError, "failed to generate client token")
 		return
@@ -101,29 +106,22 @@ func (s *HandlerServer) ClientTokenHandler(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-// CertsHandler returns the Auth Server's JWKS and raw PEM keys.
+// JWKSCacheControl lets caches keep the JWKS for 5 minutes. Rotation publishes
+// a new key at least this long (plus the verifiers' own 10-minute cache)
+// before it signs anything, and verifiers refetch early on an unknown kid.
+const JWKSCacheControl = "public, max-age=300"
+
+// CertsHandler serves the JWKS: every key in the signing ring, each with its
+// kid (Phase 2 WP2).
+//
+// Deprecated form: ?format=pem returns only the active key as a PEM, for
+// pre-WP2 verifiers; it can't express rotation, so use the JWKS.
 func (s *HandlerServer) CertsHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		s.respondWithError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-
-	nStr := base64.RawURLEncoding.EncodeToString(s.TokenMgr.PublicKey.N.Bytes())
-	eBytes := big.NewInt(int64(s.TokenMgr.PublicKey.E)).Bytes()
-	eStr := base64.RawURLEncoding.EncodeToString(eBytes)
-
-	jwk := map[string]interface{}{
-		"kty": "RSA",
-		"alg": "RS256",
-		"use": "sig",
-		"kid": "auth-ms-key-default",
-		"n":   nStr,
-		"e":   eStr,
-	}
-
-	jwks := map[string]interface{}{
-		"keys": []interface{}{jwk},
-	}
+	w.Header().Set("Cache-Control", JWKSCacheControl)
 
 	if r.URL.Query().Get("format") == "pem" {
 		pubBytes, err := x509.MarshalPKIXPublicKey(s.TokenMgr.PublicKey)
@@ -141,6 +139,10 @@ func (s *HandlerServer) CertsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	jwks := commoncrypto.JWKS{Keys: []commoncrypto.JWK{}}
+	for _, k := range s.TokenMgr.Ring.Keys {
+		jwks.Keys = append(jwks.Keys, commoncrypto.RSAPublicJWK(&k.Private.PublicKey, k.Kid))
+	}
 	s.respondWithJSON(w, http.StatusOK, jwks)
 }
 

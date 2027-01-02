@@ -2,10 +2,12 @@ package handler
 
 import (
 	"encoding/json"
-	"icarus-admin-ms/internal/crypto"
+	"icarus-admin-ms/internal/bff"
 	"icarus-admin-ms/internal/repository"
-	"icarus-admin-ms/internal/securitylog"
-	"icarus-admin-ms/internal/svcauth"
+	"icarus-common/crypto"
+	"icarus-common/httpx"
+	"icarus-common/securitylog"
+	"icarus-common/svcauth"
 	"log"
 	"net/http"
 	"time"
@@ -18,6 +20,8 @@ type HandlerServer struct {
 	SecLogger *securitylog.Logger
 	// Internal authenticates calls to auth-ms's internal listener (nil: calls fail closed).
 	Internal *svcauth.Client
+	// BFF mounts optional /auth/* relying-party endpoints for the Icarus Console (Phase 3).
+	BFF *bff.BFF
 }
 
 func NewHandlerServer(repo *repository.SQLRepository, verifier *crypto.TokenVerifier, authMSURL string) *HandlerServer {
@@ -63,13 +67,16 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/v1/modules/{id}/applications/{appCode}", s.ModuleAccessRequired(s.AdminOffboardApplicationHandler))
 
 	// /api/v1/internal/* routes are served on the internal listener: RegisterInternalRoutes.
+	if s.BFF != nil {
+		s.BFF.RegisterRoutes(mux)
+	}
 }
 
 // LoggerMiddleware logs requests and latency.
 func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		r, reqID := withRequestID(w, r)
+		r, reqID := httpx.WithRequestID(w, r)
 		next.ServeHTTP(w, r)
 		log.Printf("[Platform Gateway] %s %s %s - %s request_id=%s", r.Method, r.URL.Path, r.Proto, time.Since(start), reqID)
 	})
@@ -78,7 +85,7 @@ func (s *HandlerServer) LoggerMiddleware(next http.Handler) http.Handler {
 // CORSMiddleware handles CORS headers.
 func (s *HandlerServer) CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if applyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
+		if httpx.ApplyCORS(w, r) { // allowlist from ICARUS_CORS_ORIGINS (cors.go)
 			return
 		}
 

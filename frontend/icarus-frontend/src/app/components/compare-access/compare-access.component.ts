@@ -123,7 +123,7 @@ export class CompareAccessComponent implements OnInit, OnDestroy {
 
   /** Everyone except the signed-in user; talos-autocomplete filters and caps the list. */
   readonly candidateUsers = computed(() => {
-    const currentUsername = this.authService.currentUser()?.sub;
+    const currentUsername = this.authService.currentUser()?.preferred_username;
     return this.allUsers().filter(u => u.username !== currentUsername);
   });
 

@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"icarus-admin-ms/internal/crypto"
 	"icarus-admin-ms/internal/models"
+	"icarus-common/authz"
+	"icarus-common/crypto"
 	"net/http"
 	"time"
 )
@@ -15,7 +16,7 @@ func (s *HandlerServer) isSuperAdmin(r *http.Request) bool {
 	if !ok || claims == nil {
 		return false
 	}
-	if isPlatformAdmin(claims) {
+	if authz.IsPlatformAdmin(claims) {
 		return true
 	}
 	return false
@@ -28,7 +29,7 @@ func (s *HandlerServer) isModuleOwner(r *http.Request, moduleID string) (bool, *
 	}
 
 	// Platform admins may manage any module; a scoped admin role does not count (F7).
-	if isPlatformAdmin(claims) {
+	if authz.IsPlatformAdmin(claims) {
 		return true, claims
 	}
 
@@ -47,7 +48,7 @@ func (s *HandlerServer) canViewModule(r *http.Request, moduleID string) bool {
 	}
 
 	// Platform admins can view all modules.
-	if isPlatformAdmin(claims) {
+	if authz.IsPlatformAdmin(claims) {
 		return true
 	}
 

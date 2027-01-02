@@ -257,7 +257,7 @@ func TestModuleGovernanceRBAC(t *testing.T) {
 	server.RegisterInternalRoutes(internalMux)
 	its := httptest.NewServer(internalMux)
 	defer its.Close()
-	svcToken, _ := tokenMgr.GenerateClientTokenWithRoles("svc-admin-ms", []string{handler.InternalRole}, nil)
+	svcToken := principalToken(t, tokenMgr, repository.NewPublicID(), "svc-admin-ms", crypto.PrincipalClient, crypto.Grants{Roles: []string{handler.InternalRole}})
 	syncHTTP, _ := http.NewRequest("POST", its.URL+"/api/v1/internal/modules/sync", bytes.NewBuffer(syncBody))
 	syncHTTP.Header.Set("Content-Type", "application/json")
 	syncHTTP.Header.Set("Authorization", "Bearer "+svcToken)
@@ -418,4 +418,3 @@ func TestAdminClientMultipleRoles(t *testing.T) {
 		t.Errorf("Expected 2 roles for client, got %d (%v)", len(clientData.Roles), clientData.Roles)
 	}
 }
-

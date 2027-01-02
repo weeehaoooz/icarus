@@ -1,10 +1,12 @@
 package repository
 
 import (
-	"icarus-auth-ms/internal/models"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
+
+	"icarus-auth-ms/internal/models"
 )
 
 // ErrClientExists is returned by CreateClient when the client_id is already registered.
@@ -21,11 +23,11 @@ func (r *SQLRepository) CreateClient(clientID, publicKey string) error {
 	} else if err.Error() != "user not found" {
 		return err
 	}
-	query := `INSERT INTO clients (client_id, public_key) VALUES (?, ?)`
+	query := `INSERT INTO clients (public_id, client_id, public_key) VALUES (?, ?, ?)`
 	if r.driver == "postgres" {
-		query = `INSERT INTO clients (client_id, public_key) VALUES ($1, $2)`
+		query = `INSERT INTO clients (public_id, client_id, public_key) VALUES ($1, $2, $3)`
 	}
-	_, err := r.db.Exec(query, clientID, publicKey)
+	_, err := r.db.Exec(query, NewPublicID(), clientID, publicKey)
 	return err
 }
 
@@ -57,37 +59,54 @@ func (r *SQLRepository) ClientExists(clientID string) (bool, error) {
 	return false, err
 }
 
-// GetClientByID retrieves a client.
+// GetClientByID retrieves a client by client_id.
 func (r *SQLRepository) GetClientByID(clientID string) (*models.Client, error) {
-	var c models.Client
-	if r.driver == "postgres" {
-		row := r.db.QueryRow(`SELECT client_id, public_key, created_at FROM clients WHERE client_id = $1`, clientID)
-		err := row.Scan(&c.ClientID, &c.PublicKey, &c.CreatedAt)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return nil, errors.New("client not found")
-			}
-			return nil, err
-		}
-		return &c, nil
+	return r.getClientWhere("client_id", clientID)
+}
+
+// GetClientByPublicID retrieves a client by the public UUID carried as the token sub.
+func (r *SQLRepository) GetClientByPublicID(publicID string) (*models.Client, error) {
+	if publicID == "" {
+		return nil, errors.New("client not found")
 	}
+	return r.getClientWhere("public_id", publicID)
+}
 
-	row := r.db.QueryRow(`SELECT client_id, public_key, created_at FROM clients WHERE client_id = ?`, clientID)
-
-	var createdAtStr string
-	err := row.Scan(&c.ClientID, &c.PublicKey, &createdAtStr)
+// getClientWhere loads one client; col is a fixed column name, never user input.
+func (r *SQLRepository) getClientWhere(col, val string) (*models.Client, error) {
+	var c models.Client
+	var publicIDVal sql.NullString
+	var redirectURIs, postLogoutURIs, audiences, grantTypes string
+	q := `SELECT public_id, client_id, public_key, created_at, redirect_uris, post_logout_redirect_uris, backchannel_logout_uri, allowed_audiences, grant_types, client_type, first_party FROM clients WHERE ` + col + ` = ?`
+	var err error
+	if r.driver == "postgres" {
+		err = r.db.QueryRow(strings.Replace(q, "?", "$1", 1), val).Scan(
+			&publicIDVal, &c.ClientID, &c.PublicKey, &c.CreatedAt,
+			&redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty,
+		)
+	} else {
+		var createdAtStr string
+		err = r.db.QueryRow(q, val).Scan(
+			&publicIDVal, &c.ClientID, &c.PublicKey, &createdAtStr,
+			&redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty,
+		)
+		if err == nil {
+			if c.CreatedAt, err = parseTime(createdAtStr); err != nil {
+				c.CreatedAt, err = time.Now(), nil
+			}
+		}
+	}
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.New("client not found")
 		}
 		return nil, err
 	}
-
-	c.CreatedAt, err = parseTime(createdAtStr)
-	if err != nil {
-		c.CreatedAt = time.Now()
-	}
-
+	c.PublicID = publicIDVal.String
+	c.RedirectURIs = unmarshalStringSlice(redirectURIs)
+	c.PostLogoutRedirectURIs = unmarshalStringSlice(postLogoutURIs)
+	c.AllowedAudiences = unmarshalStringSlice(audiences)
+	c.GrantTypes = unmarshalStringSlice(grantTypes)
 	return &c, nil
 }
 
