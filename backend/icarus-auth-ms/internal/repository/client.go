@@ -76,13 +76,20 @@ func (r *SQLRepository) GetClientByPublicID(publicID string) (*models.Client, er
 func (r *SQLRepository) getClientWhere(col, val string) (*models.Client, error) {
 	var c models.Client
 	var publicIDVal sql.NullString
-	q := `SELECT public_id, client_id, public_key, created_at FROM clients WHERE ` + col + ` = ?`
+	var redirectURIs, postLogoutURIs, audiences, grantTypes string
+	q := `SELECT public_id, client_id, public_key, created_at, redirect_uris, post_logout_redirect_uris, backchannel_logout_uri, allowed_audiences, grant_types, client_type, first_party FROM clients WHERE ` + col + ` = ?`
 	var err error
 	if r.driver == "postgres" {
-		err = r.db.QueryRow(strings.Replace(q, "?", "$1", 1), val).Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &c.CreatedAt)
+		err = r.db.QueryRow(strings.Replace(q, "?", "$1", 1), val).Scan(
+			&publicIDVal, &c.ClientID, &c.PublicKey, &c.CreatedAt,
+			&redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty,
+		)
 	} else {
 		var createdAtStr string
-		err = r.db.QueryRow(q, val).Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &createdAtStr)
+		err = r.db.QueryRow(q, val).Scan(
+			&publicIDVal, &c.ClientID, &c.PublicKey, &createdAtStr,
+			&redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty,
+		)
 		if err == nil {
 			if c.CreatedAt, err = parseTime(createdAtStr); err != nil {
 				c.CreatedAt, err = time.Now(), nil
@@ -96,6 +103,10 @@ func (r *SQLRepository) getClientWhere(col, val string) (*models.Client, error) 
 		return nil, err
 	}
 	c.PublicID = publicIDVal.String
+	c.RedirectURIs = unmarshalStringSlice(redirectURIs)
+	c.PostLogoutRedirectURIs = unmarshalStringSlice(postLogoutURIs)
+	c.AllowedAudiences = unmarshalStringSlice(audiences)
+	c.GrantTypes = unmarshalStringSlice(grantTypes)
 	return &c, nil
 }
 

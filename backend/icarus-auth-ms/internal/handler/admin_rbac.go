@@ -522,14 +522,28 @@ func (s *HandlerServer) AdminRevokeUserRoleHandler(w http.ResponseWriter, r *htt
 // === CLIENTS MANAGEMENT ===
 
 type AdminCreateClientRequest struct {
-	ClientID  string   `json:"client_id"`
-	PublicKey string   `json:"public_key"`
-	Roles     []string `json:"roles"`
+	ClientID               string   `json:"client_id"`
+	PublicKey              string   `json:"public_key"`
+	Roles                  []string `json:"roles"`
+	RedirectURIs           []string `json:"redirect_uris,omitempty"`
+	PostLogoutRedirectURIs []string `json:"post_logout_redirect_uris,omitempty"`
+	BackchannelLogoutURI   string   `json:"backchannel_logout_uri,omitempty"`
+	AllowedAudiences       []string `json:"allowed_audiences,omitempty"`
+	GrantTypes             []string `json:"grant_types,omitempty"`
+	ClientType             string   `json:"client_type,omitempty"`
+	FirstParty             *bool    `json:"first_party,omitempty"`
 }
 
 type AdminUpdateClientRequest struct {
-	PublicKey string   `json:"public_key"`
-	Roles     []string `json:"roles"`
+	PublicKey              string   `json:"public_key"`
+	Roles                  []string `json:"roles"`
+	RedirectURIs           []string `json:"redirect_uris,omitempty"`
+	PostLogoutRedirectURIs []string `json:"post_logout_redirect_uris,omitempty"`
+	BackchannelLogoutURI   string   `json:"backchannel_logout_uri,omitempty"`
+	AllowedAudiences       []string `json:"allowed_audiences,omitempty"`
+	GrantTypes             []string `json:"grant_types,omitempty"`
+	ClientType             string   `json:"client_type,omitempty"`
+	FirstParty             *bool    `json:"first_party,omitempty"`
 }
 
 func (s *HandlerServer) AdminListClientsHandler(w http.ResponseWriter, r *http.Request) {
@@ -578,6 +592,26 @@ func (s *HandlerServer) AdminCreateClientHandler(w http.ResponseWriter, r *http.
 	if err != nil {
 		s.serverError(w, r, http.StatusInternalServerError, "failed to create client", err)
 		return
+	}
+
+	if len(req.RedirectURIs) > 0 || len(req.PostLogoutRedirectURIs) > 0 || req.BackchannelLogoutURI != "" ||
+		len(req.AllowedAudiences) > 0 || len(req.GrantTypes) > 0 || req.ClientType != "" || req.FirstParty != nil {
+		firstParty := true
+		if req.FirstParty != nil {
+			firstParty = *req.FirstParty
+		}
+		if err := s.Repo.UpdateClientOIDCConfig(req.ClientID, models.Client{
+			RedirectURIs:           req.RedirectURIs,
+			PostLogoutRedirectURIs: req.PostLogoutRedirectURIs,
+			BackchannelLogoutURI:   req.BackchannelLogoutURI,
+			AllowedAudiences:       req.AllowedAudiences,
+			GrantTypes:             req.GrantTypes,
+			ClientType:             req.ClientType,
+			FirstParty:             firstParty,
+		}); err != nil {
+			s.serverError(w, r, http.StatusInternalServerError, "client created but failed to save OIDC config", err)
+			return
+		}
 	}
 
 	if len(req.Roles) > 0 {
@@ -668,6 +702,36 @@ func (s *HandlerServer) AdminUpdateClientHandler(w http.ResponseWriter, r *http.
 	} else if existing.PublicKey == "" {
 		s.respondWithError(w, http.StatusBadRequest, "public_key is required")
 		return
+	}
+
+	if req.RedirectURIs != nil || req.PostLogoutRedirectURIs != nil || req.BackchannelLogoutURI != "" ||
+		req.AllowedAudiences != nil || req.GrantTypes != nil || req.ClientType != "" || req.FirstParty != nil {
+		cfg := *existing
+		if req.RedirectURIs != nil {
+			cfg.RedirectURIs = req.RedirectURIs
+		}
+		if req.PostLogoutRedirectURIs != nil {
+			cfg.PostLogoutRedirectURIs = req.PostLogoutRedirectURIs
+		}
+		if req.BackchannelLogoutURI != "" {
+			cfg.BackchannelLogoutURI = req.BackchannelLogoutURI
+		}
+		if req.AllowedAudiences != nil {
+			cfg.AllowedAudiences = req.AllowedAudiences
+		}
+		if req.GrantTypes != nil {
+			cfg.GrantTypes = req.GrantTypes
+		}
+		if req.ClientType != "" {
+			cfg.ClientType = req.ClientType
+		}
+		if req.FirstParty != nil {
+			cfg.FirstParty = *req.FirstParty
+		}
+		if err := s.Repo.UpdateClientOIDCConfig(clientID, cfg); err != nil {
+			s.serverError(w, r, http.StatusInternalServerError, "failed to update OIDC client config", err)
+			return
+		}
 	}
 
 	err = s.Repo.AssignClientRoles(clientID, req.Roles)

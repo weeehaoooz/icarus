@@ -41,23 +41,32 @@ var DefaultSupportedScopes = []string{
 }
 
 // DiscoveryConfig returns the accurate OpenID Provider metadata document for
-// Icarus's current P2-WP6 capabilities (discovery + client_credentials with
-// private_key_jwt + multi-key RS256 JWKS).
+// Icarus's current Phase 3 OP core capabilities.
 func DiscoveryConfig(issuer string) *oidc.DiscoveryConfiguration {
 	iss := strings.TrimRight(issuer, "/")
 	return &oidc.DiscoveryConfiguration{
 		Issuer:                                     iss,
+		AuthorizationEndpoint:                      iss + "/authorize",
 		TokenEndpoint:                              iss + TokenEndpointPath,
+		UserinfoEndpoint:                           iss + "/userinfo",
+		EndSessionEndpoint:                         iss + "/end_session",
+		RevocationEndpoint:                         iss + "/revoke",
 		JwksURI:                                    iss + JWKSPath,
-		ScopesSupported:                            DefaultSupportedScopes,
-		GrantTypesSupported:                        []oidc.GrantType{oidc.GrantTypeClientCredentials},
+		BackChannelLogoutSupported:                 true,
+		BackChannelLogoutSessionSupported:          true,
+		ScopesSupported:                            append(DefaultSupportedScopes, oidc.ScopeOfflineAccess),
+		ResponseTypesSupported:                     []string{"code"},
+		CodeChallengeMethodsSupported:              []oidc.CodeChallengeMethod{oidc.CodeChallengeMethodS256},
+		GrantTypesSupported:                        []oidc.GrantType{oidc.GrantTypeCode, oidc.GrantTypeClientCredentials, oidc.GrantTypeRefreshToken},
+		AuthorizationResponseIssParameterSupported: true,
 		SubjectTypesSupported:                      []string{"public"},
 		IDTokenSigningAlgValuesSupported:           []string{string(jose.RS256)},
-		TokenEndpointAuthMethodsSupported:          []oidc.AuthMethod{oidc.AuthMethodPrivateKeyJWT},
+		TokenEndpointAuthMethodsSupported:          []oidc.AuthMethod{oidc.AuthMethodPrivateKeyJWT, oidc.AuthMethodNone},
 		TokenEndpointAuthSigningAlgValuesSupported: []string{string(jose.RS256)},
 		ClaimsSupported: []string{
 			"sub", "iss", "aud", "exp", "nbf", "iat", "jti",
-			"preferred_username", "principal_type", "email", "groups",
+			"nonce", "auth_time", "acr", "amr", "at_hash",
+			"preferred_username", "principal_type", "email", "given_name", "family_name", "groups",
 			"tenant_id", "module_code", "roles", "permissions", "owned_modules",
 		},
 		RequestURIParameterSupported: false,

@@ -333,7 +333,7 @@ func (r *SQLRepository) RevokeUserRoleSpecific(userID int64, tenantID, moduleID,
 
 // ListClients retrieves all clients.
 func (r *SQLRepository) ListClients() ([]models.Client, error) {
-	rows, err := r.db.Query("SELECT public_id, client_id, public_key, created_at FROM clients ORDER BY client_id ASC")
+	rows, err := r.db.Query("SELECT public_id, client_id, public_key, created_at, redirect_uris, post_logout_redirect_uris, backchannel_logout_uri, allowed_audiences, grant_types, client_type, first_party FROM clients ORDER BY client_id ASC")
 	if err != nil {
 		return nil, err
 	}
@@ -343,11 +343,12 @@ func (r *SQLRepository) ListClients() ([]models.Client, error) {
 	for rows.Next() {
 		var c models.Client
 		var publicIDVal sql.NullString
+		var redirectURIs, postLogoutURIs, audiences, grantTypes string
 		if r.driver == "postgres" {
-			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &c.CreatedAt)
+			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &c.CreatedAt, &redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty)
 		} else {
 			var createdAtStr string
-			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &createdAtStr)
+			err = rows.Scan(&publicIDVal, &c.ClientID, &c.PublicKey, &createdAtStr, &redirectURIs, &postLogoutURIs, &c.BackchannelLogoutURI, &audiences, &grantTypes, &c.ClientType, &c.FirstParty)
 			if err == nil {
 				c.CreatedAt, _ = parseTime(createdAtStr)
 			}
@@ -357,6 +358,10 @@ func (r *SQLRepository) ListClients() ([]models.Client, error) {
 		}
 
 		c.PublicID = publicIDVal.String
+		c.RedirectURIs = unmarshalStringSlice(redirectURIs)
+		c.PostLogoutRedirectURIs = unmarshalStringSlice(postLogoutURIs)
+		c.AllowedAudiences = unmarshalStringSlice(audiences)
+		c.GrantTypes = unmarshalStringSlice(grantTypes)
 		// Legacy: get roles
 		roles, err := r.GetClientRoles(c.ClientID)
 		if err != nil {

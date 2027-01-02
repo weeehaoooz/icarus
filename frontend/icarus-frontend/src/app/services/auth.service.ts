@@ -85,6 +85,19 @@ export class AuthService {
 		);
 	}
 
+	/**
+	 * Completes a hosted OIDC /authorize request (Phase 3 SSO). Does not store
+	 * tokens in localStorage; the OP sets an HttpOnly IdP session cookie and
+	 * returns the RP callback redirect_uri carrying the single-use code.
+	 */
+	completeAuthorize(authRequestId: string, username: string, password: string): Observable<{ redirect_uri: string }> {
+		return this.http.post<{ redirect_uri: string }>(
+			`${this.apiUrl}/oauth/authorize/complete`,
+			{ auth_request_id: authRequestId, username, password },
+			{ withCredentials: true }
+		);
+	}
+
 	private setMustChangePassword(value: boolean): void {
 		if (value) {
 			localStorage.setItem('must_change_password', 'true');

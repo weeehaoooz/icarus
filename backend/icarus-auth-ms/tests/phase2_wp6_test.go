@@ -144,10 +144,22 @@ func TestPhase2WP6_Discovery(t *testing.T) {
 	if doc.JwksURI != issuer+"/certs" {
 		t.Errorf("jwks_uri: got %q, want %q", doc.JwksURI, issuer+"/certs")
 	}
-	if len(doc.GrantTypesSupported) != 1 || doc.GrantTypesSupported[0] != oidc.GrantTypeClientCredentials {
+	if doc.AuthorizationEndpoint != issuer+"/authorize" {
+		t.Errorf("authorization_endpoint: got %q, want %q", doc.AuthorizationEndpoint, issuer+"/authorize")
+	}
+	if doc.UserinfoEndpoint != issuer+"/userinfo" {
+		t.Errorf("userinfo_endpoint: got %q, want %q", doc.UserinfoEndpoint, issuer+"/userinfo")
+	}
+	if !doc.AuthorizationResponseIssParameterSupported {
+		t.Error("expected authorization_response_iss_parameter_supported=true")
+	}
+	if len(doc.CodeChallengeMethodsSupported) != 1 || doc.CodeChallengeMethodsSupported[0] != oidc.CodeChallengeMethodS256 {
+		t.Errorf("code_challenge_methods_supported: got %v", doc.CodeChallengeMethodsSupported)
+	}
+	if len(doc.GrantTypesSupported) < 2 {
 		t.Errorf("grant_types_supported: got %v", doc.GrantTypesSupported)
 	}
-	if len(doc.TokenEndpointAuthMethodsSupported) != 1 || doc.TokenEndpointAuthMethodsSupported[0] != oidc.AuthMethodPrivateKeyJWT {
+	if len(doc.TokenEndpointAuthMethodsSupported) < 1 || doc.TokenEndpointAuthMethodsSupported[0] != oidc.AuthMethodPrivateKeyJWT {
 		t.Errorf("token_endpoint_auth_methods_supported: got %v", doc.TokenEndpointAuthMethodsSupported)
 	}
 }

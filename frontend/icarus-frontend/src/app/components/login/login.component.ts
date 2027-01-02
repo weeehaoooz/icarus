@@ -1,5 +1,5 @@
 import { Component, signal, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
@@ -32,6 +32,7 @@ import { LucideMoon, LucideSun } from '@lucide/angular';
 export class LoginComponent {
   readonly themeService = inject(ThemeService);
   private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   username = '';
@@ -48,6 +49,23 @@ export class LoginComponent {
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
+
+    const authRequestId = this.route.snapshot.queryParamMap.get('auth_request_id');
+    if (authRequestId) {
+      this.authService.completeAuthorize(authRequestId, this.username, this.password).subscribe({
+        next: (res) => {
+          this.isLoading.set(false);
+          window.location.assign(res.redirect_uri);
+        },
+        error: (err) => {
+          this.isLoading.set(false);
+          this.errorMessage.set(
+            err.error?.error || 'Invalid username or password. Please try again.'
+          );
+        }
+      });
+      return;
+    }
 
     this.authService.login(this.username, this.password).subscribe({
       next: (res) => {

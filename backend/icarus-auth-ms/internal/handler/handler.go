@@ -44,10 +44,16 @@ func (s *HandlerServer) RegisterRoutes(mux *http.ServeMux) {
 
 	// There is deliberately no public client registration: clients are created and
 	// their keys rotated only through the admin /api/v1/admin/clients endpoints (F1).
-	// OIDC Discovery + standard OAuth 2.0 token endpoint (Phase 2 WP6).
+	// OIDC Discovery, Authorization Code + PKCE SSO, UserInfo, and standard /oauth/token.
 	// Legacy POST /api/v1/client/token stays until callers migrate.
 	mux.HandleFunc("GET /.well-known/openid-configuration", s.DiscoveryHandler)
+	mux.HandleFunc("GET /authorize", s.AuthorizeHandler)
+	mux.HandleFunc("POST /oauth/authorize/complete", s.AuthorizeCompleteHandler)
 	mux.HandleFunc("POST /oauth/token", s.OAuthTokenHandler)
+	mux.HandleFunc("GET /userinfo", s.UserInfoHandler)
+	mux.HandleFunc("GET /end_session", s.EndSessionHandler)
+	mux.HandleFunc("POST /end_session", s.EndSessionHandler)
+	mux.HandleFunc("POST /revoke", s.RevokeHandler)
 	mux.HandleFunc("POST /api/v1/client/token", s.ClientTokenHandler)
 	mux.HandleFunc("GET /api/v1/certs", s.CertsHandler)
 	mux.HandleFunc("GET /certs", s.CertsHandler)
